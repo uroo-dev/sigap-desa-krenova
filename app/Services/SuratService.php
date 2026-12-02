@@ -24,6 +24,7 @@ class SuratService
 {
     public function __construct(
         private readonly HtmlSanitizerService $sanitizer,
+        private readonly SignatureStorageService $signatureService,
     ) {}
 
     /**
@@ -304,6 +305,36 @@ class SuratService
             $namaKades = $kades?->name;
         }
 
+        $ttdPemohonBase64 = null;
+        $livePemohonTtd = $pemohonOverride['ttd_pemohon_data'] ?? ($storedPemohon['ttd_pemohon_data'] ?? null);
+        if (filled($livePemohonTtd)) {
+            $ttdPemohonBase64 = $this->signatureService->sanitizeLiveDataUri((string) $livePemohonTtd);
+        } elseif (filled($storedPemohon['ttd_pemohon_path'] ?? null)) {
+            $ttdPemohonBase64 = $this->imageToDataUri((string) $storedPemohon['ttd_pemohon_path']);
+        } elseif (filled($surat->user?->ttd_path)) {
+            $ttdPemohonBase64 = $this->imageToDataUri((string) $surat->user->ttd_path);
+        }
+
+        $ttdRtBase64 = null;
+        $namaRt = null;
+        $rtApprovedStatuses = [
+            SuratStatus::MENUNGGU_KADES,
+            SuratStatus::DISETUJUI_KADES,
+            SuratStatus::DITERBITKAN,
+        ];
+        if ($surat->rt_id && $surat->exists && in_array($surat->status, $rtApprovedStatuses, true)) {
+            $ketuaRtUser = User::role(RoleName::KETUA_RT->value)
+                ->where('rt_id', $surat->rt_id)
+                ->where('is_active', true)
+                ->whereNotNull('ttd_path')
+                ->first();
+
+            if ($ketuaRtUser && filled($ketuaRtUser->ttd_path)) {
+                $namaRt = $ketuaRtUser->name;
+                $ttdRtBase64 = $this->imageToDataUri($ketuaRtUser->ttd_path);
+            }
+        }
+
         $templateSettings = $jenis
             ? $jenis->effectiveTemplateSettings()
             : [
@@ -355,6 +386,9 @@ class SuratService
                 'alamat_kantor' => pengaturan('alamat_kantor', ''),
             ],
             'ttdBase64' => $ttdBase64,
+            'ttdPemohonBase64' => $ttdPemohonBase64,
+            'ttdRtBase64' => $ttdRtBase64,
+            'namaRt' => $namaRt,
             'qrSvgBase64' => $qrSvgBase64,
             'namaKades' => $namaKades,
         ];

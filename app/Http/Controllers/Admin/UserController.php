@@ -6,10 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UserRequest;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\SignatureStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -33,7 +32,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(UserRequest $request): RedirectResponse
+    public function store(UserRequest $request, SignatureStorageService $signatureService): RedirectResponse
     {
         $this->authorize('create', User::class);
         $data = $request->validated();
@@ -48,6 +47,14 @@ class UserController extends Controller
         ]);
 
         $user->assignRole($data['role']);
+
+        $allowsTtd = in_array($data['role'], ['kepala_desa', 'ketua_rt', 'admin', 'masyarakat'], true);
+        if ($allowsTtd && filled($data['ttd_data'] ?? null)) {
+            $user->update([
+                'ttd_path' => $signatureService->storeBase64Png($data['ttd_data'], "user-{$user->id}"),
+                'ttd_updated_at' => now(),
+            ]);
+        }
 
         return redirect()->route('admin.users.index')
             ->with('success', 'Pengguna dibuat.');
@@ -64,7 +71,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function update(UserRequest $request, User $user): RedirectResponse
+    public function update(UserRequest $request, User $user, SignatureStorageService $signatureService): RedirectResponse
     {
         $this->authorize('update', $user);
         $data = $request->validated();
@@ -84,25 +91,17 @@ class UserController extends Controller
             $payload['password'] = Hash::make($data['password']);
         }
 
-        $allowsTtd = in_array($data['role'], ['kepala_desa', 'admin'], true);
+        $allowsTtd = in_array($data['role'], ['kepala_desa', 'ketua_rt', 'admin', 'masyarakat'], true);
 
         if ($request->boolean('hapus_ttd') && filled($user->ttd_path)) {
-            if (Storage::disk('public')->exists($user->ttd_path)) {
-                Storage::disk('public')->delete($user->ttd_path);
-            }
+            $signatureService->deleteIfExists($user->ttd_path);
             $payload['ttd_path'] = null;
             $payload['ttd_updated_at'] = null;
+        } elseif ($allowsTtd && filled($data['ttd_data'] ?? null)) {
+            $payload['ttd_path'] = $signatureService->storeBase64Png($data['ttd_data'], "user-{$user->id}", $user->ttd_path);
+            $payload['ttd_updated_at'] = now();
         } elseif ($allowsTtd && $request->hasFile('ttd')) {
-            $file = $request->file('ttd');
-            $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'png');
-            $filename = sprintf('ttd-%d-%d-%s.%s', $user->id, time(), Str::lower(Str::random(4)), $ext);
-            $newPath = Storage::disk('public')->putFileAs('ttd', $file, $filename);
-
-            if (filled($user->ttd_path) && $user->ttd_path !== $newPath && Storage::disk('public')->exists($user->ttd_path)) {
-                Storage::disk('public')->delete($user->ttd_path);
-            }
-
-            $payload['ttd_path'] = $newPath;
+            $payload['ttd_path'] = $signatureService->storeUploadedFile($request->file('ttd'), "ttd-{$user->id}", $user->ttd_path);
             $payload['ttd_updated_at'] = now();
         }
 

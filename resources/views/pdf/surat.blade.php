@@ -265,10 +265,30 @@
         </p>
     @endif
 
-    @if ($useTtdKades)
+    @if ($useTtdKades || ! empty($ttdPemohonBase64) || ! empty($ttdRtBase64))
         <table class="ttd-wrap">
             <tr>
-                <td class="ttd-spacer">
+                <td class="ttd-spacer" style="text-align: center; vertical-align: top;">
+                    @if (! empty($ttdPemohonBase64))
+                        <div>Yang Bersangkutan / Pemohon</div>
+                        <div class="ttd-area">
+                            <img src="{{ $ttdPemohonBase64 }}" alt="Tanda Tangan Yang Bersangkutan" class="ttd-img">
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <strong><u>{{ $pemohon['nama'] ?? '( ________________________ )' }}</u></strong>
+                        </div>
+                    @endif
+
+                    @if (! empty($ttdRtBase64))
+                        <div>Mengetahui, Ketua {{ $rt?->nama ?? 'RT' }}</div>
+                        <div class="ttd-area">
+                            <img src="{{ $ttdRtBase64 }}" alt="Tanda Tangan Ketua RT" class="ttd-img">
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <strong><u>{{ $namaRt ?: '( ________________________ )' }}</u></strong>
+                        </div>
+                    @endif
+
                     @if (! empty($qrSvgBase64))
                         <img src="{{ $qrSvgBase64 }}" alt="QR Verifikasi" class="qr-img">
                         <div style="font-size: 7.5pt; color: #4b5563; font-family: DejaVu Sans, sans-serif;">
@@ -277,19 +297,21 @@
                     @endif
                 </td>
                 <td class="ttd-box">
-                    <div>
-                        {{ $identitas['nama_desa'] ?? 'Desa Contoh' }},
-                        {{ ($surat->tanggal_terbit ?? now())->translatedFormat('d F Y') }}
-                    </div>
-                    <div>Kepala {{ $identitas['nama_desa'] ?? 'Desa' }}</div>
-                    <div class="ttd-area">
-                        @if (! empty($ttdBase64))
-                            <img src="{{ $ttdBase64 }}" alt="Tanda Tangan Kepala Desa" class="ttd-img">
-                        @endif
-                    </div>
-                    <div>
-                        <strong><u>{{ $namaKades ?: '( ________________________ )' }}</u></strong>
-                    </div>
+                    @if ($useTtdKades)
+                        <div>
+                            {{ $identitas['nama_desa'] ?? 'Desa Contoh' }},
+                            {{ ($surat->tanggal_terbit ?? now())->translatedFormat('d F Y') }}
+                        </div>
+                        <div>Kepala {{ $identitas['nama_desa'] ?? 'Desa' }}</div>
+                        <div class="ttd-area">
+                            @if (! empty($ttdBase64))
+                                <img src="{{ $ttdBase64 }}" alt="Tanda Tangan Kepala Desa" class="ttd-img">
+                            @endif
+                        </div>
+                        <div>
+                            <strong><u>{{ $namaKades ?: '( ________________________ )' }}</u></strong>
+                        </div>
+                    @endif
                 </td>
             </tr>
         </table>

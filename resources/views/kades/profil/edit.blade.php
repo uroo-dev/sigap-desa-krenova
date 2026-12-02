@@ -23,33 +23,21 @@
                 </div>
             </x-card>
 
-            <x-card title="Spesimen Tanda Tangan Digital (TTD)" subtitle="Digunakan otomatis saat menerbitkan dokumen surat PDF resmi beserta QR Verifikasi">
-                @if ($hasTtd)
-                    <div class="mb-4 p-4 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex items-center gap-4">
-                            <img src="{{ Storage::disk('public')->url($user->ttd_path) }}" alt="TTD {{ $user->name }}" class="h-16 bg-white rounded-xl p-1.5 ring-1 ring-primary/10 object-contain">
-                            <div>
-                                <p class="text-xs font-semibold text-ink">Tanda tangan digital aktif</p>
-                                <p class="text-[11px] font-mono text-ink-soft">{{ $user->ttd_path }}</p>
-                            </div>
-                        </div>
-
-                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-danger cursor-pointer">
-                            <input type="checkbox" name="hapus_ttd" value="1" class="rounded border-danger/30 text-danger">
-                            <span>Hapus tanda tangan</span>
-                        </label>
-                    </div>
-                @else
+            <x-card title="Spesimen Tanda Tangan Digital (TTD)" subtitle="Buat langsung tanda tangan di layar untuk penerbitan dokumen surat PDF resmi beserta QR Verifikasi">
+                @if (! $hasTtd)
                     <div class="mb-4 p-3.5 rounded-2xl bg-warning/10 ring-1 ring-warning/20 text-xs text-ink">
-                        Belum ada tanda tangan terunggah. Unggah berkas PNG transparan agar dapat menerbitkan surat resmi.
+                        Belum ada tanda tangan tersimpan. Goreskan tanda tangan langsung pada kanvas di bawah ini agar dapat menerbitkan surat resmi.
                     </div>
                 @endif
 
-                <div>
-                    <label for="ttd" class="block text-xs font-semibold text-ink mb-1.5">Unggah Gambar TTD (PNG/JPG, maks. 1 MB)</label>
-                    <input id="ttd" type="file" name="ttd" accept="image/png,image/jpeg" class="block w-full text-xs text-ink-soft file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:ring-1 file:ring-primary/15 file:text-xs file:font-semibold file:bg-primary-light/70 file:text-primary hover:file:bg-primary-light">
-                    @error('ttd') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
-                </div>
+                <x-signature-pad
+                    name="ttd_data"
+                    label="Kanvas Tanda Tangan Kepala Desa"
+                    :existingUrl="$hasTtd ? Storage::disk('public')->url($user->ttd_path) : null"
+                    hapusName="hapus_ttd"
+                />
+                @error('ttd_data') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
+                @error('ttd') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
             </x-card>
 
             <x-card title="Ubah Kata Sandi (Opsional)" subtitle="Kosongkan apabila tidak ingin mengganti kata sandi saat ini">

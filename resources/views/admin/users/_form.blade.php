@@ -50,24 +50,20 @@
             <span>Akun aktif (dapat masuk ke sistem)</span>
         </label>
 
-        @if (in_array($currentRole, ['kepala_desa', 'admin'], true))
-            <div class="p-4 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] space-y-3">
-                <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60">TANDA TANGAN DIGITAL (PNG/JPG)</p>
-                @if ($user->ttd_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($user->ttd_path))
-                    <div class="flex flex-wrap items-center gap-4">
-                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($user->ttd_path) }}" alt="TTD {{ $user->name }}" class="h-14 bg-white rounded-xl p-1 ring-1 ring-primary/10 object-contain">
-                        <label class="inline-flex items-center gap-2 text-xs text-danger font-medium cursor-pointer">
-                            <input type="checkbox" name="hapus_ttd" value="1" class="rounded border-danger/30 text-danger">
-                            <span>Hapus tanda tangan tersimpan</span>
-                        </label>
-                    </div>
-                @endif
-                <div>
-                    <label for="ttd" class="block text-xs font-semibold text-ink mb-1.5">Unggah Spesimen TTD (Opsional, maks. 1 MB)</label>
-                    <input id="ttd" type="file" name="ttd" accept="image/png,image/jpeg" class="block w-full text-xs text-ink-soft file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:ring-1 file:ring-primary/15 file:text-xs file:font-semibold file:bg-primary-light/70 file:text-primary">
-                    <p class="mt-1 text-[11px] text-ink-soft">Gunakan PNG transparan agar tampil menyatu pada dokumen PDF.</p>
-                    @error('ttd') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
-                </div>
+        @if (in_array($currentRole, ['kepala_desa', 'ketua_rt', 'admin', 'masyarakat'], true))
+            @php
+                $hasAdminUserTtd = filled($user->ttd_path) && \Illuminate\Support\Facades\Storage::disk('public')->exists($user->ttd_path);
+            @endphp
+            <div class="pt-1">
+                <x-signature-pad
+                    name="ttd_data"
+                    label="Kanvas Tanda Tangan Digital"
+                    hint="Buat tanda tangan Kades, Ketua RT, atau pengguna langsung di layar."
+                    :existingUrl="$hasAdminUserTtd ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->ttd_path) : null"
+                    hapusName="hapus_ttd"
+                />
+                @error('ttd_data') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                @error('ttd') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
         @endif
     </div>

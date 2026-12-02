@@ -6,11 +6,10 @@ use App\Http\Requests\Admin\UserRequest;
 use App\Livewire\Concerns\WithSigapAlerts;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\SignatureStorageService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -57,6 +56,8 @@ class UserTable extends Component
 
     public mixed $ttdFile = null;
 
+    public ?string $ttdData = null;
+
     public ?string $existingTtdPath = null;
 
     public function updatedSearch(): void
@@ -89,6 +90,7 @@ class UserTable extends Component
         $this->password = '';
         $this->is_active = (bool) $user->is_active;
         $this->ttdFile = null;
+        $this->ttdData = null;
         $this->existingTtdPath = $user->ttd_path;
         $this->showFormModal = true;
     }
@@ -100,9 +102,7 @@ class UserTable extends Component
         }
 
         $user = User::findOrFail($this->editingId);
-        if (filled($user->ttd_path) && Storage::disk('public')->exists($user->ttd_path)) {
-            Storage::disk('public')->delete($user->ttd_path);
-        }
+        app(SignatureStorageService::class)->deleteIfExists($user->ttd_path);
 
         $user->update([
             'ttd_path' => null,
@@ -111,6 +111,7 @@ class UserTable extends Component
 
         $this->existingTtdPath = null;
         $this->ttdFile = null;
+        $this->ttdData = null;
         $this->toastInfo("Tanda tangan {$user->name} telah dihapus.");
     }
 
@@ -118,11 +119,13 @@ class UserTable extends Component
     {
         $baseRules = UserRequest::baseRules($this->editingId, (bool) $this->editingId);
         $baseRules['is_active'] = ['boolean'];
+        $baseRules['ttdData'] = ['nullable', 'string', SignatureStorageService::base64PngRule()];
         $baseRules['ttdFile'] = ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:1024'];
 
         $validated = $this->validate($baseRules);
 
-        $allowsTtd = in_array($validated['role'], ['kepala_desa', 'admin'], true);
+        $allowsTtd = in_array($validated['role'], ['kepala_desa', 'ketua_rt', 'admin', 'masyarakat'], true);
+        $signatureService = app(SignatureStorageService::class);
 
         if ($this->editingId) {
             $user = User::findOrFail($this->editingId);
@@ -138,16 +141,11 @@ class UserTable extends Component
                 $payload['password'] = Hash::make($validated['password']);
             }
 
-            if ($allowsTtd && $this->ttdFile) {
-                $ext = strtolower($this->ttdFile->getClientOriginalExtension() ?: 'png');
-                $filename = sprintf('ttd-%d-%d-%s.%s', $user->id, time(), Str::lower(Str::random(4)), $ext);
-                $newPath = $this->ttdFile->storeAs('ttd', $filename, 'public');
-
-                if (filled($user->ttd_path) && $user->ttd_path !== $newPath && Storage::disk('public')->exists($user->ttd_path)) {
-                    Storage::disk('public')->delete($user->ttd_path);
-                }
-
-                $payload['ttd_path'] = $newPath;
+            if ($allowsTtd && filled($this->ttdData)) {
+                $payload['ttd_path'] = $signatureService->storeBase64Png($this->ttdData, "user-{$user->id}", $user->ttd_path);
+                $payload['ttd_updated_at'] = now();
+            } elseif ($allowsTtd && $this->ttdFile) {
+                $payload['ttd_path'] = $signatureService->storeUploadedFile($this->ttdFile, "ttd-{$user->id}", $user->ttd_path);
                 $payload['ttd_updated_at'] = now();
             }
 
@@ -170,12 +168,14 @@ class UserTable extends Component
         ]);
         $user->assignRole($validated['role']);
 
-        if ($allowsTtd && $this->ttdFile) {
-            $ext = strtolower($this->ttdFile->getClientOriginalExtension() ?: 'png');
-            $filename = sprintf('ttd-%d-%d-%s.%s', $user->id, time(), Str::lower(Str::random(4)), $ext);
-            $newPath = $this->ttdFile->storeAs('ttd', $filename, 'public');
+        if ($allowsTtd && filled($this->ttdData)) {
             $user->update([
-                'ttd_path' => $newPath,
+                'ttd_path' => $signatureService->storeBase64Png($this->ttdData, "user-{$user->id}"),
+                'ttd_updated_at' => now(),
+            ]);
+        } elseif ($allowsTtd && $this->ttdFile) {
+            $user->update([
+                'ttd_path' => $signatureService->storeUploadedFile($this->ttdFile, "ttd-{$user->id}"),
                 'ttd_updated_at' => now(),
             ]);
         }
@@ -248,6 +248,7 @@ class UserTable extends Component
         $this->password = '';
         $this->is_active = true;
         $this->ttdFile = null;
+        $this->ttdData = null;
         $this->existingTtdPath = null;
     }
 

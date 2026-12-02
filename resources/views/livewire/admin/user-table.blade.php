@@ -203,37 +203,30 @@
                 </label>
             @endif
 
-            @if (in_array($role, ['kepala_desa', 'admin'], true))
-                <div class="p-4 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60">PENGESAHAN DOKUMEN</p>
-                            <p class="text-xs font-semibold text-ink">Tanda Tangan Digital (PNG/JPG maks. 1 MB)</p>
-                        </div>
-                        @if ($existingTtdPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($existingTtdPath))
+            @if (in_array($role, ['kepala_desa', 'ketua_rt', 'admin', 'masyarakat'], true))
+                <div class="space-y-2.5">
+                    @if ($existingTtdPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($existingTtdPath))
+                        <div class="p-3 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($existingTtdPath) }}" alt="TTD aktif" class="h-12 max-w-[160px] bg-white rounded-xl p-1 ring-1 ring-primary/10 object-contain">
+                                <span class="text-[11px] font-mono text-ink-soft">TTD tersimpan aktif</span>
+                            </div>
                             <button type="button" wire:click="removeTtd" class="text-xs font-semibold text-danger hover:underline">
                                 Hapus TTD
                             </button>
-                        @endif
-                    </div>
-
-                    @if ($existingTtdPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($existingTtdPath))
-                        <div class="p-2.5 rounded-2xl bg-white ring-1 ring-primary/[0.08] inline-flex items-center gap-3">
-                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($existingTtdPath) }}" alt="TTD aktif" class="h-14 max-w-[180px] object-contain">
-                            <span class="text-[11px] font-mono text-ink-soft">TTD aktif</span>
                         </div>
                     @endif
 
-                    <div>
-                        <input
-                            type="file"
-                            wire:model="ttdFile"
-                            accept="image/png,image/jpeg"
-                            class="block w-full text-xs text-ink-soft file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:ring-1 file:ring-primary/15 file:text-xs file:font-semibold file:bg-primary-light/70 file:text-primary hover:file:bg-primary-light"
-                        >
-                        <p class="mt-1 text-[11px] text-ink-soft">Disarankan PNG berlatar belakang transparan agar menyatu rapi di dokumen PDF.</p>
-                        @error('ttdFile') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                    <div wire:ignore wire:key="user-ttd-pad-{{ $editingId ?? 'new' }}">
+                        <x-signature-pad
+                            name="ttdData"
+                            wireModel="ttdData"
+                            label="Kanvas Tanda Tangan Digital"
+                            hint="Buat tanda tangan langsung di web untuk peran Kades, Ketua RT, Admin, maupun warga."
+                            heightClass="h-40"
+                        />
                     </div>
+                    @error('ttdData') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                 </div>
             @endif
 

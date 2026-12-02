@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Rt;
 
 use App\Http\Controllers\Controller;
+use App\Services\SignatureStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -23,7 +22,7 @@ class ProfilRtController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, SignatureStorageService $signatureService): RedirectResponse
     {
         $user = Auth::user();
 
@@ -31,6 +30,7 @@ class ProfilRtController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'no_hp' => ['nullable', 'string', 'max:20'],
+            'ttd_data' => ['nullable', 'string', SignatureStorageService::base64PngRule()],
             'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
             'hapus_ttd' => ['sometimes', 'boolean'],
         ], [
@@ -45,22 +45,14 @@ class ProfilRtController extends Controller
         ];
 
         if ($request->boolean('hapus_ttd')) {
-            if ($user->ttd_path && Storage::disk('public')->exists($user->ttd_path)) {
-                Storage::disk('public')->delete($user->ttd_path);
-            }
+            $signatureService->deleteIfExists($user->ttd_path);
             $payload['ttd_path'] = null;
             $payload['ttd_updated_at'] = now();
+        } elseif (filled($validated['ttd_data'] ?? null)) {
+            $payload['ttd_path'] = $signatureService->storeBase64Png($validated['ttd_data'], "rt-{$user->id}", $user->ttd_path);
+            $payload['ttd_updated_at'] = now();
         } elseif ($request->hasFile('ttd')) {
-            $file = $request->file('ttd');
-            $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'png');
-            $filename = sprintf('ttd-rt-%d-%s.%s', $user->id, Str::lower(Str::random(5)), $ext);
-            $storedPath = Storage::disk('public')->putFileAs('ttd', $file, $filename);
-
-            if ($user->ttd_path && $user->ttd_path !== $storedPath && Storage::disk('public')->exists($user->ttd_path)) {
-                Storage::disk('public')->delete($user->ttd_path);
-            }
-
-            $payload['ttd_path'] = $storedPath;
+            $payload['ttd_path'] = $signatureService->storeUploadedFile($request->file('ttd'), "ttd-rt-{$user->id}", $user->ttd_path);
             $payload['ttd_updated_at'] = now();
         }
 

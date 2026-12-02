@@ -10,6 +10,7 @@ use App\Models\Notifikasi;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\SignatureStorageService;
 use App\Services\SuratService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,7 +127,7 @@ class LayananSuratController extends Controller
     /**
      * Simpan pengajuan surat baru beserta data isian & biodata pemohon, lalu redirect ke cek hasil.
      */
-    public function store(Request $request, JenisSurat $jenisSurat): RedirectResponse
+    public function store(Request $request, JenisSurat $jenisSurat, SignatureStorageService $signatureService): RedirectResponse
     {
         $user = Auth::user();
         abort_unless($jenisSurat->aktif || $user->hasRole(RoleName::ADMIN->value), 404);
@@ -143,6 +144,7 @@ class LayananSuratController extends Controller
             'pemohon.agama' => ['nullable', 'string', 'max:40'],
             'pemohon.pekerjaan' => ['nullable', 'string', 'max:80'],
             'pemohon.alamat' => ['nullable', 'string', 'max:255'],
+            'pemohon.ttd_pemohon_data' => ['nullable', 'string', SignatureStorageService::base64PngRule()],
         ];
 
         $messages = [
@@ -170,9 +172,17 @@ class LayananSuratController extends Controller
 
         $validated = $request->validate($rules, $messages);
 
+        $rawTtdPemohon = $validated['pemohon']['ttd_pemohon_data'] ?? null;
         $cleanPemohon = [];
         foreach ($validated['pemohon'] ?? [] as $k => $v) {
+            if ($k === 'ttd_pemohon_data') {
+                continue;
+            }
             $cleanPemohon[$k] = trim((string) $v);
+        }
+
+        if (filled($rawTtdPemohon)) {
+            $cleanPemohon['ttd_pemohon_path'] = $signatureService->storeBase64Png($rawTtdPemohon, "pemohon-{$user->id}");
         }
 
         $cleanIsian = [];

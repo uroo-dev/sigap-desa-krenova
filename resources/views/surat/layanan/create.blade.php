@@ -100,6 +100,17 @@
                         @endforeach
                     </div>
 
+                    <div class="mt-6 pt-5 border-t border-primary/[0.06] space-y-2">
+                        <p class="text-xs font-bold uppercase tracking-[0.06em] text-primary/70">3. Tanda Tangan Yang Bersangkutan (Pemohon)</p>
+                        <x-signature-pad
+                            name="pemohon[ttd_pemohon_data]"
+                            label="Kanvas Tanda Tangan Pemohon / Yang Bersangkutan"
+                            hint="Tanda tangan langsung di web untuk disematkan otomatis pada dokumen PDF surat Anda."
+                            heightClass="h-44"
+                        />
+                        @error('pemohon.ttd_pemohon_data') <p class="text-xs text-danger">{{ $message }}</p> @enderror
+                    </div>
+
                     <div class="mt-6 pt-4 border-t border-primary/[0.06] flex flex-wrap items-center justify-between gap-3">
                         <x-button id="sigap-live-pdf-refresh" type="button" variant="secondary" size="md" icon="refresh-cw">
                             Perbarui Pratinjau PDF

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\SignatureStorageService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -40,6 +41,7 @@ class UserRequest extends FormRequest
         $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
 
         return array_merge(self::baseRules($ignoreId, $isUpdate), [
+            'ttd_data' => ['nullable', 'string', SignatureStorageService::base64PngRule()],
             'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
             'hapus_ttd' => ['sometimes', 'boolean'],
         ]);
