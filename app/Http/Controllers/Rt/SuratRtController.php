@@ -2,38 +2,178 @@
 
 namespace App\Http\Controllers\Rt;
 
+use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Rt\Concerns\InteractsWithRtScope;
+use App\Models\JenisSurat;
+use App\Models\Notifikasi;
 use App\Models\Surat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use Spatie\Activitylog\Models\Activity;
 
 class SuratRtController extends Controller
 {
-    public function index(Request $request): Response
+    use InteractsWithRtScope;
+
+    public function index(Request $request): View
     {
-        return response('Pengantar surat RT.', 200);
+        $rtId = $this->currentRtId();
+        $activeTab = (string) $request->query('tab', 'menunggu');
+
+        $query = Surat::query()
+            ->with(['jenis', 'user.warga'])
+            ->where('rt_id', $rtId)
+            ->when($request->filled('jenis_surat_id'), fn ($q) => $q->where('jenis_surat_id', $request->integer('jenis_surat_id')))
+            ->when($request->filled('tanggal_dari'), fn ($q) => $q->whereDate('created_at', '>=', $request->string('tanggal_dari')->toString()))
+            ->when($request->filled('tanggal_sampai'), fn ($q) => $q->whereDate('created_at', '<=', $request->string('tanggal_sampai')->toString()));
+
+        match ($activeTab) {
+            'menunggu' => $query->where('status', SuratStatus::DIAJUKAN->value),
+            'disetujui' => $query->whereIn('status', [
+                SuratStatus::DIVERIFIKASI_RT->value,
+                SuratStatus::MENUNGGU_KADES->value,
+                SuratStatus::DISETUJUI_KADES->value,
+                SuratStatus::DITERBITKAN->value,
+            ]),
+            'ditolak' => $query->whereIn('status', [
+                SuratStatus::DITOLAK_RT->value,
+                SuratStatus::DITOLAK_KADES->value,
+            ]),
+            default => null,
+        };
+
+        return view('rt.surat.index', [
+            'surat' => $query->latest()->paginate(15)->withQueryString(),
+            'activeTab' => $activeTab,
+            'jenisList' => JenisSurat::query()->orderBy('nama')->get(),
+        ]);
     }
 
-    public function show(Surat $surat): Response
+    public function show(Surat $surat): View
     {
-        abort_unless(Auth::user()?->rt_id && $surat->rt_id === Auth::user()->rt_id, 404);
+        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->authorize('view', $surat);
 
-        return response("Detail surat #{$surat->id}.", 200);
+        $surat->load(['jenis', 'user.warga', 'rt']);
+
+        $logs = Activity::query()
+            ->where('subject_type', Surat::class)
+            ->where('subject_id', $surat->id)
+            ->with('causer')
+            ->latest()
+            ->get();
+
+        return view('rt.surat.show', [
+            'surat' => $surat,
+            'logs' => $logs,
+        ]);
     }
 
     public function approve(Request $request, Surat $surat): RedirectResponse
     {
-        abort_unless(Auth::user()?->rt_id && $surat->rt_id === Auth::user()->rt_id, 404);
+        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->authorize('view', $surat);
 
-        return back();
+        if ($surat->status !== SuratStatus::DIAJUKAN) {
+            return back()->with('error', 'Hanya permohonan surat berstatus Diajukan yang dapat disetujui pengantar RT.');
+        }
+
+        $validated = $request->validate([
+            'catatan_rt' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $catatan = filled($validated['catatan_rt'] ?? null)
+            ? $validated['catatan_rt']
+            : 'Disetujui dan diberi pengantar Ketua RT.';
+
+        $surat->update([
+            'status' => SuratStatus::MENUNGGU_KADES,
+            'catatan_rt' => $catatan,
+        ]);
+
+        activity('rt_surat')
+            ->performedOn($surat)
+            ->causedBy(Auth::user())
+            ->withProperties(['surat_id' => $surat->id, 'jenis' => $surat->jenis?->nama])
+            ->log("RT menyetujui pengantar surat #{$surat->id} ({$surat->jenis?->nama}).");
+
+        $this->notifyWargaPemohon(
+            $surat,
+            'Pengantar Surat Disetujui RT',
+            "Pengajuan {$surat->jenis?->nama} Anda telah disetujui Ketua RT dan diteruskan ke Kepala Desa.",
+            'success'
+        );
+
+        $this->notifyKepalaDesa(
+            'Surat Menunggu Persetujuan Kades',
+            "Ketua RT menyetujui pengantar surat #{$surat->id} ({$surat->jenis?->nama}) untuk diputuskan Kepala Desa.",
+            'info',
+            route('kades.surat.show', $surat)
+        );
+
+        $this->clearRtSidebarCache();
+
+        return redirect()
+            ->route('rt.surat.show', $surat)
+            ->with('success', 'Pengantar surat disetujui dan diteruskan ke Kepala Desa.');
     }
 
     public function reject(Request $request, Surat $surat): RedirectResponse
     {
-        abort_unless(Auth::user()?->rt_id && $surat->rt_id === Auth::user()->rt_id, 404);
+        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->authorize('view', $surat);
 
-        return back();
+        if ($surat->status !== SuratStatus::DIAJUKAN) {
+            return back()->with('error', 'Surat ini tidak dalam status pengajuan awal ke RT.');
+        }
+
+        $validated = $request->validate([
+            'catatan_rt' => ['required', 'string', 'min:20', 'max:2000'],
+        ], [
+            'catatan_rt.required' => 'Alasan penolakan pengantar surat wajib diisi.',
+            'catatan_rt.min' => 'Alasan penolakan minimal 20 karakter.',
+        ]);
+
+        $surat->update([
+            'status' => SuratStatus::DITOLAK_RT,
+            'catatan_rt' => $validated['catatan_rt'],
+        ]);
+
+        activity('rt_surat')
+            ->performedOn($surat)
+            ->causedBy(Auth::user())
+            ->withProperties(['surat_id' => $surat->id])
+            ->log("RT menolak pengantar surat #{$surat->id}.");
+
+        $this->notifyWargaPemohon(
+            $surat,
+            'Pengajuan Surat Ditolak Ketua RT',
+            "Pengajuan {$surat->jenis?->nama} ditolak Ketua RT: {$validated['catatan_rt']}",
+            'danger'
+        );
+
+        $this->clearRtSidebarCache();
+
+        return redirect()
+            ->route('rt.surat.show', $surat)
+            ->with('info', 'Pengajuan surat ditolak dengan catatan untuk pemohon.');
+    }
+
+    private function notifyWargaPemohon(Surat $surat, string $judul, string $pesan, string $tipe): void
+    {
+        if (! $surat->user_id) {
+            return;
+        }
+
+        Notifikasi::create([
+            'user_id' => $surat->user_id,
+            'judul' => $judul,
+            'pesan' => $pesan,
+            'tipe' => $tipe,
+            'url' => route('surat.layanan.show', $surat),
+        ]);
     }
 }
