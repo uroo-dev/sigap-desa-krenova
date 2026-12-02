@@ -28,12 +28,12 @@
         x-on:keydown.escape.window="open = false"
         x-show="open"
         x-cloak
-        class="fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-6 flex items-center justify-center"
+        class="fixed inset-0 z-50 overflow-y-auto px-0 pt-6 pb-0 sm:px-6 sm:py-6 flex items-end sm:items-center justify-center"
         role="dialog"
         aria-modal="true"
     >
         <div x-show="open" @click="open = false" class="fixed inset-0 bg-ink/30 backdrop-blur-sm"></div>
-        <div @click.stop class="relative w-full {{ $maxWidthClass }} bg-white/80 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-primary/[0.06] rounded-2xl shadow-lift overflow-hidden my-auto">
+        <div @click.stop class="relative w-full {{ $maxWidthClass }} bg-white/85 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-primary/[0.06] rounded-t-3xl sm:rounded-2xl shadow-lift overflow-hidden sm:my-auto">
             @if ($title)
                 <div class="px-6 py-4 border-b border-primary/[0.06] flex items-start justify-between gap-4">
                     <div>
@@ -54,12 +54,12 @@
     <div
         x-data
         x-on:keydown.escape.window="$wire.{{ $onClose }}()"
-        class="fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-6 flex items-center justify-center"
+        class="fixed inset-0 z-50 overflow-y-auto px-0 pt-6 pb-0 sm:px-6 sm:py-6 flex items-end sm:items-center justify-center"
         role="dialog"
         aria-modal="true"
     >
         <div wire:click="{{ $onClose }}" class="fixed inset-0 bg-ink/30 backdrop-blur-sm"></div>
-        <div class="relative w-full {{ $maxWidthClass }} bg-white/80 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-primary/[0.06] rounded-2xl shadow-lift overflow-hidden my-auto">
+        <div class="relative w-full {{ $maxWidthClass }} bg-white/85 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-primary/[0.06] rounded-t-3xl sm:rounded-2xl shadow-lift overflow-hidden sm:my-auto">
             @if ($title)
                 <div class="px-6 py-4 border-b border-primary/[0.06] flex items-start justify-between gap-4">
                     <div>
