@@ -47,17 +47,17 @@
     $menuGroups = [
         'UTAMA' => [
             ['label' => 'Dashboard', 'href' => route('rt.dashboard'), 'match' => "currentPath === '/rt'", 'icon' => 'layout-dashboard', 'badge' => 0],
-            ['label' => 'Laporan Masuk', 'href' => route('rt.laporan.index'), 'match' => "currentPath.startsWith('/rt/laporan') && !currentSearch.includes('tab=ajukan')", 'icon' => 'clipboard-list', 'badge' => $rtCounts['laporan']],
-            ['label' => 'Pengajuan ke Kades', 'href' => route('rt.laporan.index', ['tab' => 'ajukan']), 'match' => "currentPath.startsWith('/rt/laporan') && currentSearch.includes('tab=ajukan')", 'icon' => 'send', 'badge' => $rtCounts['pengajuan']],
-            ['label' => 'Pengantar Surat', 'href' => route('rt.surat.index'), 'match' => "currentPath.startsWith('/rt/surat')", 'icon' => 'file-text', 'badge' => $rtCounts['surat']],
+            ['label' => 'Laporan Masuk', 'href' => route('rt.laporan.index'), 'match' => "currentPath.startsWith('/rt/laporan') && !currentSearch.includes('tab=ajukan')", 'icon' => 'clipboard-list', 'badge' => $rtCounts['laporan'] ?? 0],
+            ['label' => 'Pengajuan ke Kades', 'href' => route('rt.laporan.index', ['tab' => 'ajukan']), 'match' => "currentPath.startsWith('/rt/laporan') && currentSearch.includes('tab=ajukan')", 'icon' => 'send', 'badge' => $rtCounts['pengajuan'] ?? 0],
+            ['label' => 'Pengantar Surat', 'href' => route('rt.surat.index'), 'match' => "currentPath.startsWith('/rt/surat')", 'icon' => 'file-text', 'badge' => $rtCounts['surat'] ?? 0],
         ],
         'DATA WARGA' => [
             ['label' => 'Data Warga RT', 'href' => route('rt.warga.index'), 'match' => "currentPath.startsWith('/rt/warga')", 'icon' => 'users', 'badge' => 0],
-            ['label' => 'Peninjauan Ulang', 'href' => route('rt.peninjauan.index'), 'match' => "currentPath.startsWith('/rt/peninjauan')", 'icon' => 'rotate-ccw', 'badge' => $rtCounts['peninjauan']],
+            ['label' => 'Peninjauan Ulang', 'href' => route('rt.peninjauan.index'), 'match' => "currentPath.startsWith('/rt/peninjauan')", 'icon' => 'rotate-ccw', 'badge' => $rtCounts['peninjauan'] ?? 0],
             ['label' => 'Riwayat Penanganan', 'href' => route('rt.riwayat.index'), 'match' => "currentPath.startsWith('/rt/riwayat')", 'icon' => 'history', 'badge' => 0],
         ],
         'AKUN' => [
-            ['label' => 'Notifikasi', 'href' => route('rt.notifikasi.index'), 'match' => "currentPath.startsWith('/rt/notifikasi')", 'icon' => 'bell', 'badge' => $rtCounts['notifikasi']],
+            ['label' => 'Notifikasi', 'href' => route('rt.notifikasi.index'), 'match' => "currentPath.startsWith('/rt/notifikasi')", 'icon' => 'bell', 'badge' => $rtCounts['notifikasi'] ?? 0],
             ['label' => 'Profil', 'href' => route('rt.profil.edit'), 'match' => "currentPath.startsWith('/rt/profil')", 'icon' => 'user-cog', 'badge' => 0],
         ],
     ];
