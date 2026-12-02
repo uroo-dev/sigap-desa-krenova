@@ -89,4 +89,22 @@ class RtSuratTest extends TestCase
             ->post(route('rt.surat.reject', $ownSurat), ['catatan_rt' => 'Pendek'])
             ->assertSessionHasErrors('catatan_rt');
     }
+
+    public function test_rt_surat_tabs_and_double_approve_guard(): void
+    {
+        foreach (['menunggu', 'disetujui', 'ditolak', 'semua'] as $tab) {
+            $this->actingAs($this->rt1)
+                ->get(route('rt.surat.index', ['tab' => $tab]))
+                ->assertOk();
+        }
+
+        $surat = Surat::where('rt_id', $this->rt1->rt_id)
+            ->where('status', SuratStatus::DIAJUKAN->value)
+            ->firstOrFail();
+
+        $this->actingAs($this->rt1)->post(route('rt.surat.approve', $surat));
+        $this->actingAs($this->rt1)
+            ->post(route('rt.surat.approve', $surat))
+            ->assertSessionHas('error');
+    }
 }
