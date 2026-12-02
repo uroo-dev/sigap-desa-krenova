@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LaporanStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -38,6 +39,13 @@ class Laporan extends Model
         'prioritas',
         'status',
         'catatan_rt',
+        'jalur_penanganan',
+        'foto_verifikasi',
+        'rekomendasi_kades',
+        'urgensi',
+        'foto_sebelum',
+        'foto_sesudah',
+        'catatan_penyelesaian',
         'catatan_kades',
         'instruksi_penanggung_jawab',
         'instruksi_target_selesai',
@@ -63,8 +71,14 @@ class Laporan extends Model
             'status' => LaporanStatus::class,
             'latitude' => 'float',
             'longitude' => 'float',
+            'foto_verifikasi' => 'array',
             'instruksi_target_selesai' => 'date',
         ];
+    }
+
+    public function progress(): HasMany
+    {
+        return $this->hasMany(LaporanProgress::class, 'laporan_id')->latest();
     }
 
     public function user(): BelongsTo

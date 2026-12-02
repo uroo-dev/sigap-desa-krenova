@@ -38,10 +38,10 @@ class KadesRoutingTest extends TestCase
         $this->actingAs($kades)->get(route('kades.dashboard'))->assertOk();
     }
 
-    public function test_masyarakat_and_rt_routes_remain_unregistered_and_kades_routes_active(): void
+    public function test_masyarakat_routes_remain_unregistered_while_rt_and_kades_routes_active(): void
     {
         $this->assertFalse(Route::has('masyarakat.dashboard'));
-        $this->assertFalse(Route::has('rt.dashboard'));
+        $this->assertTrue(Route::has('rt.dashboard'));
         $this->assertTrue(Route::has('kades.dashboard'));
         $this->assertTrue(Route::has('kades.laporan.approve'));
         $this->assertTrue(Route::has('kades.surat.terbitkan'));
