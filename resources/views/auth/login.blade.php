@@ -11,7 +11,9 @@
 
     {{-- Google OAuth Login --}}
     @php
-        $googleConfigured = filled(config('services.google.client_id')) && filled(config('services.google.client_secret'));
+        $hasGoogleId = filled(config('services.google.client_id'));
+        $hasGoogleSecret = filled(config('services.google.client_secret'));
+        $googleConfigured = $hasGoogleId && $hasGoogleSecret;
     @endphp
     <a
         href="{{ route('auth.google') }}"
@@ -27,7 +29,13 @@
     </a>
     @if (! $googleConfigured)
         <p class="mt-2 text-[11px] text-warning font-medium text-center">
-            Google OAuth belum dikonfigurasi pada server (.env <code>GOOGLE_CLIENT_ID</code> kosong).
+            @if (! $hasGoogleId && ! $hasGoogleSecret)
+                Google OAuth belum dikonfigurasi (.env <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code> kosong).
+            @elseif (! $hasGoogleId)
+                Google OAuth belum lengkap (.env <code>GOOGLE_CLIENT_ID</code> kosong).
+            @else
+                Google OAuth belum lengkap (.env <code>GOOGLE_CLIENT_SECRET</code> kosong).
+            @endif
         </p>
     @endif
 
