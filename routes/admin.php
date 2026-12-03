@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminLaporanController;
+use App\Http\Controllers\Admin\AparaturDesaController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\BeritaController;
 use App\Http\Controllers\Admin\DashboardAdminController;
@@ -29,6 +30,8 @@ Route::prefix('admin')
         Route::post('wilayah/parse-shapefile', [WilayahController::class, 'parseShapefile'])->name('wilayah.parse-shapefile');
         Route::get('wilayah/{wilayah}/geojson', [WilayahController::class, 'exportGeojson'])->name('wilayah.geojson');
         Route::resource('wilayah', WilayahController::class)->except(['show']);
+        Route::get('aparatur/{aparatur}/sk', [AparaturDesaController::class, 'skPengangkatan'])->name('aparatur.sk');
+        Route::resource('aparatur', AparaturDesaController::class)->parameters(['aparatur' => 'aparatur'])->except(['show']);
         Route::resource('kategori-laporan', KategoriLaporanController::class)->except(['show']);
         Route::post('jenis-surat/preview-live', [JenisSuratController::class, 'previewLive'])->name('jenis-surat.preview-live');
         Route::get('jenis-surat/{jenis_surat}/preview-pdf', [JenisSuratController::class, 'previewPdf'])->name('jenis-surat.preview-pdf');
