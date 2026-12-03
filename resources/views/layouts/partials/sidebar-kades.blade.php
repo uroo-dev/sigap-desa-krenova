@@ -26,26 +26,36 @@
         : null;
     $sidebarNamaDesa = pengaturan('nama_desa', 'Desa Sigap');
 
+    $kadesUser = auth()->user();
     $menuGroups = [
         'UTAMA' => [
-            ['label' => 'Dashboard', 'href' => route('kades.dashboard'), 'match' => "currentPath === '/kades'", 'icon' => 'layout-dashboard', 'badge' => 0],
-            ['label' => 'Pengajuan Laporan', 'href' => route('kades.laporan.index'), 'match' => "currentPath.startsWith('/kades/laporan') && !currentSearch.includes('view=map')", 'icon' => 'clipboard-check', 'badge' => $kadesCounts['laporan']],
-            ['label' => 'Peninjauan Ulang', 'href' => route('kades.peninjauan.index'), 'match' => "currentPath.startsWith('/kades/peninjauan')", 'icon' => 'rotate-ccw', 'badge' => $kadesCounts['peninjauan']],
-            ['label' => 'Persetujuan Surat', 'href' => route('kades.surat.index'), 'match' => "currentPath.startsWith('/kades/surat')", 'icon' => 'file-signature', 'badge' => $kadesCounts['surat']],
+            ['label' => 'Dashboard', 'href' => route('kades.dashboard'), 'match' => "currentPath === '/kades'", 'icon' => 'layout-dashboard', 'badge' => 0, 'perm' => 'kades.dashboard.view'],
+            ['label' => 'Pengajuan Laporan', 'href' => route('kades.laporan.index'), 'match' => "currentPath.startsWith('/kades/laporan') && !currentSearch.includes('view=map')", 'icon' => 'clipboard-check', 'badge' => $kadesCounts['laporan'], 'perm' => 'kades.laporan.view'],
+            ['label' => 'Peninjauan Ulang', 'href' => route('kades.peninjauan.index'), 'match' => "currentPath.startsWith('/kades/peninjauan')", 'icon' => 'rotate-ccw', 'badge' => $kadesCounts['peninjauan'], 'perm' => 'kades.peninjauan.view'],
+            ['label' => 'Persetujuan Surat', 'href' => route('kades.surat.index'), 'match' => "currentPath.startsWith('/kades/surat')", 'icon' => 'file-signature', 'badge' => $kadesCounts['surat'], 'perm' => 'kades.surat.view'],
         ],
         'MONITORING' => [
-            ['label' => 'Peta Laporan Desa', 'href' => route('kades.laporan.index', ['view' => 'map']), 'match' => "currentPath.startsWith('/kades/laporan') && currentSearch.includes('view=map')", 'icon' => 'map-pin', 'badge' => 0],
-            ['label' => 'Statistik Desa', 'href' => route('kades.statistik.index'), 'match' => "currentPath.startsWith('/kades/statistik')", 'icon' => 'bar-chart-3', 'badge' => 0],
+            ['label' => 'Peta Laporan Desa', 'href' => route('kades.laporan.index', ['view' => 'map']), 'match' => "currentPath.startsWith('/kades/laporan') && currentSearch.includes('view=map')", 'icon' => 'map-pin', 'badge' => 0, 'perm' => 'kades.laporan.view'],
+            ['label' => 'Statistik Desa', 'href' => route('kades.statistik.index'), 'match' => "currentPath.startsWith('/kades/statistik')", 'icon' => 'bar-chart-3', 'badge' => 0, 'perm' => 'kades.statistik.view'],
         ],
         'KONTEN DESA' => [
-            ['label' => 'Informasi Desa', 'href' => route('kades.informasi.index'), 'match' => "currentPath.startsWith('/kades/informasi')", 'icon' => 'newspaper', 'badge' => 0],
-            ['label' => 'Data Masyarakat', 'href' => route('kades.masyarakat.index'), 'match' => "currentPath.startsWith('/kades/masyarakat')", 'icon' => 'users', 'badge' => 0],
+            ['label' => 'Informasi Desa', 'href' => route('kades.informasi.index'), 'match' => "currentPath.startsWith('/kades/informasi')", 'icon' => 'newspaper', 'badge' => 0, 'perm' => 'kades.informasi.view'],
+            ['label' => 'Data Masyarakat', 'href' => route('kades.masyarakat.index'), 'match' => "currentPath.startsWith('/kades/masyarakat')", 'icon' => 'users', 'badge' => 0, 'perm' => 'kades.masyarakat.view'],
         ],
         'AKUN' => [
-            ['label' => 'Profil', 'href' => route('kades.profil.edit'), 'match' => "currentPath.startsWith('/kades/profil')", 'icon' => 'user-cog', 'badge' => 0],
-            ['label' => 'Notifikasi', 'href' => route('kades.notifikasi.index'), 'match' => "currentPath.startsWith('/kades/notifikasi')", 'icon' => 'bell', 'badge' => $kadesCounts['notifikasi']],
+            ['label' => 'Profil', 'href' => route('kades.profil.edit'), 'match' => "currentPath.startsWith('/kades/profil')", 'icon' => 'user-cog', 'badge' => 0, 'perm' => 'kades.profil.edit'],
+            ['label' => 'Notifikasi', 'href' => route('kades.notifikasi.index'), 'match' => "currentPath.startsWith('/kades/notifikasi')", 'icon' => 'bell', 'badge' => $kadesCounts['notifikasi'], 'perm' => 'kades.notifikasi.view'],
         ],
     ];
+
+    $visibleMenuGroups = [];
+    foreach ($menuGroups as $gLabel => $gItems) {
+        $vis = array_values(array_filter($gItems, static fn (array $m): bool => \App\Support\PermissionCatalog::userHasPermission($kadesUser, $m['perm'])));
+        if (! empty($vis)) {
+            $visibleMenuGroups[$gLabel] = $vis;
+        }
+    }
+    $menuGroups = $visibleMenuGroups;
 @endphp
 
 <div

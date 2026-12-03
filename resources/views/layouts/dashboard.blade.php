@@ -81,38 +81,52 @@
                     </button>
                 </div>
 
-                {{-- Navigasi Menu Tanpa Reload (wire:navigate) --}}
+                {{-- Navigasi Menu Dinamis Berdasarkan Permission --}}
                 @php
+                    $currentUser = auth()->user();
                     $menuGroups = [
                         'UTAMA' => [
-                            ['label' => 'Dashboard', 'href' => route('admin.dashboard'), 'prefix' => '/admin', 'exact' => true, 'icon' => 'layout-dashboard'],
+                            ['label' => 'Dashboard', 'href' => route('admin.dashboard'), 'prefix' => '/admin', 'exact' => true, 'icon' => 'layout-dashboard', 'perm' => 'admin.dashboard.view'],
                         ],
                         'MASTER DATA' => [
-                            ['label' => 'Pengguna & Role', 'href' => route('admin.users.index'), 'prefix' => '/admin/users', 'exact' => false, 'icon' => 'users'],
-                            ['label' => 'Data Masyarakat', 'href' => route('admin.masyarakat.index'), 'prefix' => '/admin/masyarakat', 'exact' => false, 'icon' => 'contact'],
-                            ['label' => 'Wilayah & GIS', 'href' => route('admin.wilayah.index'), 'prefix' => '/admin/wilayah', 'exact' => false, 'icon' => 'map-pin'],
-                            ['label' => 'Aparatur Desa', 'href' => route('admin.aparatur.index'), 'prefix' => '/admin/aparatur', 'exact' => false, 'icon' => 'badge-check'],
-                            ['label' => 'Kategori Laporan', 'href' => route('admin.kategori-laporan.index'), 'prefix' => '/admin/kategori-laporan', 'exact' => false, 'icon' => 'clipboard-list'],
-                            ['label' => 'Jenis Surat', 'href' => route('admin.jenis-surat.index'), 'prefix' => '/admin/jenis-surat', 'exact' => false, 'icon' => 'file-text'],
-                            ['label' => 'Potensi Desa', 'href' => route('admin.potensi.index'), 'prefix' => '/admin/potensi', 'exact' => false, 'icon' => 'compass'],
-                            ['label' => 'Fasilitas Desa', 'href' => route('admin.fasilitas.index'), 'prefix' => '/admin/fasilitas', 'exact' => false, 'icon' => 'building-2'],
+                            ['label' => 'Pengguna & Akun', 'href' => route('admin.users.index'), 'prefix' => '/admin/users', 'exact' => false, 'icon' => 'users', 'perm' => 'admin.users.view'],
+                            ['label' => 'Role & Permission', 'href' => route('admin.roles.index'), 'prefix' => '/admin/roles', 'exact' => false, 'icon' => 'shield-check', 'perm' => 'admin.roles.view'],
+                            ['label' => 'Data Masyarakat', 'href' => route('admin.masyarakat.index'), 'prefix' => '/admin/masyarakat', 'exact' => false, 'icon' => 'contact', 'perm' => 'admin.warga.view'],
+                            ['label' => 'Wilayah & GIS', 'href' => route('admin.wilayah.index'), 'prefix' => '/admin/wilayah', 'exact' => false, 'icon' => 'map-pin', 'perm' => 'admin.wilayah.view'],
+                            ['label' => 'Aparatur Desa', 'href' => route('admin.aparatur.index'), 'prefix' => '/admin/aparatur', 'exact' => false, 'icon' => 'badge-check', 'perm' => 'admin.aparatur.view'],
+                            ['label' => 'Kategori Laporan', 'href' => route('admin.kategori-laporan.index'), 'prefix' => '/admin/kategori-laporan', 'exact' => false, 'icon' => 'clipboard-list', 'perm' => 'admin.kategori_laporan.view'],
+                            ['label' => 'Jenis Surat', 'href' => route('admin.jenis-surat.index'), 'prefix' => '/admin/jenis-surat', 'exact' => false, 'icon' => 'file-text', 'perm' => 'admin.jenis_surat.view'],
+                            ['label' => 'Potensi Desa', 'href' => route('admin.potensi.index'), 'prefix' => '/admin/potensi', 'exact' => false, 'icon' => 'compass', 'perm' => 'admin.potensi.view'],
+                            ['label' => 'Fasilitas Desa', 'href' => route('admin.fasilitas.index'), 'prefix' => '/admin/fasilitas', 'exact' => false, 'icon' => 'building-2', 'perm' => 'admin.fasilitas.view'],
                         ],
                         'MONITORING & ARSIP' => [
-                            ['label' => 'Monitoring Laporan', 'href' => route('admin.laporan.index'), 'prefix' => '/admin/laporan', 'exact' => false, 'icon' => 'eye'],
-                            ['label' => 'Arsip Surat', 'href' => route('admin.surat.index'), 'prefix' => '/admin/surat', 'exact' => false, 'icon' => 'archive'],
-                            ['label' => 'Layanan Form Surat', 'href' => route('surat.layanan.index'), 'prefix' => '/layanan-surat', 'exact' => false, 'icon' => 'file-check'],
+                            ['label' => 'Monitoring Laporan', 'href' => route('admin.laporan.index'), 'prefix' => '/admin/laporan', 'exact' => false, 'icon' => 'eye', 'perm' => 'admin.laporan.view'],
+                            ['label' => 'Arsip Surat', 'href' => route('admin.surat.index'), 'prefix' => '/admin/surat', 'exact' => false, 'icon' => 'archive', 'perm' => 'admin.surat.view'],
+                            ['label' => 'Layanan Form Surat', 'href' => route('surat.layanan.index'), 'prefix' => '/layanan-surat', 'exact' => false, 'icon' => 'file-check', 'perm' => 'admin.surat.view|admin.dashboard.view'],
                         ],
                         'SISTEM & PUBLIKASI' => [
-                            ['label' => 'Berita & Konten', 'href' => route('admin.berita.index'), 'prefix' => '/admin/berita', 'exact' => false, 'icon' => 'newspaper'],
-                            ['label' => 'Log Aktivitas', 'href' => route('admin.log.index'), 'prefix' => '/admin/log', 'exact' => false, 'icon' => 'history'],
-                            ['label' => 'Backup Data', 'href' => route('admin.backup.index'), 'prefix' => '/admin/backup', 'exact' => false, 'icon' => 'hard-drive-download'],
-                            ['label' => 'Pengaturan Desa', 'href' => route('admin.pengaturan.edit'), 'prefix' => '/admin/pengaturan-desa', 'exact' => false, 'icon' => 'settings'],
+                            ['label' => 'Berita & Konten', 'href' => route('admin.berita.index'), 'prefix' => '/admin/berita', 'exact' => false, 'icon' => 'newspaper', 'perm' => 'admin.berita.view|admin.berita.manage'],
+                            ['label' => 'Log Aktivitas', 'href' => route('admin.log.index'), 'prefix' => '/admin/log', 'exact' => false, 'icon' => 'history', 'perm' => 'admin.log.view'],
+                            ['label' => 'Backup Data', 'href' => route('admin.backup.index'), 'prefix' => '/admin/backup', 'exact' => false, 'icon' => 'hard-drive-download', 'perm' => 'admin.backup.manage'],
+                            ['label' => 'Pengaturan Desa', 'href' => route('admin.pengaturan.edit'), 'prefix' => '/admin/pengaturan-desa', 'exact' => false, 'icon' => 'settings', 'perm' => 'admin.pengaturan.edit'],
                         ],
                     ];
+
+                    $filteredMenuGroups = [];
+                    foreach ($menuGroups as $grpLabel => $grpItems) {
+                        $visibleItems = array_values(array_filter($grpItems, static function (array $m) use ($currentUser): bool {
+                            $reqs = array_filter(array_map('trim', explode('|', $m['perm'] ?? '')));
+
+                            return empty($reqs) || \App\Support\PermissionCatalog::userHasAnyPermission($currentUser, $reqs);
+                        }));
+                        if (! empty($visibleItems)) {
+                            $filteredMenuGroups[$grpLabel] = $visibleItems;
+                        }
+                    }
                 @endphp
 
                 <nav class="flex-1 overflow-y-auto px-3.5 py-4 space-y-5">
-                    @foreach ($menuGroups as $groupLabel => $items)
+                    @foreach ($filteredMenuGroups as $groupLabel => $items)
                         <div>
                             <p x-show="!sidebarCollapsed" class="px-3 mb-2 uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/55">
                                 {{ $groupLabel }}

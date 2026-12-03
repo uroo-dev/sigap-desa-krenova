@@ -46,21 +46,30 @@
 
     $menuGroups = [
         'UTAMA' => [
-            ['label' => 'Dashboard', 'href' => route('rt.dashboard'), 'match' => "currentPath === '/rt'", 'icon' => 'layout-dashboard', 'badge' => 0],
-            ['label' => 'Laporan Masuk', 'href' => route('rt.laporan.index'), 'match' => "currentPath.startsWith('/rt/laporan') && !currentSearch.includes('tab=ajukan')", 'icon' => 'clipboard-list', 'badge' => $rtCounts['laporan'] ?? 0],
-            ['label' => 'Pengajuan ke Kades', 'href' => route('rt.laporan.index', ['tab' => 'ajukan']), 'match' => "currentPath.startsWith('/rt/laporan') && currentSearch.includes('tab=ajukan')", 'icon' => 'send', 'badge' => $rtCounts['pengajuan'] ?? 0],
-            ['label' => 'Pengantar Surat', 'href' => route('rt.surat.index'), 'match' => "currentPath.startsWith('/rt/surat')", 'icon' => 'file-text', 'badge' => $rtCounts['surat'] ?? 0],
+            ['label' => 'Dashboard', 'href' => route('rt.dashboard'), 'match' => "currentPath === '/rt'", 'icon' => 'layout-dashboard', 'badge' => 0, 'perm' => 'rt.dashboard.view'],
+            ['label' => 'Laporan Masuk', 'href' => route('rt.laporan.index'), 'match' => "currentPath.startsWith('/rt/laporan') && !currentSearch.includes('tab=ajukan')", 'icon' => 'clipboard-list', 'badge' => $rtCounts['laporan'] ?? 0, 'perm' => 'rt.laporan.view'],
+            ['label' => 'Pengajuan ke Kades', 'href' => route('rt.laporan.index', ['tab' => 'ajukan']), 'match' => "currentPath.startsWith('/rt/laporan') && currentSearch.includes('tab=ajukan')", 'icon' => 'send', 'badge' => $rtCounts['pengajuan'] ?? 0, 'perm' => 'rt.laporan.view'],
+            ['label' => 'Pengantar Surat', 'href' => route('rt.surat.index'), 'match' => "currentPath.startsWith('/rt/surat')", 'icon' => 'file-text', 'badge' => $rtCounts['surat'] ?? 0, 'perm' => 'rt.surat.view'],
         ],
         'DATA WARGA' => [
-            ['label' => 'Data Warga RT', 'href' => route('rt.warga.index'), 'match' => "currentPath.startsWith('/rt/warga')", 'icon' => 'users', 'badge' => 0],
-            ['label' => 'Peninjauan Ulang', 'href' => route('rt.peninjauan.index'), 'match' => "currentPath.startsWith('/rt/peninjauan')", 'icon' => 'rotate-ccw', 'badge' => $rtCounts['peninjauan'] ?? 0],
-            ['label' => 'Riwayat Penanganan', 'href' => route('rt.riwayat.index'), 'match' => "currentPath.startsWith('/rt/riwayat')", 'icon' => 'history', 'badge' => 0],
+            ['label' => 'Data Warga RT', 'href' => route('rt.warga.index'), 'match' => "currentPath.startsWith('/rt/warga')", 'icon' => 'users', 'badge' => 0, 'perm' => 'rt.warga.view'],
+            ['label' => 'Peninjauan Ulang', 'href' => route('rt.peninjauan.index'), 'match' => "currentPath.startsWith('/rt/peninjauan')", 'icon' => 'rotate-ccw', 'badge' => $rtCounts['peninjauan'] ?? 0, 'perm' => 'rt.peninjauan.view'],
+            ['label' => 'Riwayat Penanganan', 'href' => route('rt.riwayat.index'), 'match' => "currentPath.startsWith('/rt/riwayat')", 'icon' => 'history', 'badge' => 0, 'perm' => 'rt.riwayat.view'],
         ],
         'AKUN' => [
-            ['label' => 'Notifikasi', 'href' => route('rt.notifikasi.index'), 'match' => "currentPath.startsWith('/rt/notifikasi')", 'icon' => 'bell', 'badge' => $rtCounts['notifikasi'] ?? 0],
-            ['label' => 'Profil', 'href' => route('rt.profil.edit'), 'match' => "currentPath.startsWith('/rt/profil')", 'icon' => 'user-cog', 'badge' => 0],
+            ['label' => 'Notifikasi', 'href' => route('rt.notifikasi.index'), 'match' => "currentPath.startsWith('/rt/notifikasi')", 'icon' => 'bell', 'badge' => $rtCounts['notifikasi'] ?? 0, 'perm' => 'rt.notifikasi.view'],
+            ['label' => 'Profil', 'href' => route('rt.profil.edit'), 'match' => "currentPath.startsWith('/rt/profil')", 'icon' => 'user-cog', 'badge' => 0, 'perm' => 'rt.profil.edit'],
         ],
     ];
+
+    $visibleMenuGroups = [];
+    foreach ($menuGroups as $gLabel => $gItems) {
+        $vis = array_values(array_filter($gItems, static fn (array $m): bool => \App\Support\PermissionCatalog::userHasPermission($rtUser, $m['perm'])));
+        if (! empty($vis)) {
+            $visibleMenuGroups[$gLabel] = $vis;
+        }
+    }
+    $menuGroups = $visibleMenuGroups;
 @endphp
 
 <div
