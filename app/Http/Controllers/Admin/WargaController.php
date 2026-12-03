@@ -10,6 +10,9 @@ use App\Models\Keluarga;
 use App\Models\MutasiWarga;
 use App\Models\Warga;
 use App\Models\Wilayah;
+use App\Support\SiakStandards;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -208,5 +211,67 @@ class WargaController extends Controller
         $filename = $fullNik ? 'data-warga-lengkap.xlsx' : 'data-warga-masked.xlsx';
 
         return Excel::download(new WargaExport($fullNik, $rtId, $status), $filename);
+    }
+
+    /**
+     * Lookup otomatis berdasarkan 16-digit NIK untuk mengisi awal form Warga, Aparatur, dan Pengguna (tetap dapat diedit).
+     */
+    public function lookupNik(Request $request): JsonResponse
+    {
+        $nik = preg_replace('/\D/', '', (string) $request->query('nik', ''));
+        if (strlen($nik) !== 16) {
+            return response()->json(['found' => false, 'siak_valid' => false]);
+        }
+
+        $siakInfo = SiakStandards::parseNikInfo($nik);
+        $siakBirthDate = null;
+        if ($siakInfo['valid'] && filled($siakInfo['tanggal_hint'])) {
+            try {
+                $siakBirthDate = Carbon::createFromFormat('d/m/Y', (string) $siakInfo['tanggal_hint'])?->format('Y-m-d');
+            } catch (\Throwable) {
+                $siakBirthDate = null;
+            }
+        }
+
+        $warga = Warga::query()
+            ->with(['user:id,email'])
+            ->where('nik_hash', hash('sha256', $nik))
+            ->first();
+
+        if (! $warga) {
+            return response()->json([
+                'found' => false,
+                'siak_valid' => $siakInfo['valid'],
+                'kode_wilayah' => $siakInfo['kode_wilayah'],
+                'jenis_kelamin' => $siakInfo['jenis_kelamin'],
+                'tanggal_lahir' => $siakBirthDate,
+            ]);
+        }
+
+        return response()->json([
+            'found' => true,
+            'siak_valid' => $siakInfo['valid'],
+            'warga_id' => $warga->id,
+            'nama_lengkap' => $warga->nama_lengkap,
+            'jenis_kelamin' => $warga->jenis_kelamin,
+            'tanggal_lahir' => $warga->tanggal_lahir?->format('Y-m-d') ?? $siakBirthDate,
+            'tempat_lahir' => $warga->tempat_lahir,
+            'agama' => $warga->agama,
+            'pendidikan' => $warga->pendidikan,
+            'pekerjaan' => $warga->pekerjaan,
+            'status_perkawinan' => $warga->status_perkawinan,
+            'status_keluarga' => $warga->status_keluarga,
+            'status_kependudukan' => $warga->status_kependudukan,
+            'golongan_darah' => $warga->golongan_darah,
+            'kewarganegaraan' => $warga->kewarganegaraan,
+            'no_akta_lahir' => $warga->no_akta_lahir,
+            'no_akta_nikah' => $warga->no_akta_nikah,
+            'disabilitas' => $warga->disabilitas,
+            'rt_id' => $warga->rt_id,
+            'keluarga_id' => $warga->keluarga_id,
+            'no_hp' => $warga->no_hp,
+            'alamat' => $warga->alamat,
+            'email' => $warga->user?->email,
+        ]);
     }
 }

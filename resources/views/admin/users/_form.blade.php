@@ -4,7 +4,46 @@
     $currentRt = old('rt_id', $isEdit ? $user->rt_id : '');
 @endphp
 
-<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<div
+    x-data="{
+        nik: '{{ old('nik_lookup', '') }}',
+        nikStatus: '',
+        async lookupNik() {
+            const v = (this.nik || '').replace(/\D/g, '');
+            if (v.length !== 16) { this.nikStatus = ''; return; }
+            try {
+                const res = await fetch('{{ route('admin.masyarakat.warga.lookup-nik') }}?nik=' + encodeURIComponent(v), {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const d = await res.json();
+                const setVal = (name, val) => {
+                    if (val === null || val === undefined || val === '') return;
+                    const el = document.querySelector(`[name='${name}']`);
+                    if (!el) return;
+                    el.value = String(val);
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+                if (d.found) {
+                    setVal('name', d.nama_lengkap);
+                    setVal('no_hp', d.no_hp);
+                    setVal('rt_id', d.rt_id);
+                    if (d.email) setVal('email', d.email);
+                    this.nikStatus = 'Data warga ditemukan & diisikan otomatis (tetap dapat diedit).';
+                } else {
+                    this.nikStatus = 'NIK belum ditemukan di Data Warga.';
+                }
+            } catch (e) {}
+        }
+    }"
+    class="grid grid-cols-1 md:grid-cols-2 gap-5"
+>
+    @if (! $isEdit)
+        <div class="md:col-span-2">
+            <x-input label="NIK 16 Digit (Isi Pertama untuk Auto-Lengkapi dari Data Warga)" name="nik_lookup" x-model="nik" @input.debounce.350ms="lookupNik()" maxlength="16" placeholder="Ketik 16 digit NIK warga (opsional)..." />
+            <p x-show="nikStatus" x-text="nikStatus" class="mt-1 text-[11px] font-medium text-primary"></p>
+        </div>
+    @endif
     <x-input label="Nama Lengkap" name="name" :value="$user->name ?? null" placeholder="Nama lengkap pengguna" required />
     <x-input label="Alamat Email" name="email" type="email" :value="$user->email ?? null" placeholder="email@desa.id" required />
     <x-input label="Nomor HP / WhatsApp" name="no_hp" :value="$user->no_hp ?? null" placeholder="08xxxxxxxxxx" />

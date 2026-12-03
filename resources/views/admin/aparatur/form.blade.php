@@ -4,7 +4,42 @@
 @section('page-title', isset($aparatur) ? 'Edit Aparatur Desa' : 'Tambah Aparatur Desa')
 
 @section('content')
-    <div class="max-w-4xl" data-gsap="fade-up">
+    <div
+        class="max-w-4xl"
+        data-gsap="fade-up"
+        x-data="{
+            nik: '{{ old('nik', '') }}',
+            nikStatus: '',
+            async lookupNik() {
+                const v = (this.nik || '').replace(/\D/g, '');
+                if (v.length !== 16) { this.nikStatus = ''; return; }
+                try {
+                    const res = await fetch('{{ route('admin.masyarakat.warga.lookup-nik') }}?nik=' + encodeURIComponent(v), {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+                    const d = await res.json();
+                    const setVal = (name, val) => {
+                        if (val === null || val === undefined || val === '') return;
+                        const el = document.querySelector(`[name='${name}']`);
+                        if (!el) return;
+                        el.value = String(val);
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                    if (d.found) {
+                        setVal('nama_lengkap', d.nama_lengkap);
+                        setVal('warga_id', d.warga_id);
+                        setVal('no_hp', d.no_hp);
+                        setVal('email', d.email);
+                        setVal('wilayah_id', d.rt_id);
+                        this.nikStatus = 'Profil warga ditemukan — data diisi otomatis (tetap dapat diedit).';
+                    } else {
+                        this.nikStatus = 'NIK belum terdaftar di Data Warga; silakan lengkapi manual.';
+                    }
+                } catch (e) {}
+            }
+        }"
+    >
         <x-card title="{{ isset($aparatur) ? 'Perbarui Profil Aparatur Desa' : 'Registrasi Aparatur Desa Baru' }}">
             <form
                 method="POST"
@@ -16,6 +51,10 @@
                 @if (isset($aparatur)) @method('PUT') @endif
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <x-input label="NIK 16 Digit (Isi Pertama untuk Auto-Lengkapi)" name="nik" x-model="nik" @input.debounce.350ms="lookupNik()" maxlength="16" :value="old('nik', '')" placeholder="Ketik 16 digit NIK..." />
+                        <p x-show="nikStatus" x-text="nikStatus" class="mt-1 text-[11px] font-medium text-primary"></p>
+                    </div>
                     <x-input label="Nama Lengkap &amp; Gelar" name="nama_lengkap" :value="old('nama_lengkap', $aparatur->nama_lengkap ?? '')" required />
 
                     <x-select label="Jabatan Resmi (Permendagri)" name="jabatan" required>
@@ -25,7 +64,6 @@
                     </x-select>
 
                     <x-input label="NIP / NIAP (Opsional)" name="nip" :value="old('nip', $aparatur->nip ?? '')" />
-                    <x-input label="NIK 16 Digit (Auto-link ke Data Warga)" name="nik" maxlength="16" :value="old('nik', '')" placeholder="Isi jika ingin menautkan via NIK" />
 
                     <x-input label="Nomor HP / WhatsApp" name="no_hp" :value="old('no_hp', $aparatur->no_hp ?? '')" />
                     <x-input label="Email Dinas" name="email" type="email" :value="old('email', $aparatur->email ?? '')" />

@@ -9,6 +9,7 @@ use App\Models\MutasiWarga;
 use App\Models\Warga;
 use App\Models\Wilayah;
 use App\Support\SiakStandards;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -112,6 +113,31 @@ class WargaTable extends Component
     public function updatedStatusFilter(): void
     {
         $this->resetPage();
+    }
+
+    /**
+     * Auto-isi jenis kelamin & tanggal lahir (serta profil jika sudah ada di DB) saat mengetik 16-digit NIK.
+     */
+    public function updatedNik(string $value): void
+    {
+        $clean = preg_replace('/\D/', '', $value);
+        if (strlen($clean) !== 16) {
+            return;
+        }
+
+        $info = SiakStandards::parseNikInfo($clean);
+        if ($info['valid']) {
+            if (filled($info['jenis_kelamin'])) {
+                $this->jenis_kelamin = $info['jenis_kelamin'];
+            }
+            if (filled($info['tanggal_hint']) && $this->tanggal_lahir === '') {
+                try {
+                    $this->tanggal_lahir = Carbon::createFromFormat('d/m/Y', (string) $info['tanggal_hint'])?->format('Y-m-d') ?? '';
+                } catch (\Throwable) {
+                    // Biarkan input manual jika tanggal hint invalid
+                }
+            }
+        }
     }
 
     public function openCreateModal(): void

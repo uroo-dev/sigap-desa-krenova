@@ -20,6 +20,33 @@
         x-data="{
             step: {{ $initialStep }},
             nik: '{{ old('nik', isset($warga) ? $warga->nik : '') }}',
+            nikLookupStatus: '',
+            async handleNikInput() {
+                const v = (this.nik || '').replace(/\D/g, '');
+                if (v.length !== 16) { this.nikLookupStatus = ''; return; }
+                try {
+                    const res = await fetch('{{ route('admin.masyarakat.warga.lookup-nik') }}?nik=' + encodeURIComponent(v), {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const setVal = (name, val) => {
+                        if (val === null || val === undefined || val === '') return;
+                        const el = document.querySelector(`[name='${name}']`);
+                        if (!el) return;
+                        el.value = String(val);
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    };
+                    setVal('jenis_kelamin', data.jenis_kelamin);
+                    setVal('tanggal_lahir', data.tanggal_lahir);
+                    if (data.found) {
+                        ['nama_lengkap','tempat_lahir','agama','pendidikan','pekerjaan','status_perkawinan','status_keluarga','status_kependudukan','golongan_darah','kewarganegaraan','no_akta_lahir','no_akta_nikah','disabilitas','rt_id','keluarga_id','no_hp','alamat'].forEach((f) => setVal(f, data[f]));
+                        this.nikLookupStatus = 'Data warga ditemukan dan otomatis diisi (tetap dapat diedit).';
+                    } else if (data.siak_valid) {
+                        this.nikLookupStatus = 'Tanggal lahir & jenis kelamin otomatis terisi dari NIK SIAK.';
+                    }
+                } catch (e) {}
+            },
             nikInfo() {
                 const v = (this.nik || '').replace(/\D/g, '');
                 if (v.length !== 16) return null;
@@ -74,8 +101,9 @@
                 {{-- Langkah 1: Identitas KTP --}}
                 <div x-show="step === 1" class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                        <x-input label="NIK (16 Digit SIAK)" name="nik" x-model="nik" maxlength="16" :value="old('nik', isset($warga) ? $warga->nik : '')" required />
+                        <x-input label="NIK (16 Digit SIAK)" name="nik" x-model="nik" @input.debounce.350ms="handleNikInput()" maxlength="16" :value="old('nik', isset($warga) ? $warga->nik : '')" required />
                         <p x-show="nikInfo()" x-text="nikInfo()" class="mt-1 text-[11px] font-medium text-primary"></p>
+                        <p x-show="nikLookupStatus" x-text="nikLookupStatus" class="mt-0.5 text-[11px] font-semibold text-emerald-700"></p>
                     </div>
                     <x-input label="Nama Lengkap (Sesuai KTP)" name="nama_lengkap" :value="old('nama_lengkap', $warga->nama_lengkap ?? '')" required />
 

@@ -101,6 +101,7 @@ Route::prefix('admin')
         // Data Masyarakat (Penduduk & Kartu Keluarga)
         Route::get('masyarakat', [MasyarakatController::class, 'index'])->name('masyarakat.index')->middleware('perm:admin.warga.view');
         Route::get('masyarakat/validasi', [MasyarakatController::class, 'validasi'])->name('masyarakat.validasi')->middleware('perm:admin.warga.view');
+        Route::get('masyarakat/warga/lookup-nik', [WargaController::class, 'lookupNik'])->name('masyarakat.warga.lookup-nik')->middleware('perm:admin.warga.view|admin.aparatur.create|admin.aparatur.edit|admin.users.create|admin.users.edit');
         Route::post('masyarakat/warga/import', [WargaController::class, 'import'])->name('masyarakat.warga.import')->middleware('perm:admin.warga.export|admin.warga.create');
         Route::get('masyarakat/warga/export', [WargaController::class, 'export'])->name('masyarakat.warga.export')->middleware('perm:admin.warga.export');
         Route::get('masyarakat/warga/{warga}/ktp', [WargaController::class, 'fotoKtp'])->name('masyarakat.warga.ktp')->middleware('perm:admin.warga.view_nik');
