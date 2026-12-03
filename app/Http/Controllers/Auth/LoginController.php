@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,9 @@ class LoginController extends Controller
             ]);
         }
 
-        if (! Auth::user()?->is_active) {
+        $user = Auth::user();
+
+        if (! $user?->is_active) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -39,10 +42,25 @@ class LoginController extends Controller
             ]);
         }
 
+        // Warga (masyarakat) wajib masuk menggunakan akun Google asli
+        if ($user->hasRole(RoleName::MASYARAKAT->value) && ! $user->hasAnyRole([
+            RoleName::ADMIN->value,
+            RoleName::KEPALA_DESA->value,
+            RoleName::KETUA_RT->value,
+        ])) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun warga wajib masuk menggunakan Google asli. Silakan klik tombol Masuk dengan Google.',
+            ]);
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'))
-            ->with('success', 'Selamat datang kembali, '.Auth::user()->name.'!');
+            ->with('success', 'Selamat datang kembali, '.$user->name.'!');
     }
 
     public function destroy(Request $request): RedirectResponse
