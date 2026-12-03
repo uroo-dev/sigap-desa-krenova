@@ -2,16 +2,20 @@
 
 namespace App\Models;
 
+use App\Support\SiakStandards;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 class Warga extends Model
 {
     use LogsActivity;
+    use SoftDeletes;
 
     protected $table = 'warga';
 
@@ -37,10 +41,18 @@ class Warga extends Model
         'tempat_lahir',
         'agama',
         'pekerjaan',
+        'pendidikan',
+        'status_perkawinan',
         'status_keluarga',
         'status_kependudukan',
+        'golongan_darah',
+        'kewarganegaraan',
+        'no_akta_lahir',
+        'no_akta_nikah',
         'alamat',
         'no_hp',
+        'foto_ktp',
+        'disabilitas',
     ];
 
     /**
@@ -49,6 +61,7 @@ class Warga extends Model
     protected $attributes = [
         'status_keluarga' => 'kepala_keluarga',
         'status_kependudukan' => 'aktif',
+        'kewarganegaraan' => 'WNI',
     ];
 
     protected $hidden = [
@@ -97,9 +110,24 @@ class Warga extends Model
         return $this->hasMany(MutasiWarga::class, 'warga_id')->latest('tanggal');
     }
 
+    public function aparatur(): HasOne
+    {
+        return $this->hasOne(AparaturDesa::class, 'warga_id');
+    }
+
     public function scopeAktif(Builder $query): Builder
     {
         return $query->where('status_kependudukan', 'aktif');
+    }
+
+    public function getStatusKeluargaLabelAttribute(): string
+    {
+        return SiakStandards::statusKeluargaLabel($this->status_keluarga);
+    }
+
+    public function getStatusKependudukanLabelAttribute(): string
+    {
+        return SiakStandards::statusKependudukanLabel($this->status_kependudukan);
     }
 
     public function getMaskedNikAttribute(): string

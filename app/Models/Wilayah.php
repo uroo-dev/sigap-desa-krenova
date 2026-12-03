@@ -26,9 +26,14 @@ class Wilayah extends Model
 
     protected $fillable = [
         'parent_id',
+        'dusun_id',
         'tipe',
         'nama',
         'kode',
+        'kepala_user_id',
+        'nama_ketua',
+        'luas_ha',
+        'keterangan',
         'geojson',
     ];
 
@@ -39,6 +44,7 @@ class Wilayah extends Model
     {
         return [
             'geojson' => 'array',
+            'luas_ha' => 'float',
         ];
     }
 
@@ -47,9 +53,29 @@ class Wilayah extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    public function dusun(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'dusun_id');
+    }
+
+    public function kepalaUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'kepala_user_id');
+    }
+
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    public function fasilitas(): HasMany
+    {
+        return $this->hasMany(FasilitasDesa::class, 'rt_id');
+    }
+
+    public function aparatur(): HasMany
+    {
+        return $this->hasMany(AparaturDesa::class, 'wilayah_id');
     }
 
     public function warga(): HasMany
@@ -86,7 +112,111 @@ class Wilayah extends Model
             || $this->warga()->exists()
             || $this->keluarga()->exists()
             || $this->laporan()->exists()
-            || $this->surat()->exists();
+            || $this->surat()->exists()
+            || $this->fasilitas()->exists()
+            || $this->aparatur()->exists();
+    }
+
+    public static function expectedParentTipe(string $tipe): ?string
+    {
+        return match ($tipe) {
+            'dusun' => 'desa',
+            'rw' => 'dusun',
+            'rt' => 'rw',
+            default => null,
+        };
+    }
+
+    /**
+     * Validasi kecocokan hierarki parent wilayah: Dusun->Desa, RW->Dusun, RT->RW.
+     */
+    public static function validateParentHierarchy(?int $parentId, string $tipe): ?string
+    {
+        $expectedParent = self::expectedParentTipe($tipe);
+
+        if ($tipe === 'desa' && $parentId !== null) {
+            return 'Wilayah bertipe Desa tidak boleh memiliki induk.';
+        }
+
+        if ($parentId === null || $expectedParent === null) {
+            return null;
+        }
+
+        $parent = self::find($parentId);
+        if (! $parent) {
+            return 'Wilayah induk yang dipilih tidak ditemukan.';
+        }
+
+        if ($parent->tipe !== $expectedParent) {
+            return sprintf(
+                'Wilayah bertipe %s hanya boleh menginduk ke %s (bukan %s).',
+                strtoupper($tipe),
+                strtoupper($expectedParent),
+                strtoupper((string) $parent->tipe)
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * Otomatis tentukan dusun_id terdenormalisasi untuk RW/RT dari parent.
+     */
+    public static function resolveDusunId(?int $parentId, string $tipe): ?int
+    {
+        if ($parentId === null) {
+            return null;
+        }
+
+        $parent = self::find($parentId);
+        if (! $parent) {
+            return null;
+        }
+
+        if ($tipe === 'rw' && $parent->tipe === 'dusun') {
+            return $parent->id;
+        }
+
+        if ($tipe === 'rt') {
+            if ($parent->tipe === 'rw') {
+                return $parent->dusun_id ?? ($parent->parent?->tipe === 'dusun' ? $parent->parent_id : null);
+            }
+
+            if ($parent->tipe === 'dusun') {
+                return $parent->id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Kembalikan semua ID wilayah RT turunan (untuk perhitungan agregat penduduk/KK di level Desa/Dusun/RW/RT).
+     *
+     * @return list<int>
+     */
+    public function descendantRtIds(): array
+    {
+        if ($this->tipe === 'rt') {
+            return [$this->id];
+        }
+
+        if ($this->tipe === 'rw') {
+            return $this->children()->where('tipe', 'rt')->pluck('id')->all();
+        }
+
+        if ($this->tipe === 'dusun') {
+            $rwIds = $this->children()->where('tipe', 'rw')->pluck('id');
+
+            return self::where('tipe', 'rt')
+                ->where(function (Builder $q) use ($rwIds): void {
+                    $q->whereIn('parent_id', $rwIds)->orWhere('dusun_id', $this->id);
+                })
+                ->pluck('id')
+                ->all();
+        }
+
+        return self::where('tipe', 'rt')->pluck('id')->all();
     }
 
     /**

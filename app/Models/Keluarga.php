@@ -5,12 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 class Keluarga extends Model
 {
     use LogsActivity;
+    use SoftDeletes;
 
     protected $table = 'keluarga';
 
@@ -28,7 +30,18 @@ class Keluarga extends Model
         'no_kk',
         'no_kk_hash',
         'rt_id',
+        'kepala_warga_id',
         'alamat',
+        'tanggal_terbit_kk',
+        'status_kk',
+        'kode_klasifikasi',
+    ];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status_kk' => 'aktif',
     ];
 
     protected $hidden = [
@@ -43,6 +56,7 @@ class Keluarga extends Model
     {
         return [
             'no_kk' => 'encrypted',
+            'tanggal_terbit_kk' => 'date',
         ];
     }
 
@@ -64,6 +78,27 @@ class Keluarga extends Model
     public function rt(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'rt_id');
+    }
+
+    public function kepalaKeluarga(): BelongsTo
+    {
+        return $this->belongsTo(Warga::class, 'kepala_warga_id');
+    }
+
+    /**
+     * Kembalikan Kepala Keluarga resmi baik dari relasi eksplisit maupun anggota berstatus kepala_keluarga.
+     */
+    public function resolvedKepala(): ?Warga
+    {
+        if ($this->kepalaKeluarga) {
+            return $this->kepalaKeluarga;
+        }
+
+        if ($this->relationLoaded('anggota')) {
+            return $this->anggota->firstWhere('status_keluarga', 'kepala_keluarga');
+        }
+
+        return $this->anggota()->where('status_keluarga', 'kepala_keluarga')->first();
     }
 
     public function getMaskedNoKkAttribute(): string
