@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\WilayahRequest;
+use App\Models\User;
 use App\Models\Wilayah;
 use App\Services\ShapefileImporterService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class WilayahController extends Controller
@@ -28,6 +33,7 @@ class WilayahController extends Controller
             'parents' => Wilayah::whereIn('tipe', ['desa', 'dusun', 'rw'])->orderBy('nama')->get(),
             'existingWilayah' => $this->mapContextWilayah(),
             'mapConfig' => $this->defaultMapConfig(),
+            'leaderUsers' => $this->leaderUsers(),
         ]);
     }
 
@@ -38,6 +44,11 @@ class WilayahController extends Controller
         if (isset($data['geojson']) && is_string($data['geojson'])) {
             $data['geojson'] = Wilayah::extractValidPolygonGeometry($data['geojson']);
         }
+
+        $data['dusun_id'] = Wilayah::resolveDusunId(
+            isset($data['parent_id']) && filled($data['parent_id']) ? (int) $data['parent_id'] : null,
+            (string) $data['tipe']
+        );
 
         Wilayah::create($data);
 
@@ -52,6 +63,7 @@ class WilayahController extends Controller
             'parents' => Wilayah::where('id', '!=', $wilayah->id)->orderBy('nama')->get(),
             'existingWilayah' => $this->mapContextWilayah($wilayah->id),
             'mapConfig' => $this->defaultMapConfig(),
+            'leaderUsers' => $this->leaderUsers(),
         ]);
     }
 
@@ -63,10 +75,47 @@ class WilayahController extends Controller
             $data['geojson'] = Wilayah::extractValidPolygonGeometry($data['geojson']);
         }
 
+        $data['dusun_id'] = Wilayah::resolveDusunId(
+            isset($data['parent_id']) && filled($data['parent_id']) ? (int) $data['parent_id'] : null,
+            (string) $data['tipe']
+        );
+
         $wilayah->update($data);
 
         return redirect()->route('admin.wilayah.index')
             ->with('success', 'Wilayah diperbarui.');
+    }
+
+    /**
+     * Ekspor geometri GeoJSON standar RFC 7946 untuk satu wilayah (Desa/Dusun/RW/RT).
+     */
+    public function exportGeojson(Wilayah $wilayah): Response
+    {
+        abort_if(empty($wilayah->geojson), 404, 'Wilayah ini belum memiliki geometri GeoJSON.');
+
+        $feature = [
+            'type' => 'Feature',
+            'properties' => [
+                'id' => $wilayah->id,
+                'nama' => $wilayah->nama,
+                'tipe' => $wilayah->tipe,
+                'kode' => $wilayah->kode,
+                'nama_ketua' => $wilayah->nama_ketua,
+                'luas_ha' => $wilayah->luas_ha,
+            ],
+            'geometry' => $wilayah->geojson,
+        ];
+
+        $filename = 'wilayah-'.Str::slug($wilayah->kode ?: $wilayah->nama).'.geojson';
+
+        return response(
+            (string) json_encode($feature, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            200,
+            [
+                'Content-Type' => 'application/geo+json',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            ]
+        );
     }
 
     public function destroy(Wilayah $wilayah): RedirectResponse
@@ -158,6 +207,19 @@ class WilayahController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function leaderUsers()
+    {
+        return User::role([
+            RoleName::KEPALA_DESA->value,
+            RoleName::KEPALA_DUSUN->value,
+            RoleName::KETUA_RW->value,
+            RoleName::KETUA_RT->value,
+        ])->orderBy('name')->get(['id', 'name']);
     }
 
     /**

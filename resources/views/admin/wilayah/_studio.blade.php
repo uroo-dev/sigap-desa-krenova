@@ -5,6 +5,10 @@
     $currentParent = old('parent_id', $isEdit ? $wilayah->parent_id : '');
     $currentNama = old('nama', $isEdit ? $wilayah->nama : '');
     $currentKode = old('kode', $isEdit ? $wilayah->kode : '');
+    $currentKepalaUserId = old('kepala_user_id', $isEdit ? $wilayah->kepala_user_id : '');
+    $currentNamaKetua = old('nama_ketua', $isEdit ? $wilayah->nama_ketua : '');
+    $currentLuasHa = old('luas_ha', $isEdit ? $wilayah->luas_ha : '');
+    $currentKeterangan = old('keterangan', $isEdit ? $wilayah->keterangan : '');
     $geojsonText = old('geojson', ($isEdit && $wilayah->geojson) ? json_encode($wilayah->geojson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '');
 
     $studioConfig = [
@@ -120,6 +124,16 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center gap-1.5 text-xs text-ink-soft cursor-pointer select-none px-2">
+                        <input
+                            type="checkbox"
+                            id="toggle-edge-snap"
+                            checked
+                            class="rounded border-primary/30 text-primary focus:ring-primary/30"
+                        >
+                        <label for="toggle-edge-snap" class="cursor-pointer">Snap ke batas wilayah lain</label>
+                    </div>
+
                     <label class="inline-flex items-center gap-1.5 text-xs text-ink-soft cursor-pointer select-none px-2">
                         <input
                             type="checkbox"
@@ -357,21 +371,84 @@
                         @enderror
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="wilayah-kode-input" class="block text-xs font-semibold text-ink mb-1.5">
+                                Kode Wilayah (Opsional)
+                            </label>
+                            <input
+                                id="wilayah-kode-input"
+                                type="text"
+                                name="kode"
+                                value="{{ $currentKode }}"
+                                placeholder="Contoh: RT-03"
+                                class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] font-mono text-xs text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            >
+                            @error('kode')
+                                <p class="mt-1 text-xs text-danger">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="wilayah-luas-input" class="block text-xs font-semibold text-ink mb-1.5">
+                                Luas Wilayah (ha, auto Turf.js)
+                            </label>
+                            <input
+                                id="wilayah-luas-input"
+                                type="number"
+                                step="0.0001"
+                                min="0"
+                                name="luas_ha"
+                                value="{{ $currentLuasHa }}"
+                                placeholder="Otomatis dari poligon"
+                                class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] font-mono text-xs text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="wilayah-ketua-user-input" class="block text-xs font-semibold text-ink mb-1.5">
+                                Akun Pejabat / Ketua (Opsional)
+                            </label>
+                            <select
+                                id="wilayah-ketua-user-input"
+                                name="kepala_user_id"
+                                class="w-full h-10 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            >
+                                <option value="">Tanpa akun tertaut</option>
+                                @foreach ($leaderUsers ?? [] as $lu)
+                                    <option value="{{ $lu->id }}" @selected((string) $currentKepalaUserId === (string) $lu->id)>{{ $lu->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="wilayah-ketua-nama-input" class="block text-xs font-semibold text-ink mb-1.5">
+                                Nama Ketua / Kadus
+                            </label>
+                            <input
+                                id="wilayah-ketua-nama-input"
+                                type="text"
+                                name="nama_ketua"
+                                value="{{ $currentNamaKetua }}"
+                                placeholder="Jika tanpa akun login"
+                                class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            >
+                        </div>
+                    </div>
+
                     <div>
-                        <label for="wilayah-kode-input" class="block text-xs font-semibold text-ink mb-1.5">
-                            Kode Wilayah (Opsional)
+                        <label for="wilayah-keterangan-input" class="block text-xs font-semibold text-ink mb-1.5">
+                            Keterangan Wilayah
                         </label>
-                        <input
-                            id="wilayah-kode-input"
-                            type="text"
-                            name="kode"
-                            value="{{ $currentKode }}"
-                            placeholder="Contoh: RT-03"
-                            class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] font-mono text-xs text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
-                        >
-                        @error('kode')
-                            <p class="mt-1 text-xs text-danger">{{ $message }}</p>
-                        @enderror
+                        <textarea
+                            id="wilayah-keterangan-input"
+                            name="keterangan"
+                            rows="2"
+                            placeholder="Catatan batas atau kondisi geografis..."
+                            class="w-full p-3 rounded-2xl bg-white ring-1 ring-primary/[0.12] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        >{{ $currentKeterangan }}</textarea>
                     </div>
 
                     {{-- Indikator Status Poligon --}}
@@ -416,7 +493,12 @@
                         <x-button :href="route('admin.wilayah.index')" variant="outline" size="md" class="sm:w-1/3 justify-center">
                             Batal
                         </x-button>
-                        <x-button type="submit" variant="primary" size="md" icon="save" class="sm:w-2/3 justify-center">
+                        @if ($isEdit && $wilayah->geojson)
+                            <x-button :href="route('admin.wilayah.geojson', $wilayah)" variant="secondary" size="md" icon="download" class="justify-center">
+                                Export .geojson
+                            </x-button>
+                        @endif
+                        <x-button type="submit" variant="primary" size="md" icon="save" class="flex-1 justify-center">
                             {{ $isEdit ? 'Simpan Perubahan' : 'Simpan Wilayah' }}
                         </x-button>
                     </div>
@@ -429,6 +511,7 @@
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
+    <script src="https://unpkg.com/@turf/turf@7/turf.min.js" crossorigin=""></script>
     <script>
         window.SigapWilayahStudioConfig = @json($studioConfig);
 
@@ -438,6 +521,7 @@
             osmLayer: null,
             satLayer: null,
             existingLayerGroup: null,
+            existingVertices: [],
             shapefileLayerGroup: null,
             drawnItems: null,
             gpsGroup: null,
@@ -508,13 +592,31 @@
 
                     this.map.on(L.Draw.Event.CREATED, (event) => {
                         this.stopEditVertices();
+                        let geom = event.layer.toGeoJSON().geometry;
+                        const snapToggle = document.getElementById('toggle-edge-snap');
+                        if (snapToggle?.checked && this.existingVertices.length > 0) {
+                            geom = this.snapGeometryToExisting(geom);
+                        }
                         this.drawnItems.clearLayers();
-                        this.drawnItems.addLayer(event.layer);
-                        this.syncTextareaFromGeometry(event.layer.toGeoJSON().geometry);
-                        this.updateHint('Poligon baru selesai digambar. Lengkapi Nama Wilayah lalu klik Simpan.');
+                        L.geoJSON(geom, {
+                            style: { color: '#1B5E3B', weight: 3, fillColor: '#A7C957', fillOpacity: 0.42 }
+                        }).eachLayer((l) => this.drawnItems.addLayer(l));
+                        this.syncTextareaFromGeometry(geom);
+                        this.updateHint('Poligon baru selesai digambar & disnap ke batas wilayah. Lengkapi data lalu klik Simpan.');
                     });
 
                     this.map.on(L.Draw.Event.EDITED, () => {
+                        const snapToggle = document.getElementById('toggle-edge-snap');
+                        if (snapToggle?.checked && this.existingVertices.length > 0) {
+                            const layers = this.drawnItems ? this.drawnItems.getLayers() : [];
+                            if (layers.length > 0) {
+                                const firstSnapped = this.snapGeometryToExisting(layers[0].toGeoJSON().geometry);
+                                this.drawnItems.clearLayers();
+                                L.geoJSON(firstSnapped, {
+                                    style: { color: '#1B5E3B', weight: 3, fillColor: '#A7C957', fillOpacity: 0.42 }
+                                }).eachLayer((l) => this.drawnItems.addLayer(l));
+                            }
+                        }
                         this.syncTextareaFromDrawn();
                     });
 
@@ -538,9 +640,20 @@
             renderExistingContext() {
                 const list = Array.isArray(this.config.existingWilayah) ? this.config.existingWilayah : [];
                 this.existingLayerGroup.clearLayers();
+                this.existingVertices = [];
+
+                const collectCoords = (coords) => {
+                    if (!Array.isArray(coords)) return;
+                    if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+                        this.existingVertices.push([coords[0], coords[1]]);
+                        return;
+                    }
+                    coords.forEach(collectCoords);
+                };
 
                 list.forEach((item) => {
                     if (!item?.geojson) return;
+                    collectCoords(item.geojson.coordinates);
                     try {
                         const layer = L.geoJSON(item.geojson, {
                             style: {
@@ -1010,17 +1123,56 @@
                 }
 
                 const pts = this.countVertices(geometry);
-                const areaM2 = this.approxPolygonAreaM2(geometry);
+                const areaM2 = (typeof turf !== 'undefined' && typeof turf.area === 'function')
+                    ? turf.area({ type: 'Feature', geometry, properties: {} })
+                    : this.approxPolygonAreaM2(geometry);
+                const areaHa = areaM2 / 10000;
+                const luasInput = document.getElementById('wilayah-luas-input');
+                if (luasInput && areaHa > 0) {
+                    luasInput.value = areaHa.toFixed(4);
+                }
                 const areaLabel = areaM2 >= 10000
-                    ? `${(areaM2 / 10000).toFixed(2)} ha`
+                    ? `${areaHa.toFixed(2)} ha`
                     : `${Math.round(areaM2).toLocaleString('id-ID')} m²`;
 
-                const summary = `Poligon ${geometry.type} siap disimpan • ${pts} titik sudut • Perkiraan luas ~${areaLabel}`;
+                const summary = `Poligon ${geometry.type} siap disimpan • ${pts} titik sudut • Luas Turf.js ~${areaLabel}`;
                 if (tele) tele.textContent = summary;
                 if (title) title.textContent = 'Poligon Batas Siap Disimpan';
                 if (desc) desc.textContent = summary;
                 box?.classList.add('bg-emerald-50', 'ring-emerald-300');
                 box?.classList.remove('bg-primary-softer/70', 'ring-primary/15');
+            },
+
+            snapGeometryToExisting(geometry) {
+                if (!geometry || !Array.isArray(this.existingVertices) || this.existingVertices.length === 0) {
+                    return geometry;
+                }
+                // Toleransi snap ~25 meter dalam derajat lat/lng
+                const thresholdSq = 0.00023 * 0.00023;
+                const snapPoint = (pt) => {
+                    if (!Array.isArray(pt) || pt.length < 2) return pt;
+                    let best = null;
+                    let bestDistSq = thresholdSq;
+                    for (let i = 0; i < this.existingVertices.length; i++) {
+                        const v = this.existingVertices[i];
+                        const dx = v[0] - pt[0];
+                        const dy = v[1] - pt[1];
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq < bestDistSq) {
+                            bestDistSq = distSq;
+                            best = v;
+                        }
+                    }
+                    return best ? [best[0], best[1]] : pt;
+                };
+                const snapRing = (ring) => ring.map(snapPoint);
+                const cloned = JSON.parse(JSON.stringify(geometry));
+                if (cloned.type === 'Polygon' && Array.isArray(cloned.coordinates)) {
+                    cloned.coordinates = cloned.coordinates.map(snapRing);
+                } else if (cloned.type === 'MultiPolygon' && Array.isArray(cloned.coordinates)) {
+                    cloned.coordinates = cloned.coordinates.map((poly) => poly.map(snapRing));
+                }
+                return cloned;
             },
 
             countVertices(geometry) {

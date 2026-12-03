@@ -27,6 +27,7 @@ Route::prefix('admin')
         Route::resource('users', UserController::class)->except(['show']);
         Route::get('wilayah/template-resmi', [WilayahController::class, 'templateResmi'])->name('wilayah.template-resmi');
         Route::post('wilayah/parse-shapefile', [WilayahController::class, 'parseShapefile'])->name('wilayah.parse-shapefile');
+        Route::get('wilayah/{wilayah}/geojson', [WilayahController::class, 'exportGeojson'])->name('wilayah.geojson');
         Route::resource('wilayah', WilayahController::class)->except(['show']);
         Route::resource('kategori-laporan', KategoriLaporanController::class)->except(['show']);
         Route::post('jenis-surat/preview-live', [JenisSuratController::class, 'previewLive'])->name('jenis-surat.preview-live');

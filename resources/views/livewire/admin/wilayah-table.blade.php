@@ -1,4 +1,22 @@
 <div class="space-y-5">
+    {{-- Ringkasan Hierarki Desa -> Dusun -> RW -> RT --}}
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        @foreach (['' => 'Semua', 'desa' => 'Desa', 'dusun' => 'Dusun', 'rw' => 'RW', 'rt' => 'RT'] as $tKey => $tLbl)
+            <button
+                type="button"
+                wire:click="$set('tipeFilter', '{{ $tKey }}')"
+                class="text-left p-3.5 rounded-2xl transition-all cursor-pointer {{ $tipeFilter === $tKey ? 'bg-gradient-to-br from-primary to-primary-mid text-white shadow-green' : 'bg-white/85 ring-1 ring-primary/[0.08] text-ink hover:bg-primary-softer' }}"
+            >
+                <p class="uppercase tracking-[0.08em] text-[10px] font-bold {{ $tipeFilter === $tKey ? 'text-white/75' : 'text-primary/60' }}">
+                    {{ $tLbl }}
+                </p>
+                <p class="font-heading text-xl font-extrabold mt-0.5 tabular-nums">
+                    {{ $tKey === '' ? array_sum($countByTipe) : ($countByTipe[$tKey] ?? 0) }}
+                </p>
+            </button>
+        @endforeach
+    </div>
+
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <div class="relative flex-1 max-w-sm">
@@ -36,26 +54,49 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-primary-softer/70 border-b border-primary/[0.06] uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60">
-                            <th class="px-6 py-3.5">Nama Wilayah</th>
-                            <th class="px-6 py-3.5">Tingkat</th>
-                            <th class="px-6 py-3.5">Induk</th>
-                            <th class="px-6 py-3.5">Kode</th>
-                            <th class="px-6 py-3.5">GeoJSON</th>
+                            <th class="px-6 py-3.5">Wilayah &amp; Ketua</th>
+                            <th class="px-6 py-3.5">Tingkat &amp; Induk</th>
+                            <th class="px-6 py-3.5">Penduduk / KK</th>
+                            <th class="px-6 py-3.5">Luas &amp; GeoJSON</th>
                             <th class="px-6 py-3.5 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-primary/[0.06] text-sm">
                         @foreach ($wilayah as $item)
+                            @php
+                                $wStat = $statsByWilayah[$item->id] ?? ['penduduk' => 0, 'kk' => 0];
+                                $ketua = $item->kepalaUser?->name ?? $item->nama_ketua;
+                            @endphp
                             <tr wire:key="wilayah-row-{{ $item->id }}" class="hover:bg-primary-light/30 transition-colors">
-                                <td class="px-6 py-4 font-semibold text-ink">{{ $item->nama }}</td>
-                                <td class="px-6 py-4"><x-badge tone="primary">{{ strtoupper($item->tipe) }}</x-badge></td>
-                                <td class="px-6 py-4 text-ink-soft">{{ $item->parent?->nama ?? '-' }}</td>
-                                <td class="px-6 py-4 font-mono text-xs text-ink-soft tabular-nums">{{ $item->kode ?? '-' }}</td>
                                 <td class="px-6 py-4">
-                                    <x-badge :tone="$item->geojson ? 'success' : 'neutral'">{{ $item->geojson ? 'Tersedia' : 'Kosong' }}</x-badge>
+                                    <div class="font-semibold text-ink">{{ $item->nama }}</div>
+                                    <div class="text-xs text-ink-soft">
+                                        @if ($ketua) Ketua: {{ $ketua }} · @endif
+                                        <span class="font-mono">{{ $item->kode ?? 'Tanpa Kode' }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <x-badge tone="primary">{{ strtoupper($item->tipe) }}</x-badge>
+                                    <div class="text-xs text-ink-soft mt-1">
+                                        {{ $item->parent?->nama ?? '-' }}@if ($item->dusun && $item->tipe === 'rt') · {{ $item->dusun->nama }}@endif
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-xs font-medium text-ink tabular-nums">
+                                    {{ number_format($wStat['penduduk']) }} warga · {{ number_format($wStat['kk']) }} KK
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-1.5">
+                                        <x-badge :tone="$item->geojson ? 'success' : 'neutral'">{{ $item->geojson ? 'GeoJSON' : 'Kosong' }}</x-badge>
+                                        @if ($item->luas_ha)
+                                            <span class="text-xs font-mono text-ink-soft">{{ number_format((float) $item->luas_ha, 2) }} ha</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <div class="inline-flex items-center gap-2">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        @if ($item->geojson)
+                                            <x-button :href="route('admin.wilayah.geojson', $item)" variant="ghost" size="sm" icon="download">GeoJSON</x-button>
+                                        @endif
                                         <x-button :href="route('admin.wilayah.edit', $item)" variant="outline" size="sm" icon="map-pin">Edit Peta</x-button>
                                         <x-button type="button" wire:click="confirmDelete({{ $item->id }})" variant="ghost" size="sm" class="text-danger hover:bg-danger/10 hover:text-danger">Hapus</x-button>
                                     </div>
@@ -119,6 +160,16 @@
                     <label class="block text-xs font-semibold text-ink mb-1.5">Kode Wilayah</label>
                     <input type="text" wire:model="kode" placeholder="Contoh: RT-01" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
                     @error('kode') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-ink mb-1.5">Ketua / Kepala Wilayah</label>
+                    <input type="text" wire:model="nama_ketua" placeholder="Nama Ketua RT/RW/Kadus" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-ink mb-1.5">Luas Wilayah (ha)</label>
+                    <input type="number" step="0.0001" min="0" wire:model="luas_ha" placeholder="0.00" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
                 </div>
             </div>
 

@@ -16,7 +16,7 @@ class WilayahRequest extends FormRequest
     /**
      * @return array<string, mixed>
      */
-    public static function baseRules(?int $ignoreId = null): array
+    public static function baseRules(?int $ignoreId = null, ?string $tipeInput = null): array
     {
         return [
             'tipe' => ['required', 'in:desa,dusun,rw,rt'],
@@ -25,8 +25,20 @@ class WilayahRequest extends FormRequest
                 'nullable',
                 'exists:wilayah,id',
                 $ignoreId !== null ? Rule::notIn([$ignoreId]) : null,
+                function (string $attribute, mixed $value, callable $fail) use ($tipeInput): void {
+                    $parentId = filled($value) ? (int) $value : null;
+                    $tipe = (string) ($tipeInput ?: request()->input('tipe', 'rt'));
+
+                    if ($hierarchyError = Wilayah::validateParentHierarchy($parentId, $tipe)) {
+                        $fail($hierarchyError);
+                    }
+                },
             ]),
             'kode' => ['nullable', 'string', 'max:32', Rule::unique('wilayah', 'kode')->ignore($ignoreId)],
+            'kepala_user_id' => ['nullable', 'exists:users,id'],
+            'nama_ketua' => ['nullable', 'string', 'max:120'],
+            'luas_ha' => ['nullable', 'numeric', 'min:0', 'max:999999.9999'],
+            'keterangan' => ['nullable', 'string', 'max:1000'],
             'geojson' => [
                 'nullable',
                 'json',
@@ -47,6 +59,6 @@ class WilayahRequest extends FormRequest
         $target = $this->route('wilayah');
         $ignoreId = is_object($target) ? $target->id : (is_numeric($target) ? (int) $target : null);
 
-        return self::baseRules($ignoreId);
+        return self::baseRules($ignoreId, $this->input('tipe'));
     }
 }
