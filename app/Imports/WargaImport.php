@@ -82,12 +82,15 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
      */
     public function prepareForValidation(array $data, int $index): array
     {
+        $rawStatusKeluarga = trim((string) ($data['status_keluarga'] ?? ''));
+
         $data['nik'] = isset($data['nik']) ? preg_replace('/\s+/', '', trim((string) $data['nik'])) : null;
         $data['no_kk'] = isset($data['no_kk']) ? preg_replace('/\s+/', '', trim((string) $data['no_kk'])) : null;
         $data['jenis_kelamin'] = isset($data['jenis_kelamin']) ? strtoupper(trim((string) $data['jenis_kelamin'])) : null;
         $data['rt'] = isset($data['rt']) ? trim((string) $data['rt']) : null;
         $data['nama_keluarga'] = isset($data['nama_keluarga']) ? trim((string) $data['nama_keluarga']) : null;
-        $data['status_keluarga'] = $this->normalizeStatusKeluarga($data['status_keluarga'] ?? null);
+        $data['_explicit_status_keluarga'] = $rawStatusKeluarga !== '';
+        $data['status_keluarga'] = $this->normalizeStatusKeluarga($rawStatusKeluarga);
         $data['status_kependudukan'] = $this->normalizeStatusKependudukan($data['status_kependudukan'] ?? null);
 
         if (isset($data['tanggal_lahir'])) {
@@ -176,6 +179,8 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
                 }
 
                 $statusKeluarga = (string) ($row['status_keluarga'] ?? 'kepala_keluarga');
+                $isExplicit = (bool) ($row['_explicit_status_keluarga'] ?? false);
+
                 if ($statusKeluarga !== 'kepala_keluarga') {
                     continue;
                 }
@@ -194,8 +199,10 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
                     ->exists();
 
                 if ($alreadyInBatch || $alreadyInDb) {
-                    $field = $isBatched ? "{$rowKey}.status_keluarga" : 'status_keluarga';
-                    $validator->errors()->add($field, 'Kartu Keluarga sudah memiliki 1 Kepala Keluarga.');
+                    if ($isExplicit) {
+                        $field = $isBatched ? "{$rowKey}.status_keluarga" : 'status_keluarga';
+                        $validator->errors()->add($field, 'Kartu Keluarga sudah memiliki 1 Kepala Keluarga.');
+                    }
 
                     continue;
                 }
@@ -216,6 +223,18 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
         );
 
         $statusKeluarga = $this->normalizeStatusKeluarga($row['status_keluarga'] ?? null);
+
+        // Jika Excel tidak mengisi status_keluarga dan KK sudah punya kepala keluarga, jadikan anggota 'lainnya'
+        if ($statusKeluarga === 'kepala_keluarga' && ! ($row['_explicit_status_keluarga'] ?? false)) {
+            $hasHead = Warga::query()
+                ->where('keluarga_id', $keluargaId)
+                ->where('status_keluarga', 'kepala_keluarga')
+                ->exists();
+            if ($hasHead) {
+                $statusKeluarga = 'lainnya';
+            }
+        }
+
         $statusKependudukan = $this->normalizeStatusKependudukan($row['status_kependudukan'] ?? null);
 
         $this->importedCount++;
