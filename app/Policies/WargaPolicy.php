@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\RoleName;
 use App\Models\User;
 use App\Models\Warga;
+use App\Support\PermissionCatalog;
 
 class WargaPolicy
 {
@@ -14,12 +15,13 @@ class WargaPolicy
             RoleName::ADMIN->value,
             RoleName::KEPALA_DESA->value,
             RoleName::KETUA_RT->value,
-        ]);
+        ]) || PermissionCatalog::userHasPermission($user, 'admin.warga.view');
     }
 
     public function view(User $user, Warga $warga): bool
     {
-        if ($user->hasAnyRole([RoleName::ADMIN->value, RoleName::KEPALA_DESA->value])) {
+        if ($user->hasAnyRole([RoleName::ADMIN->value, RoleName::KEPALA_DESA->value])
+            || PermissionCatalog::userHasPermission($user, 'admin.warga.view')) {
             return true;
         }
 
@@ -35,21 +37,21 @@ class WargaPolicy
         return $user->hasAnyRole([
             RoleName::ADMIN->value,
             RoleName::KEPALA_DESA->value,
-        ]);
+        ]) || PermissionCatalog::userHasPermission($user, 'admin.warga.view_nik');
     }
 
     public function create(User $user): bool
     {
-        return $user->hasRole(RoleName::ADMIN->value);
+        return PermissionCatalog::userHasPermission($user, 'admin.warga.create');
     }
 
     public function update(User $user, Warga $warga): bool
     {
-        return $user->hasRole(RoleName::ADMIN->value);
+        return PermissionCatalog::userHasPermission($user, 'admin.warga.edit');
     }
 
     public function delete(User $user, Warga $warga): bool
     {
-        return $user->hasRole(RoleName::ADMIN->value);
+        return PermissionCatalog::userHasPermission($user, 'admin.warga.delete');
     }
 }

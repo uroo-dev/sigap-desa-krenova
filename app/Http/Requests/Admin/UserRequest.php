@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Services\SignatureStorageService;
+use App\Support\PermissionCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class UserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin') ?? false;
+        return PermissionCatalog::userHasAnyPermission($this->user(), ['admin.users.create', 'admin.users.edit']);
     }
 
     /**

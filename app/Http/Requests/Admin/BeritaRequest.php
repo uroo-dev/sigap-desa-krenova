@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\PermissionCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BeritaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin') ?? false;
+        return PermissionCatalog::userHasPermission($this->user(), 'admin.berita.manage');
     }
 
     /**

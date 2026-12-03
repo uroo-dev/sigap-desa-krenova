@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Warga;
+use App\Support\PermissionCatalog;
 use App\Support\SiakStandards;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,7 +12,7 @@ class WargaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin') ?? false;
+        return PermissionCatalog::userHasAnyPermission($this->user(), ['admin.warga.create', 'admin.warga.edit']);
     }
 
     /**

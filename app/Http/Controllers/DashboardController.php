@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RoleName;
+use App\Support\PermissionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -10,14 +11,14 @@ use Illuminate\Support\Facades\Route;
 class DashboardController extends Controller
 {
     /**
-     * Arahkan pengguna ke dashboard sesuai role masing-masing.
+     * Arahkan pengguna ke dashboard sesuai role maupun hak akses modulnya.
      */
     public function index(): RedirectResponse
     {
         $user = Auth::user();
 
         $targetRoute = match (true) {
-            $user->hasRole(RoleName::ADMIN->value) => 'admin.dashboard',
+            $user->hasRole(RoleName::ADMIN->value) || PermissionCatalog::userHasPermission($user, 'admin.dashboard.view') => 'admin.dashboard',
             $user->hasRole(RoleName::KEPALA_DESA->value) => 'kades.dashboard',
             $user->hasRole(RoleName::KETUA_RT->value) => 'rt.dashboard',
             default => 'masyarakat.dashboard',
