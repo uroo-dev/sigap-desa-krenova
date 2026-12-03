@@ -88,6 +88,15 @@ class Warga extends Model
                 $warga->nik_hash = hash('sha256', (string) $warga->nik);
             }
         });
+
+        // Sinkronkan kepala_warga_id pada Kartu Keluarga secara otomatis
+        static::saved(function (self $warga): void {
+            if ($warga->keluarga_id && $warga->status_keluarga === 'kepala_keluarga') {
+                Keluarga::whereKey($warga->keluarga_id)
+                    ->whereNull('kepala_warga_id')
+                    ->update(['kepala_warga_id' => $warga->id]);
+            }
+        });
     }
 
     public function user(): BelongsTo

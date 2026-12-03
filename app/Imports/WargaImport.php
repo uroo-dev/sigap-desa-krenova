@@ -5,9 +5,13 @@ namespace App\Imports;
 use App\Models\Keluarga;
 use App\Models\Warga;
 use App\Models\Wilayah;
+use App\Support\SiakStandards;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Validator;
 use Maatwebsite\Excel\Concerns\SkipsErrors;
 use Maatwebsite\Excel\Concerns\SkipsFailures;
 use Maatwebsite\Excel\Concerns\SkipsOnError;
@@ -45,6 +49,9 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
     /** @var array<string, bool> */
     private array $seenNikHashes = [];
 
+    /** @var array<string, bool> */
+    private array $seenKepalaKkHashes = [];
+
     /**
      * Validasi header wajib pada sheet pertama file Excel sebelum impor dijalankan.
      */
@@ -75,16 +82,27 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
      */
     public function prepareForValidation(array $data, int $index): array
     {
-        $data['nik'] = isset($data['nik']) ? trim((string) $data['nik']) : null;
+        $data['nik'] = isset($data['nik']) ? preg_replace('/\s+/', '', trim((string) $data['nik'])) : null;
+        $data['no_kk'] = isset($data['no_kk']) ? preg_replace('/\s+/', '', trim((string) $data['no_kk'])) : null;
         $data['jenis_kelamin'] = isset($data['jenis_kelamin']) ? strtoupper(trim((string) $data['jenis_kelamin'])) : null;
         $data['rt'] = isset($data['rt']) ? trim((string) $data['rt']) : null;
         $data['nama_keluarga'] = isset($data['nama_keluarga']) ? trim((string) $data['nama_keluarga']) : null;
+        $data['status_keluarga'] = $this->normalizeStatusKeluarga($data['status_keluarga'] ?? null);
+        $data['status_kependudukan'] = $this->normalizeStatusKependudukan($data['status_kependudukan'] ?? null);
 
-        if (isset($data['tanggal_lahir']) && is_numeric($data['tanggal_lahir'])) {
-            try {
-                $data['tanggal_lahir'] = ExcelDate::excelToDateTimeObject((float) $data['tanggal_lahir'])->format('Y-m-d');
-            } catch (Throwable) {
-                // Biarkan aturan date menangkap tanggal invalid
+        if (isset($data['tanggal_lahir'])) {
+            if (is_numeric($data['tanggal_lahir'])) {
+                try {
+                    $data['tanggal_lahir'] = ExcelDate::excelToDateTimeObject((float) $data['tanggal_lahir'])->format('Y-m-d');
+                } catch (Throwable) {
+                    // Biarkan aturan date menangkap tanggal invalid
+                }
+            } elseif (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', trim((string) $data['tanggal_lahir']))) {
+                try {
+                    $data['tanggal_lahir'] = Carbon::createFromFormat('d/m/Y', trim((string) $data['tanggal_lahir']))?->format('Y-m-d');
+                } catch (Throwable) {
+                    // Biarkan aturan date menangkap tanggal invalid
+                }
             }
         }
 
@@ -103,7 +121,14 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
                 'required',
                 'digits:16',
                 function (string $attribute, mixed $value, callable $fail): void {
-                    $hash = hash('sha256', (string) $value);
+                    $nik = (string) $value;
+                    if ($structError = SiakStandards::validateNikStructure($nik)) {
+                        $fail($structError);
+
+                        return;
+                    }
+
+                    $hash = hash('sha256', $nik);
                     if (isset($this->seenNikHashes[$hash]) || Warga::query()->where('nik_hash', $hash)->exists()) {
                         $fail('NIK sudah terdaftar atau duplikat di file impor.');
 
@@ -115,6 +140,8 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'jenis_kelamin' => ['required', 'in:L,P'],
             'tanggal_lahir' => ['required', 'date'],
+            'status_keluarga' => ['nullable', Rule::in(array_keys(SiakStandards::STATUS_KELUARGA))],
+            'status_kependudukan' => ['nullable', Rule::in(array_keys(SiakStandards::STATUS_KEPENDUDUKAN))],
             'rt' => [
                 'required',
                 function (string $attribute, mixed $value, callable $fail): void {
@@ -127,6 +154,57 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
         ];
     }
 
+    /**
+     * Validasi lintas kolom: setiap KK hanya boleh memiliki 1 Kepala Keluarga.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $rows = $validator->getData();
+            if (! is_array($rows) || empty($rows)) {
+                return;
+            }
+
+            // Laravel Excel membungkus baris chunk berdasarkan index baris
+            $firstValue = reset($rows);
+            $isBatched = is_array($firstValue);
+            $normalizedRows = $isBatched ? $rows : ['' => $rows];
+
+            foreach ($normalizedRows as $rowKey => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $statusKeluarga = (string) ($row['status_keluarga'] ?? 'kepala_keluarga');
+                if ($statusKeluarga !== 'kepala_keluarga') {
+                    continue;
+                }
+
+                $rtId = $this->resolveRtId((string) ($row['rt'] ?? ''));
+                $kkHash = $this->resolveKkHash(
+                    (string) ($row['nama_keluarga'] ?? ''),
+                    $rtId,
+                    isset($row['no_kk']) ? (string) $row['no_kk'] : null
+                );
+
+                $alreadyInBatch = isset($this->seenKepalaKkHashes[$kkHash]);
+                $alreadyInDb = Warga::query()
+                    ->where('status_keluarga', 'kepala_keluarga')
+                    ->whereHas('keluarga', fn ($q) => $q->where('no_kk_hash', $kkHash))
+                    ->exists();
+
+                if ($alreadyInBatch || $alreadyInDb) {
+                    $field = $isBatched ? "{$rowKey}.status_keluarga" : 'status_keluarga';
+                    $validator->errors()->add($field, 'Kartu Keluarga sudah memiliki 1 Kepala Keluarga.');
+
+                    continue;
+                }
+
+                $this->seenKepalaKkHashes[$kkHash] = true;
+            }
+        });
+    }
+
     public function model(array $row): ?Warga
     {
         $rtId = $this->resolveRtId((string) ($row['rt'] ?? ''));
@@ -137,6 +215,9 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
             isset($row['alamat']) ? trim((string) $row['alamat']) : null,
         );
 
+        $statusKeluarga = $this->normalizeStatusKeluarga($row['status_keluarga'] ?? null);
+        $statusKependudukan = $this->normalizeStatusKependudukan($row['status_kependudukan'] ?? null);
+
         $this->importedCount++;
 
         return new Warga([
@@ -146,15 +227,20 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
             'nama_lengkap' => trim((string) $row['nama_lengkap']),
             'jenis_kelamin' => (string) $row['jenis_kelamin'],
             'tanggal_lahir' => (string) $row['tanggal_lahir'],
-            'tempat_lahir' => isset($row['tempat_lahir']) && $row['tempat_lahir'] !== '' ? trim((string) $row['tempat_lahir']) : null,
-            'agama' => isset($row['agama']) && $row['agama'] !== '' ? trim((string) $row['agama']) : null,
-            'pekerjaan' => isset($row['pekerjaan']) && $row['pekerjaan'] !== '' ? trim((string) $row['pekerjaan']) : null,
-            'status_keluarga' => in_array($row['status_keluarga'] ?? '', ['kepala_keluarga', 'istri', 'anak', 'lainnya'], true)
-                ? (string) $row['status_keluarga']
-                : 'kepala_keluarga',
-            'status_kependudukan' => 'aktif',
-            'alamat' => isset($row['alamat']) && $row['alamat'] !== '' ? trim((string) $row['alamat']) : null,
-            'no_hp' => isset($row['no_hp']) && $row['no_hp'] !== '' ? trim((string) $row['no_hp']) : null,
+            'tempat_lahir' => $this->nullableTrim($row['tempat_lahir'] ?? null),
+            'agama' => $this->nullableTrim($row['agama'] ?? null),
+            'pendidikan' => $this->nullableTrim($row['pendidikan'] ?? null),
+            'pekerjaan' => $this->nullableTrim($row['pekerjaan'] ?? null),
+            'status_perkawinan' => $this->nullableTrim($row['status_perkawinan'] ?? null),
+            'status_keluarga' => $statusKeluarga,
+            'status_kependudukan' => $statusKependudukan,
+            'golongan_darah' => $this->nullableTrim($row['golongan_darah'] ?? null),
+            'kewarganegaraan' => strtoupper($this->nullableTrim($row['kewarganegaraan'] ?? null) ?: 'WNI'),
+            'no_akta_lahir' => $this->nullableTrim($row['no_akta_lahir'] ?? null),
+            'no_akta_nikah' => $this->nullableTrim($row['no_akta_nikah'] ?? null),
+            'disabilitas' => $this->nullableTrim($row['disabilitas'] ?? null),
+            'alamat' => $this->nullableTrim($row['alamat'] ?? null),
+            'no_hp' => $this->nullableTrim($row['no_hp'] ?? null),
         ]);
     }
 
@@ -191,6 +277,27 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
         return $messages;
     }
 
+    private function normalizeStatusKeluarga(mixed $value): string
+    {
+        $key = strtolower(str_replace([' ', '-'], '_', trim((string) ($value ?? ''))));
+
+        return array_key_exists($key, SiakStandards::STATUS_KELUARGA) ? $key : 'kepala_keluarga';
+    }
+
+    private function normalizeStatusKependudukan(mixed $value): string
+    {
+        $key = strtolower(trim((string) ($value ?? '')));
+
+        return array_key_exists($key, SiakStandards::STATUS_KEPENDUDUKAN) ? $key : 'aktif';
+    }
+
+    private function nullableTrim(mixed $value): ?string
+    {
+        $trimmed = trim((string) ($value ?? ''));
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
     private function resolveRtId(string $rtLabel): ?int
     {
         $key = strtolower(trim($rtLabel));
@@ -212,51 +319,47 @@ class WargaImport implements SkipsOnError, SkipsOnFailure, ToModel, WithChunkRea
         return $this->rtCache[$key] = $rt?->id;
     }
 
-    private function resolveOrCreateKeluarga(string $namaKeluarga, ?int $rtId, ?string $noKkInput, ?string $alamat): ?int
+    private function resolveKkNumber(string $namaKeluarga, ?int $rtId, ?string $noKkInput): string
     {
         $cleanNoKk = $noKkInput && preg_match('/^\d{16}$/', $noKkInput) ? $noKkInput : null;
 
-        if ($cleanNoKk === null && preg_match('/^\d{16}$/', $namaKeluarga)) {
-            $cleanNoKk = $namaKeluarga;
+        if ($cleanNoKk !== null) {
+            return $cleanNoKk;
         }
 
-        if ($cleanNoKk !== null) {
-            $hash = hash('sha256', $cleanNoKk);
-            if (isset($this->keluargaCache[$hash])) {
-                return $this->keluargaCache[$hash];
-            }
-
-            $keluarga = Keluarga::query()->firstOrCreate(
-                ['no_kk_hash' => $hash],
-                [
-                    'no_kk' => $cleanNoKk,
-                    'rt_id' => $rtId,
-                    'alamat' => $alamat,
-                ]
-            );
-
-            return $this->keluargaCache[$hash] = $keluarga->id;
+        if (preg_match('/^\d{16}$/', $namaKeluarga)) {
+            return $namaKeluarga;
         }
 
         $cacheKey = strtolower(($rtId ?? '0').'|'.trim($namaKeluarga));
-        if (isset($this->keluargaCache[$cacheKey])) {
-            return $this->keluargaCache[$cacheKey];
-        }
-
-        // Buat nomor KK sintetis deterministik 16 digit jika Excel hanya menyertakan label nama keluarga
         $numericSuffix = substr(preg_replace('/\D/', '', md5($cacheKey)) ?: '00000000000000', 0, 14);
-        $syntheticNoKk = '99'.str_pad($numericSuffix, 14, '0');
-        $hash = hash('sha256', $syntheticNoKk);
+
+        return '99'.str_pad($numericSuffix, 14, '0');
+    }
+
+    private function resolveKkHash(string $namaKeluarga, ?int $rtId, ?string $noKkInput): string
+    {
+        return hash('sha256', $this->resolveKkNumber($namaKeluarga, $rtId, $noKkInput));
+    }
+
+    private function resolveOrCreateKeluarga(string $namaKeluarga, ?int $rtId, ?string $noKkInput, ?string $alamat): ?int
+    {
+        $noKk = $this->resolveKkNumber($namaKeluarga, $rtId, $noKkInput);
+        $hash = hash('sha256', $noKk);
+
+        if (isset($this->keluargaCache[$hash])) {
+            return $this->keluargaCache[$hash];
+        }
 
         $keluarga = Keluarga::query()->firstOrCreate(
             ['no_kk_hash' => $hash],
             [
-                'no_kk' => $syntheticNoKk,
+                'no_kk' => $noKk,
                 'rt_id' => $rtId,
-                'alamat' => $alamat ?: $namaKeluarga,
+                'alamat' => $alamat ?: (preg_match('/^\d{16}$/', $namaKeluarga) ? null : $namaKeluarga),
             ]
         );
 
-        return $this->keluargaCache[$cacheKey] = $keluarga->id;
+        return $this->keluargaCache[$hash] = $keluarga->id;
     }
 }

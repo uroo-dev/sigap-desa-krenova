@@ -52,8 +52,10 @@ Route::prefix('admin')
         Route::get('masyarakat/validasi', [MasyarakatController::class, 'validasi'])->name('masyarakat.validasi');
         Route::post('masyarakat/warga/import', [WargaController::class, 'import'])->name('masyarakat.warga.import');
         Route::get('masyarakat/warga/export', [WargaController::class, 'export'])->name('masyarakat.warga.export');
+        Route::get('masyarakat/warga/{warga}/ktp', [WargaController::class, 'fotoKtp'])->name('masyarakat.warga.ktp');
         Route::post('masyarakat/warga/{warga}/mutasi', [WargaController::class, 'storeMutasi'])->name('masyarakat.warga.mutasi');
         Route::resource('masyarakat/warga', WargaController::class)->names('masyarakat.warga');
+        Route::get('masyarakat/keluarga/export', [KeluargaController::class, 'export'])->name('masyarakat.keluarga.export');
         Route::resource('masyarakat/keluarga', KeluargaController::class)->names('masyarakat.keluarga');
 
         Route::get('potensi', [PotensiController::class, 'index'])->name('potensi.index');

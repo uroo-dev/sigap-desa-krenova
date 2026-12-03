@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Warga;
+use App\Support\SiakStandards;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -19,7 +20,7 @@ class WargaExport implements FromQuery, WithHeadings, WithMapping
     public function query(): Builder
     {
         return Warga::query()
-            ->with(['rt', 'keluarga'])
+            ->with(['rt.parent', 'rt.dusun', 'keluarga'])
             ->when($this->rtId !== null, fn (Builder $q) => $q->where('rt_id', $this->rtId))
             ->when(filled($this->status), fn (Builder $q) => $q->where('status_kependudukan', $this->status))
             ->orderBy('nama_lengkap');
@@ -33,14 +34,22 @@ class WargaExport implements FromQuery, WithHeadings, WithMapping
         return [
             'ID',
             'NIK',
+            'No. KK',
             'Nama Lengkap',
             'Jenis Kelamin',
-            'Tanggal Lahir',
             'Tempat Lahir',
+            'Tanggal Lahir',
             'Agama',
+            'Pendidikan',
             'Pekerjaan',
+            'Status Perkawinan',
             'Status Keluarga',
             'Status Kependudukan',
+            'Golongan Darah',
+            'Kewarganegaraan',
+            'Disabilitas',
+            'No. Akta Lahir',
+            'No. Akta Nikah',
             'RT',
             'Alamat',
             'No. HP',
@@ -57,17 +66,29 @@ class WargaExport implements FromQuery, WithHeadings, WithMapping
             ? "'".(string) $warga->nik
             : $warga->masked_nik;
 
+        $noKkDisplay = $warga->keluarga
+            ? ($this->includeFullNik ? "'".(string) $warga->keluarga->no_kk : $warga->keluarga->masked_no_kk)
+            : '';
+
         return [
             $warga->id,
             $nikDisplay,
+            $noKkDisplay,
             $this->sanitizeFormula($warga->nama_lengkap),
             $warga->jenis_kelamin,
-            $warga->tanggal_lahir?->format('Y-m-d'),
             $this->sanitizeFormula($warga->tempat_lahir),
+            $warga->tanggal_lahir?->format('d/m/Y'),
             $this->sanitizeFormula($warga->agama),
+            $this->sanitizeFormula($warga->pendidikan),
             $this->sanitizeFormula($warga->pekerjaan),
-            $warga->status_keluarga,
-            $warga->status_kependudukan,
+            $this->sanitizeFormula($warga->status_perkawinan),
+            SiakStandards::statusKeluargaLabel($warga->status_keluarga),
+            SiakStandards::statusKependudukanLabel($warga->status_kependudukan),
+            $this->sanitizeFormula($warga->golongan_darah),
+            $this->sanitizeFormula($warga->kewarganegaraan),
+            $this->sanitizeFormula($warga->disabilitas),
+            $this->sanitizeFormula($warga->no_akta_lahir),
+            $this->sanitizeFormula($warga->no_akta_nikah),
             $this->sanitizeFormula($warga->rt?->nama),
             $this->sanitizeFormula($warga->alamat),
             $this->sanitizeFormula($warga->no_hp),

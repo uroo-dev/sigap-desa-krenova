@@ -8,6 +8,7 @@ use App\Models\Keluarga;
 use App\Models\MutasiWarga;
 use App\Models\Warga;
 use App\Models\Wilayah;
+use App\Support\SiakStandards;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +32,8 @@ class WargaTable extends Component
     public string $statusFilter = '';
 
     public bool $showFormModal = false;
+
+    public int $formStep = 1;
 
     public bool $showDetailModal = false;
 
@@ -60,9 +63,23 @@ class WargaTable extends Component
 
     public string $pekerjaan = '';
 
+    public string $pendidikan = '';
+
+    public string $status_perkawinan = 'Belum Kawin';
+
     public string $status_keluarga = 'kepala_keluarga';
 
     public string $status_kependudukan = 'aktif';
+
+    public string $golongan_darah = 'Tidak Tahu';
+
+    public string $kewarganegaraan = 'WNI';
+
+    public string $no_akta_lahir = '';
+
+    public string $no_akta_nikah = '';
+
+    public string $disabilitas = 'Tidak Ada';
 
     public string $rt_id = '';
 
@@ -109,20 +126,33 @@ class WargaTable extends Component
         $warga = Warga::findOrFail($id);
 
         $this->editingId = $warga->id;
+        $this->formStep = 1;
         $this->nik = (string) $warga->nik;
         $this->nama_lengkap = $warga->nama_lengkap;
         $this->jenis_kelamin = $warga->jenis_kelamin;
         $this->tanggal_lahir = $warga->tanggal_lahir?->format('Y-m-d') ?? '';
         $this->tempat_lahir = $warga->tempat_lahir ?? '';
-        $this->agama = $warga->agama ?? '';
+        $this->agama = $warga->agama ?? 'Islam';
         $this->pekerjaan = $warga->pekerjaan ?? '';
+        $this->pendidikan = $warga->pendidikan ?? '';
+        $this->status_perkawinan = $warga->status_perkawinan ?? 'Belum Kawin';
         $this->status_keluarga = $warga->status_keluarga ?? 'kepala_keluarga';
         $this->status_kependudukan = $warga->status_kependudukan ?? 'aktif';
+        $this->golongan_darah = $warga->golongan_darah ?? 'Tidak Tahu';
+        $this->kewarganegaraan = $warga->kewarganegaraan ?? 'WNI';
+        $this->no_akta_lahir = $warga->no_akta_lahir ?? '';
+        $this->no_akta_nikah = $warga->no_akta_nikah ?? '';
+        $this->disabilitas = $warga->disabilitas ?? 'Tidak Ada';
         $this->rt_id = $warga->rt_id ? (string) $warga->rt_id : '';
         $this->keluarga_id = $warga->keluarga_id ? (string) $warga->keluarga_id : '';
         $this->no_hp = $warga->no_hp ?? '';
         $this->alamat = $warga->alamat ?? '';
         $this->showFormModal = true;
+    }
+
+    public function setFormStep(int $step): void
+    {
+        $this->formStep = max(1, min(3, $step));
     }
 
     public function openDetailModal(int $id): void
@@ -184,7 +214,9 @@ class WargaTable extends Component
 
     public function save(): void
     {
-        $validated = $this->validate(WargaRequest::baseRules($this->editingId));
+        $validated = $this->validate(
+            WargaRequest::baseRules($this->editingId, $this->keluarga_id, $this->status_keluarga)
+        );
 
         $payload = [
             'nik' => $validated['nik'],
@@ -194,8 +226,15 @@ class WargaTable extends Component
             'tempat_lahir' => $validated['tempat_lahir'] !== '' ? $validated['tempat_lahir'] : null,
             'agama' => $validated['agama'] !== '' ? $validated['agama'] : null,
             'pekerjaan' => $validated['pekerjaan'] !== '' ? $validated['pekerjaan'] : null,
+            'pendidikan' => ($validated['pendidikan'] ?? '') !== '' ? $validated['pendidikan'] : null,
+            'status_perkawinan' => ($validated['status_perkawinan'] ?? '') !== '' ? $validated['status_perkawinan'] : null,
             'status_keluarga' => $validated['status_keluarga'],
             'status_kependudukan' => $validated['status_kependudukan'],
+            'golongan_darah' => ($validated['golongan_darah'] ?? '') !== '' ? $validated['golongan_darah'] : null,
+            'kewarganegaraan' => ($validated['kewarganegaraan'] ?? 'WNI') ?: 'WNI',
+            'no_akta_lahir' => ($validated['no_akta_lahir'] ?? '') !== '' ? $validated['no_akta_lahir'] : null,
+            'no_akta_nikah' => ($validated['no_akta_nikah'] ?? '') !== '' ? $validated['no_akta_nikah'] : null,
+            'disabilitas' => ($validated['disabilitas'] ?? '') !== '' ? $validated['disabilitas'] : null,
             'rt_id' => $validated['rt_id'] !== '' ? (int) $validated['rt_id'] : null,
             'keluarga_id' => $validated['keluarga_id'] !== '' ? (int) $validated['keluarga_id'] : null,
             'no_hp' => $validated['no_hp'] !== '' ? $validated['no_hp'] : null,
@@ -251,6 +290,7 @@ class WargaTable extends Component
     {
         $this->resetValidation();
         $this->editingId = null;
+        $this->formStep = 1;
         $this->detailId = null;
         $this->deleteId = null;
         $this->deleteName = '';
@@ -266,8 +306,15 @@ class WargaTable extends Component
         $this->tempat_lahir = '';
         $this->agama = 'Islam';
         $this->pekerjaan = '';
+        $this->pendidikan = '';
+        $this->status_perkawinan = 'Belum Kawin';
         $this->status_keluarga = 'kepala_keluarga';
         $this->status_kependudukan = 'aktif';
+        $this->golongan_darah = 'Tidak Tahu';
+        $this->kewarganegaraan = 'WNI';
+        $this->no_akta_lahir = '';
+        $this->no_akta_nikah = '';
+        $this->disabilitas = 'Tidak Ada';
         $this->rt_id = '';
         $this->keluarga_id = '';
         $this->no_hp = '';
@@ -304,6 +351,7 @@ class WargaTable extends Component
             'canViewFullNik' => Auth::user()?->hasAnyRole(['admin', 'kepala_desa']) ?? false,
             'rtList' => Wilayah::rt()->orderBy('nama')->get(),
             'keluargaList' => Keluarga::with('rt')->orderByDesc('id')->get(),
+            'nikPreview' => SiakStandards::parseNikInfo($this->nik),
         ]);
     }
 }

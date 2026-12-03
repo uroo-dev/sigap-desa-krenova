@@ -6,48 +6,91 @@
 
 @section('content')
     <div class="space-y-5" data-gsap="fade-up">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <x-button :href="route('admin.masyarakat.index')" :navigate="true" variant="outline" size="md" icon="arrow-left">
                 Kembali ke Data Masyarakat
             </x-button>
-            <x-button :href="route('admin.masyarakat.warga.edit', $warga)" :navigate="true" variant="primary" size="md" icon="pencil">
-                Edit Data Warga
-            </x-button>
+            <div class="flex items-center gap-2">
+                @if ($warga->keluarga)
+                    <x-button :href="route('admin.masyarakat.keluarga.show', $warga->keluarga)" :navigate="true" variant="secondary" size="md" icon="home">
+                        Lihat Kartu Keluarga
+                    </x-button>
+                @endif
+                <x-button :href="route('admin.masyarakat.warga.edit', $warga)" :navigate="true" variant="primary" size="md" icon="pencil">
+                    Edit Data Warga
+                </x-button>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="lg:col-span-6">
-                <x-card title="Biodata Penduduk" subtitle="Akses NIK lengkap tercatat di log keamanan">
-                    <dl class="space-y-3 text-sm">
-                        <div class="flex justify-between py-2 border-b border-primary/[0.06]">
+            <div class="lg:col-span-7">
+                <x-card title="Biodata Penduduk (Standar SIAK)" subtitle="Akses NIK &amp; KTP lengkap tercatat otomatis pada log keamanan">
+                    <dl class="space-y-2.5 text-sm">
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">NIK</dt>
                             <dd class="font-mono font-bold text-ink tabular-nums">{{ $canViewFullNik ? $warga->nik : $warga->masked_nik }}</dd>
                         </div>
-                        <div class="flex justify-between py-2 border-b border-primary/[0.06]">
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Nama Lengkap</dt>
                             <dd class="font-semibold text-ink">{{ $warga->nama_lengkap }}</dd>
                         </div>
-                        <div class="flex justify-between py-2 border-b border-primary/[0.06]">
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Jenis Kelamin</dt>
                             <dd class="text-ink">{{ $warga->jenis_kelamin === 'P' ? 'Perempuan' : 'Laki-laki' }}</dd>
                         </div>
-                        <div class="flex justify-between py-2 border-b border-primary/[0.06]">
-                            <dt class="text-ink-soft">Tempat / Tgl Lahir</dt>
-                            <dd class="text-ink">{{ $warga->tempat_lahir ?? '-' }}, {{ $warga->tanggal_lahir?->translatedFormat('d F Y') }}</dd>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Tempat / Tanggal Lahir</dt>
+                            <dd class="text-ink">{{ $warga->tempat_lahir ?? '-' }}, {{ $warga->tanggal_lahir?->format('d/m/Y') }}</dd>
                         </div>
-                        <div class="flex justify-between py-2 border-b border-primary/[0.06]">
-                            <dt class="text-ink-soft">Wilayah RT</dt>
-                            <dd class="text-ink">{{ $warga->rt?->nama ?? '-' }}</dd>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Agama / Gol. Darah / WN</dt>
+                            <dd class="text-ink">{{ $warga->agama ?? '-' }} · {{ $warga->golongan_darah ?? '-' }} · {{ $warga->kewarganegaraan ?? 'WNI' }}</dd>
                         </div>
-                        <div class="flex justify-between py-2">
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Pendidikan / Pekerjaan</dt>
+                            <dd class="text-ink">{{ $warga->pendidikan ?? '-' }} · {{ $warga->pekerjaan ?? '-' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Status Perkawinan</dt>
+                            <dd class="text-ink">{{ $warga->status_perkawinan ?? '-' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Hubungan Keluarga</dt>
+                            <dd class="text-ink">{{ $warga->status_keluarga_label }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Wilayah (RT / RW / Dusun)</dt>
+                            <dd class="text-ink text-right">
+                                {{ $warga->rt?->nama ?? '-' }}
+                                @if ($warga->rt?->parent) · {{ $warga->rt->parent->nama }}@endif
+                                @if ($warga->rt?->dusun) · {{ $warga->rt->dusun->nama }}@endif
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">No. Akta Lahir / Nikah</dt>
+                            <dd class="font-mono text-xs text-ink">{{ $warga->no_akta_lahir ?: '-' }} / {{ $warga->no_akta_nikah ?: '-' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Inklusi / Disabilitas</dt>
+                            <dd class="text-ink">{{ $warga->disabilitas ?? 'Tidak Ada' }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-4 py-2">
                             <dt class="text-ink-soft">Status Kependudukan</dt>
-                            <dd><x-badge tone="primary">{{ ucfirst($warga->status_kependudukan) }}</x-badge></dd>
+                            <dd><x-badge tone="primary">{{ $warga->status_kependudukan_label }}</x-badge></dd>
                         </div>
                     </dl>
+
+                    @if ($warga->foto_ktp && $canViewFullNik)
+                        <div class="mt-4 pt-4 border-t border-primary/[0.06]">
+                            <x-button :href="route('admin.masyarakat.warga.ktp', $warga)" target="_blank" variant="outline" size="sm" icon="id-card">
+                                Buka Berkas Foto KTP (Privat)
+                            </x-button>
+                        </div>
+                    @endif
                 </x-card>
             </div>
 
-            <div class="lg:col-span-6">
+            <div class="lg:col-span-5">
                 <x-card title="Catat &amp; Riwayat Mutasi" subtitle="Kelahiran, kematian, pindah masuk/keluar">
                     <form method="POST" action="{{ route('admin.masyarakat.warga.mutasi', $warga) }}" class="space-y-3 mb-5 pb-5 border-b border-primary/[0.06]">
                         @csrf

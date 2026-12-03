@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -28,7 +29,7 @@ class WargaController extends Controller
     public function create(): View
     {
         return view('admin.masyarakat.warga-form', [
-            'rtList' => Wilayah::rt()->orderBy('nama')->get(),
+            'rtList' => Wilayah::rt()->with(['parent', 'dusun'])->orderBy('nama')->get(),
             'keluargaList' => Keluarga::with('rt')->orderBy('id')->get(),
         ]);
     }
@@ -37,6 +38,11 @@ class WargaController extends Controller
     {
         $this->authorize('create', Warga::class);
         $data = $request->validated();
+
+        if ($request->hasFile('foto_ktp')) {
+            $data['foto_ktp'] = $request->file('foto_ktp')->store('ktp', 'local');
+        }
+
         Warga::create($data);
 
         return redirect()
@@ -47,7 +53,7 @@ class WargaController extends Controller
     public function show(Warga $warga): View
     {
         $this->authorize('view', $warga);
-        $warga->load(['rt', 'keluarga', 'mutasi.user']);
+        $warga->load(['rt.parent', 'rt.dusun', 'keluarga', 'mutasi.user']);
         $canViewFullNik = Auth::user()?->can('viewFullNik', $warga) ?? false;
 
         if ($canViewFullNik) {
@@ -73,7 +79,7 @@ class WargaController extends Controller
     {
         return view('admin.masyarakat.warga-form', [
             'warga' => $warga,
-            'rtList' => Wilayah::rt()->orderBy('nama')->get(),
+            'rtList' => Wilayah::rt()->with(['parent', 'dusun'])->orderBy('nama')->get(),
             'keluargaList' => Keluarga::with('rt')->orderBy('id')->get(),
         ]);
     }
@@ -82,11 +88,36 @@ class WargaController extends Controller
     {
         $this->authorize('update', $warga);
         $data = $request->validated();
+
+        if ($request->hasFile('foto_ktp')) {
+            if ($warga->foto_ktp && Storage::disk('local')->exists($warga->foto_ktp)) {
+                Storage::disk('local')->delete($warga->foto_ktp);
+            }
+            $data['foto_ktp'] = $request->file('foto_ktp')->store('ktp', 'local');
+        }
+
         $warga->update($data);
 
         return redirect()
             ->route('admin.masyarakat.index', ['tab' => 'warga'])
             ->with('success', "Data warga {$warga->nama_lengkap} berhasil diperbarui.");
+    }
+
+    /**
+     * Sajikan foto KTP dari disk privat dengan otorisasi Admin/Kades dan pencatatan ActivityLog.
+     */
+    public function fotoKtp(Warga $warga): BinaryFileResponse
+    {
+        abort_unless(Auth::user()?->hasAnyRole(['admin', 'kepala_desa']) ?? false, 403);
+        abort_if(blank($warga->foto_ktp) || ! Storage::disk('local')->exists($warga->foto_ktp), 404);
+
+        activity('akses_nik')
+            ->performedOn($warga)
+            ->causedBy(Auth::user())
+            ->withProperties(['user_id' => Auth::id(), 'ip_address' => request()->ip(), 'resource' => 'foto_ktp'])
+            ->log('Melihat berkas foto KTP warga');
+
+        return response()->file(Storage::disk('local')->path($warga->foto_ktp));
     }
 
     public function destroy(Warga $warga): RedirectResponse

@@ -17,11 +17,28 @@
                     <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
                 @endforeach
             </select>
+
+            <select wire:model.live="statusFilter" class="h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">
+                <option value="">Semua Status KK</option>
+                @foreach (\App\Support\SiakStandards::STATUS_KK as $skk => $skkLabel)
+                    <option value="{{ $skk }}">{{ $skkLabel }}</option>
+                @endforeach
+            </select>
         </div>
 
-        <x-button type="button" wire:click="openCreateModal" variant="primary" size="md" icon="plus">
-            Tambah Kartu Keluarga
-        </x-button>
+        <div class="flex flex-wrap items-center gap-2">
+            <x-button
+                :href="route('admin.masyarakat.keluarga.export', ['rt_id' => $rtFilter, 'status_kk' => $statusFilter])"
+                variant="secondary"
+                size="md"
+                icon="download"
+            >
+                Export KK
+            </x-button>
+            <x-button type="button" wire:click="openCreateModal" variant="primary" size="md" icon="plus">
+                Tambah Kartu Keluarga
+            </x-button>
+        </div>
     </div>
 
     <x-card :flush="true">
@@ -42,10 +59,13 @@
                     <tbody class="divide-y divide-primary/[0.06] text-sm">
                         @foreach ($keluarga as $item)
                             @php
-                                $kepala = $item->anggota->firstWhere('status_keluarga', 'kepala_keluarga');
+                                $kepala = $item->resolvedKepala();
                             @endphp
                             <tr wire:key="kk-row-{{ $item->id }}" class="hover:bg-primary-light/30 transition-colors">
-                                <td class="px-6 py-4 font-mono text-xs text-ink-soft tabular-nums">{{ $item->masked_no_kk }}</td>
+                                <td class="px-6 py-4 font-mono text-xs text-ink-soft tabular-nums">
+                                    <div>{{ $item->masked_no_kk }}</div>
+                                    <div class="text-[10.5px] text-primary/70">{{ \App\Support\SiakStandards::STATUS_KK[$item->status_kk ?? 'aktif'] ?? 'Aktif' }}</div>
+                                </td>
                                 <td class="px-6 py-4">
                                     <div class="font-semibold text-ink">{{ $kepala?->nama_lengkap ?? 'Belum ditetapkan' }}</div>
                                     <div class="text-xs text-ink-soft">{{ $item->alamat ?? '-' }}</div>
@@ -96,6 +116,24 @@
                             <option value="{{ $opt->id }}">{{ $opt->nama_lengkap }}</option>
                         @endforeach
                     </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-ink mb-1.5">Tanggal Terbit KK</label>
+                    <input type="date" wire:model="tanggal_terbit_kk" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-ink mb-1.5">Status KK</label>
+                    <select wire:model="status_kk" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                        @foreach (\App\Support\SiakStandards::STATUS_KK as $skk => $skkLabel)
+                            <option value="{{ $skk }}">{{ $skkLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-ink mb-1.5">Kode Klasifikasi</label>
+                    <input type="text" wire:model="kode_klasifikasi" placeholder="Opsional" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
                 </div>
             </div>
             <div>
