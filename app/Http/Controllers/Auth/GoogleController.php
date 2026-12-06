@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,7 @@ use Laravel\Socialite\Facades\Socialite;
 class GoogleController extends Controller
 {
     /**
-     * Arahkan pengguna ke halaman persetujuan OAuth Google resmi.
+     * Arahkan pengguna ke halaman persetujuan OAuth Google.
      */
     public function redirect(): RedirectResponse
     {
@@ -27,8 +28,7 @@ class GoogleController extends Controller
     }
 
     /**
-     * Tangani callback Google OAuth.
-     * Akun yang belum terdaftar wajib melewati verifikasi Foto KTP & NIK warga desa di /register.
+     * Tangani callback dari Google OAuth dan sinkronkan akun pengguna.
      */
     public function callback(Request $request): RedirectResponse
     {
@@ -50,25 +50,28 @@ class GoogleController extends Controller
             ->orWhere('email', $googleUser->getEmail())
             ->first();
 
-        if (! $user) {
-            session([
-                'pending_google_registration' => [
-                    'google_id' => $googleUser->getId(),
-                    'name' => $googleUser->getName(),
-                    'email' => $googleUser->getEmail(),
-                    'avatar' => $googleUser->getAvatar(),
-                ],
+        $isNewUser = false;
+
+        if ($user) {
+            $user->forceFill([
+                'google_id' => $googleUser->getId(),
+                'avatar' => $googleUser->getAvatar(),
+                'email_verified_at' => $user->email_verified_at ?? now(),
+            ])->save();
+        } else {
+            $isNewUser = true;
+            $user = User::create([
+                'name' => $googleUser->getName(),
+                'email' => $googleUser->getEmail(),
+                'google_id' => $googleUser->getId(),
+                'avatar' => $googleUser->getAvatar(),
+                'password' => null,
+                'is_active' => true,
             ]);
 
-            return redirect()->route('register')
-                ->with('info', 'Akun Google Anda belum terdaftar. Unggah Foto KTP dan masukkan NIK untuk memverifikasi status warga desa.');
+            $user->markEmailAsVerified();
+            $user->assignRole(RoleName::MASYARAKAT->value);
         }
-
-        $user->forceFill([
-            'google_id' => $googleUser->getId(),
-            'avatar' => $googleUser->getAvatar(),
-            'email_verified_at' => $user->email_verified_at ?? now(),
-        ])->save();
 
         if (! $user->is_active) {
             return redirect()->route('login')
@@ -79,7 +82,10 @@ class GoogleController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'))
-            ->with('success', 'Berhasil masuk dengan akun Google Anda.');
+        $message = $isNewUser
+            ? 'Akun berhasil didaftarkan dan masuk menggunakan Google.'
+            : 'Berhasil masuk dengan akun Google Anda.';
+
+        return redirect()->intended(route('dashboard'))->with('success', $message);
     }
 }

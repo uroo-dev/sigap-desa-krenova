@@ -8,8 +8,6 @@ use App\Models\Warga;
 use App\Models\Wilayah;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Spatie\Permission\Models\Role;
@@ -40,8 +38,6 @@ class AuthAndRoleTest extends TestCase
 
     public function test_register_creates_user_with_masyarakat_role(): void
     {
-        Storage::fake('local');
-
         $rt = Wilayah::create(['tipe' => 'rt', 'nama' => 'RT 01', 'kode' => 'RT-01']);
         $warga = Warga::create([
             'rt_id' => $rt->id,
@@ -52,10 +48,7 @@ class AuthAndRoleTest extends TestCase
             'status_kependudukan' => 'aktif',
         ]);
 
-        Storage::fake('local');
-
         $response = $this->post('/register', [
-            'foto_ktp' => \Illuminate\Http\UploadedFile::fake()->image('ktp-budi.jpg', 600, 380),
             'nik' => '3301010101900001',
             'name' => 'Budi Santoso',
             'email' => 'budi@example.com',
@@ -77,14 +70,14 @@ class AuthAndRoleTest extends TestCase
     public function test_active_user_can_login_and_logout(): void
     {
         $user = User::factory()->create([
-            'email' => 'staf@example.com',
+            'email' => 'warga@example.com',
             'password' => bcrypt('rahasia123'),
             'is_active' => true,
         ]);
-        $user->assignRole(RoleName::ADMIN->value);
+        $user->assignRole(RoleName::MASYARAKAT->value);
 
         $loginResponse = $this->post('/login', [
-            'email' => 'staf@example.com',
+            'email' => 'warga@example.com',
             'password' => 'rahasia123',
         ]);
 
@@ -135,7 +128,7 @@ class AuthAndRoleTest extends TestCase
         $response->assertRedirect('https://socialite.fake/google/authorize');
     }
 
-    public function test_google_callback_redirects_new_user_to_ktp_verification_register(): void
+    public function test_google_callback_creates_masyarakat_user_and_logs_in(): void
     {
         config()->set('services.google.client_id', 'test-client-id');
         config()->set('services.google.client_secret', 'test-client-secret');
@@ -151,9 +144,15 @@ class AuthAndRoleTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('register'));
-        $response->assertSessionHas('pending_google_registration', fn ($p) => ($p['email'] ?? null) === 'siti.aminah@gmail.com');
-        $this->assertGuest();
+        $response->assertRedirect(route('dashboard'));
+        $response->assertSessionHas('success');
+        $this->assertAuthenticated();
+
+        $user = User::where('google_id', 'google-12345')->first();
+        $this->assertNotNull($user);
+        $this->assertSame('siti.aminah@gmail.com', $user->email);
+        $this->assertTrue($user->hasRole(RoleName::MASYARAKAT->value));
+        $this->assertNotNull($user->email_verified_at);
     }
 
     public function test_google_callback_links_existing_email_and_blocks_inactive_user(): void
