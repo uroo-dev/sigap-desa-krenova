@@ -52,21 +52,9 @@ class AuthAndRoleTest extends TestCase
             'status_kependudukan' => 'aktif',
         ]);
 
-        \Illuminate\Support\Facades\Storage::fake('local');
-
-        $rt = \App\Models\Wilayah::create(['tipe' => 'rt', 'nama' => 'RT 01', 'kode' => 'RT-01']);
-        $warga = \App\Models\Warga::create([
-            'rt_id' => $rt->id,
-            'nik' => '3301010101900001',
-            'nama_lengkap' => 'Budi Santoso',
-            'jenis_kelamin' => 'L',
-            'tanggal_lahir' => '1990-01-01',
-            'status_kependudukan' => 'aktif',
-        ]);
+        Storage::fake('local');
 
         $response = $this->post('/register', [
-            'foto_ktp' => UploadedFile::fake()->image('ktp-budi.jpg', 600, 380),
-            'nik' => '3301010101900001',
             'foto_ktp' => \Illuminate\Http\UploadedFile::fake()->image('ktp-budi.jpg', 600, 380),
             'nik' => '3301010101900001',
             'name' => 'Budi Santoso',

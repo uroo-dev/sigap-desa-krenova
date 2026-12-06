@@ -159,6 +159,7 @@
         $useHeaderJudul = $templateSettings['use_header_judul'] ?? true;
         $useBiodataTable = $templateSettings['use_biodata_table'] ?? true;
         $useTtdKades = $templateSettings['use_ttd_kades'] ?? true;
+        $useTtdPemohon = ($templateSettings['use_ttd_pemohon'] ?? false) && filled($ttdPemohonBase64 ?? null);
     @endphp
 
     @if ($useKop)
