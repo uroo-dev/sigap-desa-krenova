@@ -46,9 +46,6 @@ class KadesRoutingTest extends TestCase
         $this->assertTrue(Route::has('kades.laporan.approve'));
         $this->assertTrue(Route::has('kades.surat.terbitkan'));
     }
-        $this->assertTrue(Route::has('kades.laporan.approve'));
-        $this->assertTrue(Route::has('kades.surat.terbitkan'));
-    }
 
     public function test_inactive_kades_cannot_login_and_ketua_rt_is_forbidden_on_kades_pages(): void
     {
