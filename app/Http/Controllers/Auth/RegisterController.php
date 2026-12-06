@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Warga;
 use App\Services\KtpVerificationService;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,12 @@ class RegisterController extends Controller
     public function store(Request $request, KtpVerificationService $ktpService): RedirectResponse
     {
         $pendingGoogle = session('pending_google_registration');
+
+        if ($request->filled('no_hp')) {
+            $raw = (string) $request->input('no_hp');
+            $normalized = PhoneNumber::normalize($raw);
+            $request->merge(['no_hp' => $normalized !== '' ? $normalized : $raw]);
+        }
 
         $rules = [
             'foto_ktp' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],

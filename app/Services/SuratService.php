@@ -275,8 +275,16 @@ class SuratService
             : sprintf('%s/DRAFT/%s/%d', $kodeKlasifikasi, $kodeDesa, (int) now()->year);
 
         $ttdBase64 = null;
+        $ttdPemohonBase64 = null;
         $qrSvgBase64 = null;
         $namaKades = null;
+
+        // FR-14 — tanda tangan pemohon tersimpan privat per pengajuan.
+        $ttdPemohonPath = $surat->data_isian['_ttd_pemohon']['path'] ?? null;
+        if (is_string($ttdPemohonPath) && $ttdPemohonPath !== '' && Storage::disk('local')->exists($ttdPemohonPath)) {
+            $mime = Storage::disk('local')->mimeType($ttdPemohonPath) ?: 'image/png';
+            $ttdPemohonBase64 = 'data:'.$mime.';base64,'.base64_encode((string) Storage::disk('local')->get($ttdPemohonPath));
+        }
 
         $kades = User::role(RoleName::KEPALA_DESA->value)
             ->where('is_active', true)
@@ -342,6 +350,7 @@ class SuratService
                 'use_header_judul' => true,
                 'use_biodata_table' => true,
                 'use_ttd_kades' => true,
+                'use_ttd_pemohon' => false,
                 'paper_size' => 'a4',
             ];
 
@@ -351,7 +360,7 @@ class SuratService
         $extraIsian = [];
         if (is_array($surat->data_isian)) {
             foreach ($surat->data_isian as $key => $val) {
-                if ($key === '_pemohon') {
+                if (str_starts_with((string) $key, '_')) {
                     continue;
                 }
                 $extraIsian[$key] = $val;
@@ -414,7 +423,11 @@ class SuratService
         $pemohon = $pemohonOverride ?? $this->resolvePemohonProfile($warga, $surat->user, $surat->rt, $storedPemohon);
 
         $dataIsian = is_array($surat->data_isian) ? $surat->data_isian : [];
-        unset($dataIsian['_pemohon']);
+        foreach (array_keys($dataIsian) as $key) {
+            if (str_starts_with((string) $key, '_')) {
+                unset($dataIsian[$key]);
+            }
+        }
 
         $nomorResolved = $nomorTampil ?: ($surat->nomor_surat ?: 'DRAFT');
         $tanggalResolved = ($surat->tanggal_terbit ?? now())->translatedFormat('d F Y');

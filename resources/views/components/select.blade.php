@@ -6,6 +6,10 @@
     'searchable' => true,
 ])
 
+@php
+    $dotName = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
+@endphp
+
 <div
     x-data="{
         open: false,
@@ -66,7 +70,7 @@
             'class' => $searchable
                 ? 'sr-only'
                 : 'w-full h-10 px-4 rounded-full bg-white/90 text-sm text-ink ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all '
-                    .($errors->has($name) ? 'ring-danger/50' : 'ring-primary/[0.12]'),
+                    .($errors->has($dotName) ? 'ring-danger/50' : 'ring-primary/[0.12]'),
         ]) }}
     >
         {{ $slot }}
@@ -76,7 +80,7 @@
         <button
             type="button"
             @click="open = !open; if (open) { syncFromSelect(); $nextTick(() => $refs.searchInput?.focus()); }"
-            class="w-full h-10 px-4 rounded-full bg-white/90 text-sm text-ink ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all flex items-center justify-between gap-2 text-left cursor-pointer {{ $errors->has($name) ? 'ring-danger/50' : 'ring-primary/[0.12]' }}"
+            class="w-full h-10 px-4 rounded-full bg-white/90 text-sm text-ink ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all flex items-center justify-between gap-2 text-left cursor-pointer {{ $errors->has($dotName) ? 'ring-danger/50' : 'ring-primary/[0.12]' }}"
         >
             <span x-text="selectedLabel" class="truncate"></span>
             <svg class="w-4 h-4 text-ink-muted shrink-0 transition-transform" :class="open ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor">
@@ -124,7 +128,7 @@
         <p class="mt-1.5 text-xs text-ink-soft">{{ $helper }}</p>
     @endif
 
-    @error($name)
+    @error($dotName)
         <p class="mt-1.5 text-xs text-danger font-medium">{{ $message }}</p>
     @enderror
 </div>

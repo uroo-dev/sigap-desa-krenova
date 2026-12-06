@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 KadesTestSeeder::class,
                 RtTestSeeder::class,
+                MasyarakatTestSeeder::class,
             ]);
         }
     }
