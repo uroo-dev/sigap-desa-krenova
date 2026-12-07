@@ -153,7 +153,7 @@
 
         {{-- 5. Antrean Laporan Baru Menunggu Verifikasi --}}
         <div x-show="isDesktop || mobileTab === 'antrean'">
-            <x-card title="Laporan Baru Menunggu Verifikasi" subtitle="Maksimal 5 laporan terbaru berstatus Baru Masuk" :flush="true">
+            <x-card title="Laporan Baru Menunggu Verifikasi" :flush="true">
                 <x-slot:actions>
                     <x-button :href="route('rt.laporan.index')" :navigate="true" variant="ghost" size="sm" iconEnd="arrow-right">Semua</x-button>
                 </x-slot:actions>
@@ -190,23 +190,17 @@
                         </table>
                     </div>
 
-                    {{-- Mobile Compact List --}}
+                    {{-- Mobile Ultra-Clean List: Hanya Judul + Nomor + Tombol Verifikasi --}}
                     <div class="md:hidden divide-y divide-primary/[0.06]">
                         @foreach ($laporanTerbaru as $item)
-                            <div class="px-4 py-3.5 space-y-2">
-                                <div class="flex items-center justify-between gap-2 text-[11px] tabular-nums">
-                                    <span class="font-mono font-bold text-primary">{{ $item->nomor_laporan }}</span>
-                                    <span class="text-ink-muted">{{ $item->created_at?->format('d M Y') }}</span>
+                            <div class="px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-heading font-bold text-sm text-ink truncate">{{ $item->judul }}</p>
+                                    <p class="font-mono text-[11px] font-semibold text-primary mt-0.5">{{ $item->nomor_laporan }}</p>
                                 </div>
-                                <p class="font-heading font-bold text-sm text-ink line-clamp-1">{{ $item->judul }}</p>
-                                <div class="flex items-center justify-between gap-2 pt-0.5">
-                                    <span class="text-xs text-ink-soft truncate">
-                                        {{ $item->kategori?->nama ?? '-' }} &bull; {{ $item->user?->name ?? '-' }}
-                                    </span>
-                                    <x-button :href="route('rt.laporan.show', $item)" :navigate="true" variant="primary" size="sm" class="shrink-0">
-                                        Verifikasi
-                                    </x-button>
-                                </div>
+                                <x-button :href="route('rt.laporan.show', $item)" :navigate="true" variant="primary" size="sm" class="shrink-0">
+                                    Verifikasi
+                                </x-button>
                             </div>
                         @endforeach
                     </div>
@@ -216,7 +210,7 @@
 
         {{-- 6. Antrean Surat Menunggu Pengantar RT --}}
         <div x-show="isDesktop || mobileTab === 'surat'">
-            <x-card title="Surat Menunggu Verifikasi Pengantar RT" subtitle="Total {{ $stats['surat_menunggu'] }} pengajuan warga siap ditinjau" :flush="true">
+            <x-card title="Surat Menunggu Verifikasi Pengantar RT" :flush="true">
                 <x-slot:actions>
                     <x-button :href="route('rt.surat.index')" :navigate="true" variant="ghost" size="sm" iconEnd="arrow-right">Semua</x-button>
                 </x-slot:actions>
@@ -251,22 +245,19 @@
                         </table>
                     </div>
 
-                    {{-- Mobile Compact List --}}
+                    {{-- Mobile Ultra-Clean List: Hanya Judul + Status + Tombol Review --}}
                     <div class="md:hidden divide-y divide-primary/[0.06]">
                         @foreach ($suratMenunggu as $s)
-                            <div class="px-4 py-3.5 space-y-2">
-                                <div class="flex items-start justify-between gap-2">
-                                    <p class="font-heading font-bold text-sm text-ink line-clamp-1">{{ $s->jenis?->nama ?? 'Surat Keterangan' }}</p>
-                                    <x-badge :status="$s->status" />
+                            <div class="px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-heading font-bold text-sm text-ink truncate">{{ $s->jenis?->nama ?? 'Surat Keterangan' }}</p>
+                                    <div class="mt-1">
+                                        <x-badge :status="$s->status" />
+                                    </div>
                                 </div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-xs text-ink-soft truncate tabular-nums">
-                                        {{ $s->user?->name ?? ($s->data_isian['nama_pemohon'] ?? '-') }} &bull; {{ ($s->tanggal_pengajuan ?? $s->created_at)?->format('d M Y') }}
-                                    </span>
-                                    <x-button :href="route('rt.surat.show', $s)" :navigate="true" variant="outline" size="sm" class="shrink-0">
-                                        Review
-                                    </x-button>
-                                </div>
+                                <x-button :href="route('rt.surat.show', $s)" :navigate="true" variant="outline" size="sm" class="shrink-0">
+                                    Review
+                                </x-button>
                             </div>
                         @endforeach
                     </div>
