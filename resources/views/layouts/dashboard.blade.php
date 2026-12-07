@@ -543,6 +543,7 @@
     </nav>
     @endif
 
+    <x-ai-assistant />
     <x-image-lightbox />
 
     @livewireScripts

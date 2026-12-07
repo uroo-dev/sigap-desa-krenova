@@ -66,6 +66,15 @@
         isolation: isolate;
         z-index: 0 !important;
     }
+
+    /* Sorotan elemen target saat Panduan Interaktif Asisten SIGAP aktif. */
+    .sigap-guide-highlight {
+        outline: 3px solid #1B5E3B !important;
+        outline-offset: 4px !important;
+        box-shadow: 0 0 0 8px rgba(27, 94, 59, 0.16) !important;
+        border-radius: 14px;
+        transition: outline 0.2s ease, box-shadow 0.2s ease;
+    }
 }
 
 @layer components {

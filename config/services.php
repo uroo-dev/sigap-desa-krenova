@@ -62,4 +62,11 @@ return [
         'vapid_key' => env('FIREBASE_VAPID_KEY'),
     ],
 
+    'ai' => [
+        'gemini_key' => env('GEMINI_API_KEY'),
+        'gemini_model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+        'openai_key' => env('OPENAI_API_KEY'),
+        'openai_model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+    ],
+
 ];

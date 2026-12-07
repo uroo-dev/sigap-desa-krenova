@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AsistenAiController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Masyarakat\FcmTokenController;
 use App\Http\Controllers\Publik\VerifikasiController;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
 // Portal publik (tanpa login)
@@ -25,6 +27,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('/fcm-token', [FcmTokenController::class, 'store'])->name('fcm-token.store');
     Route::delete('/fcm-token', [FcmTokenController::class, 'destroy'])->name('fcm-token.destroy');
     Route::get('/fcm-token', [FcmTokenController::class, 'index'])->name('fcm-token.index');
+
+    // Asisten AI terotorisasi per role (Masyarakat, RT, Kades, Admin)
+    Route::post('/asisten/tanya', [AsistenAiController::class, 'ask'])
+        ->middleware([EnsureUserIsActive::class, 'throttle:30,1'])
+        ->name('asisten.ask');
 
     require __DIR__.'/admin.php';
     require __DIR__.'/surat.php';
