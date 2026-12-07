@@ -154,17 +154,7 @@
         </nav>
 
         {{-- Footer Sidebar --}}
-        <div class="p-3.5 border-t border-primary/[0.06]">
-            <a
-                href="{{ route('home') }}"
-                :aria-label="sidebarCollapsed ? 'Portal Publik Desa' : null"
-                :title="sidebarCollapsed ? 'Portal Publik Desa' : null"
-                class="flex items-center gap-3 px-3.5 py-2.5 rounded-[12px] text-sm font-medium text-ink-soft hover:bg-primary-light/60 hover:text-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-                <i data-lucide="globe" class="w-[18px] h-[18px] shrink-0"></i>
-                <span x-show="!sidebarCollapsed" class="truncate">Portal Publik Desa</span>
-            </a>
-        </div>
+        <x-sidebar-logout />
     </aside>
 </div>
 @endpersist
