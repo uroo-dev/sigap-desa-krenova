@@ -146,4 +146,50 @@ class FcmPushNotificationTest extends TestCase
         $this->assertTrue((bool) FcmToken::where('token', 'valid-token-123')->value('is_active'));
         $this->assertFalse((bool) FcmToken::where('token', 'expired-token-404')->value('is_active'));
     }
+
+    public function test_authenticated_user_can_trigger_fcm_test_notification_and_see_test_button(): void
+    {
+        $this->seed(RoleSeeder::class);
+
+        $warga = User::factory()->create(['is_active' => true]);
+        $warga->assignRole(RoleName::MASYARAKAT->value);
+
+        config([
+            'services.firebase.enabled' => true,
+            'services.firebase.project_id' => 'sigap-test-proj',
+            'services.firebase.client_email' => 'firebase@sigap-test-proj.iam.gserviceaccount.com',
+            'services.firebase.private_key' => 'unused-because-access-token-set',
+            'services.firebase.access_token' => 'mock-oauth-access-token',
+        ]);
+
+        // Belum punya token -> 422 dengan pesan jelas
+        $this->actingAs($warga)
+            ->postJson(route('fcm-token.test'))
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        FcmToken::create([
+            'user_id' => $warga->id,
+            'token' => 'test-device-token',
+            'platform' => 'android',
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'https://fcm.googleapis.com/v1/projects/sigap-test-proj/messages:send' => Http::response([
+                'name' => 'projects/sigap-test-proj/messages/test-1',
+            ], 200),
+        ]);
+
+        $this->actingAs($warga)
+            ->postJson(route('fcm-token.test'))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->actingAs($warga)
+            ->get(route('masyarakat.notifikasi.index'))
+            ->assertOk()
+            ->assertSee('Uji Coba Push Notifikasi HP')
+            ->assertSee('Uji Sekarang');
+    }
 }

@@ -21,19 +21,15 @@
         (function () {
             'use strict';
 
-            if (window.__sigapFcmInitialized) return;
-            window.__sigapFcmInitialized = true;
-
             const cfg = window.firebaseConfig || {};
             const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
             const hasSupport = 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
 
-            if (!cfg.projectId || !cfg.apiKey || !cfg.messagingSenderId || !cfg.appId || !cfg.vapidKey || !isSecure || !hasSupport) {
-                return;
-            }
+            let swRegCache = null;
+            let onMessageBound = false;
 
-            const registerTokenToServer = (token) => {
-                fetch('{{ route('fcm-token.store') }}', {
+            const registerTokenToServer = async (token) => {
+                const res = await fetch('{{ route('fcm-token.store') }}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -47,10 +43,22 @@
                             : (/iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'web'),
                         device_name: (navigator.userAgent || '').slice(0, 250),
                     }),
-                }).catch(() => {});
+                });
+                const json = await res.json().catch(() => ({}));
+                return Boolean(res.ok && json.success);
             };
 
-            const setupMessaging = async () => {
+            const syncToken = async (interactive = false) => {
+                if (!isSecure) {
+                    return { ok: false, message: 'Web Push wajib dibuka lewat HTTPS atau localhost.' };
+                }
+                if (!hasSupport) {
+                    return { ok: false, message: 'Browser ini belum mendukung Web Push (di iPhone/iPad harus Add to Home Screen terlebih dahulu).' };
+                }
+                if (!cfg.projectId || !cfg.apiKey || !cfg.messagingSenderId || !cfg.appId || !cfg.vapidKey) {
+                    return { ok: false, message: 'Konfigurasi Firebase client di server belum lengkap.' };
+                }
+
                 try {
                     if (!firebase.apps.length) {
                         firebase.initializeApp({
@@ -64,53 +72,80 @@
                         });
                     }
 
-                    const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
-                    await navigator.serviceWorker.ready;
+                    if (!swRegCache) {
+                        swRegCache = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
+                        await navigator.serviceWorker.ready;
+                    }
 
-                    const permission = Notification.permission === 'granted'
-                        ? 'granted'
-                        : await Notification.requestPermission();
+                    let permission = Notification.permission;
+                    if (permission === 'default' || interactive) {
+                        permission = await Notification.requestPermission();
+                    }
 
-                    if (permission !== 'granted') return;
+                    if (permission !== 'granted') {
+                        return { ok: false, message: 'Izin notifikasi browser ditolak atau belum diberikan.' };
+                    }
 
                     const messaging = firebase.messaging();
                     const token = await messaging.getToken({
                         vapidKey: cfg.vapidKey,
-                        serviceWorkerRegistration: swReg,
+                        serviceWorkerRegistration: swRegCache,
                     });
 
-                    if (token) {
-                        registerTokenToServer(token);
+                    if (!token) {
+                        return { ok: false, message: 'Token push perangkat gagal diperoleh dari Firebase.' };
                     }
 
-                    // Foreground notification: gunakan swReg.showNotification agar kompatibel di Android Chrome & Desktop
-                    messaging.onMessage((payload) => {
-                        const notification = payload.notification || {};
-                        const data = payload.data || {};
+                    const saved = await registerTokenToServer(token);
+                    if (!saved) {
+                        return { ok: false, message: 'Gagal menyimpan token perangkat ke server.' };
+                    }
 
-                        if (Notification.permission === 'granted' && swReg && typeof swReg.showNotification === 'function') {
-                            swReg.showNotification(notification.title || data.title || 'SIGAP', {
-                                body: notification.body || data.body || '',
-                                icon: notification.image || '/sigap.ico',
-                                badge: '/sigap.ico',
-                                tag: data.tag || 'sigap-notification',
-                                renotify: true,
-                                data: {
-                                    clickAction: data.click_action || '/',
-                                    url: data.url || data.click_action || '/',
-                                },
-                            });
-                        }
-                    });
+                    if (!onMessageBound) {
+                        onMessageBound = true;
+                        messaging.onMessage((payload) => {
+                            const notification = payload.notification || {};
+                            const data = payload.data || {};
+
+                            if (Notification.permission === 'granted' && swRegCache && typeof swRegCache.showNotification === 'function') {
+                                swRegCache.showNotification(notification.title || data.title || 'SIGAP', {
+                                    body: notification.body || data.body || '',
+                                    icon: notification.image || '/sigap.ico',
+                                    badge: '/sigap.ico',
+                                    tag: data.tag || 'sigap-notification',
+                                    renotify: true,
+                                    data: {
+                                        clickAction: data.click_action || '/',
+                                        url: data.url || data.click_action || '/',
+                                    },
+                                });
+                            }
+                        });
+                    }
+
+                    return { ok: true, token };
                 } catch (err) {
                     console.warn('[FCM] Gagal inisialisasi Web Push:', err);
+                    return { ok: false, message: err?.message || 'Gagal menginisialisasi Web Push.' };
                 }
             };
 
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', setupMessaging, { once: true });
-            } else {
-                setupMessaging();
+            window.SigapFCM = {
+                syncToken,
+                getSupportStatus() {
+                    if (!isSecure) return 'insecure';
+                    if (!hasSupport) return 'unsupported';
+                    return Notification.permission;
+                },
+            };
+
+            if (!window.__sigapFcmInitialized) {
+                window.__sigapFcmInitialized = true;
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', () => syncToken(false), { once: true });
+                } else {
+                    syncToken(false);
+                }
             }
         })();
     </script>
