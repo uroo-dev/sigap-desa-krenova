@@ -42,7 +42,7 @@
         method="POST"
         action="{{ route('masyarakat.laporan.store') }}"
         enctype="multipart/form-data"
-        class="max-w-5xl mx-auto space-y-4 pb-24 sm:pb-6"
+        class="max-w-5xl mx-auto space-y-4 pb-6"
         data-gsap="fade-up"
     >
         @csrf
@@ -288,41 +288,22 @@
                         />
                     </div>
 
-                    {{-- Aksi Desktop di dalam Kolom Kanan --}}
-                    <div class="hidden sm:flex items-center gap-2.5 pt-2 border-t border-primary/[0.06]">
+                    {{-- Tombol Aksi Kirim Laporan (Selalu Tampil di Mobile & Desktop) --}}
+                    <div class="flex items-center gap-2.5 pt-3 border-t border-primary/[0.06]">
                         <x-button :href="route('masyarakat.laporan-saya.index')" :navigate="true" variant="outline" size="md">
                             Batal
                         </x-button>
                         <button
                             type="submit"
-                            id="submitBtnDesktop"
-                            class="flex-1 h-10 px-5 rounded-full bg-gradient-to-r from-primary to-primary-mid text-white text-sm font-semibold shadow-green hover:opacity-95 active:scale-[0.98] transition cursor-pointer inline-flex items-center justify-center gap-2"
+                            id="submitBtn"
+                            class="flex-1 h-11 px-5 rounded-full bg-gradient-to-r from-primary to-primary-mid text-white text-sm font-semibold shadow-green hover:opacity-95 active:scale-[0.98] transition cursor-pointer inline-flex items-center justify-center gap-2"
                         >
-                            <span>Kirim Laporan</span>
+                            <span id="submitLabel">Kirim Laporan</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </section>
             </div>
-        </div>
-
-        {{-- Footer Mobile Sticky Clean --}}
-        <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/85 backdrop-blur-xl border-t border-primary/[0.08] px-4 py-3 flex items-center gap-2.5">
-            <a
-                href="{{ route('masyarakat.laporan-saya.index') }}"
-                wire:navigate
-                class="h-11 px-5 rounded-full bg-white text-ink-soft ring-1 ring-primary/15 text-sm font-semibold inline-flex items-center justify-center"
-            >
-                Batal
-            </a>
-            <button
-                type="submit"
-                id="submitBtn"
-                class="flex-1 h-11 rounded-full bg-gradient-to-r from-primary to-primary-mid text-white text-sm font-semibold shadow-green active:scale-[0.98] transition inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-                <span id="submitLabel">Kirim Laporan</span>
-                <i data-lucide="arrow-right" class="h-4 w-4"></i>
-            </button>
         </div>
     </form>
 
