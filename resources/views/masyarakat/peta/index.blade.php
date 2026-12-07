@@ -164,6 +164,7 @@
 @push('scripts')
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+    <x-gis-boundaries />
     <script>
         document.addEventListener('DOMContentLoaded', () => initMasyarakatPetaLaporan());
         document.addEventListener('livewire:navigated', () => initMasyarakatPetaLaporan());
@@ -191,22 +192,11 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
 
-            // Batas wilayah RT dari Peta Desa (admin sudah menandai)
-            var SIGAP_RT_AREAS_PETA = @json($rtGeoJson ?? []);
-
-            const RT_BOUNDS_STYLE = {
-                color: '#1B5E3B', weight: 2, opacity: 0.6,
-                fillColor: '#1B5E3B', fillOpacity: 0.08, dashArray: '5 5', interactive: false,
-            };
-
-            const rtLayers = new Map();
-            (SIGAP_RT_AREAS_PETA || []).forEach((area) => {
-                if (!area || !area.geojson) return;
-                const layer = L.geoJSON(area.geojson, {
-                    style: RT_BOUNDS_STYLE,
-                    interactive: false,
-                }).addTo(map);
-                rtLayers.set(String(area.id), { area, layer });
+            // Batas wilayah GIS (Desa, Dusun, RW, RT) dari pengaturan Admin
+            const gisOverlay = window.SigapGisBoundaries?.render(map, {
+                highlightRtId: @json(request('rt_id')),
+                interactive: false,
+                fitIfEmpty: @json(count($markers) === 0),
             });
 
             const createColoredIcon = (color) => L.divIcon({

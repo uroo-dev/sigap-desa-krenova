@@ -252,6 +252,7 @@
 
 @push('scripts')
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <x-gis-boundaries />
     <script>
         document.addEventListener('DOMContentLoaded', () => initMasyarakatDetailMap());
         document.addEventListener('livewire:navigated', () => initMasyarakatDetailMap());
@@ -270,6 +271,11 @@
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
+
+            window.SigapGisBoundaries?.render(map, {
+                highlightRtId: @json($laporan->rt_id),
+                interactive: true,
+            });
 
             L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul)).openPopup();
         }

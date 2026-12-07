@@ -403,6 +403,7 @@
 
 @push('scripts')
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <x-gis-boundaries />
     <script>
         if (window.lucide) window.lucide.createIcons();
 
@@ -684,7 +685,7 @@
         }
 
         // ==================== MAP ====================
-        let map, marker;
+        let map, marker, gisOverlay;
 
         function initMap() {
             if (map) return;
@@ -698,6 +699,21 @@
                 attribution: '© OpenStreetMap',
                 maxZoom: 19,
             }).addTo(map);
+
+            const rtSelect = document.getElementById('rt_id');
+            gisOverlay = window.SigapGisBoundaries?.render(map, {
+                highlightRtId: rtSelect?.value || null,
+                interactive: false,
+                fitIfEmpty: true,
+            });
+
+            if (rtSelect && !rtSelect.dataset.gisBound) {
+                rtSelect.dataset.gisBound = '1';
+                rtSelect.addEventListener('change', (e) => {
+                    gisOverlay?.highlightRt(e.target.value, !marker);
+                    updateProgress();
+                });
+            }
 
             map.on('click', (e) => {
                 setMarker(e.latlng.lat, e.latlng.lng);
@@ -725,6 +741,17 @@
             }
             map.setView([lat, lng], Math.max(map.getZoom(), 17));
             updateCoords(lat, lng);
+
+            const matchedRt = gisOverlay?.findRtAt(lat, lng);
+            if (matchedRt) {
+                const rtSelect = document.getElementById('rt_id');
+                if (rtSelect && String(rtSelect.value) !== String(matchedRt.id)) {
+                    rtSelect.value = String(matchedRt.id);
+                    showToast(`Lokasi terdeteksi di ${matchedRt.nama}`);
+                }
+                gisOverlay?.highlightRt(matchedRt.id, false);
+                updateProgress();
+            }
         }
 
         function updateCoords(lat, lng) {

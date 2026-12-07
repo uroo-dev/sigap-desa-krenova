@@ -272,6 +272,7 @@
 
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <x-gis-boundaries />
     <script>
         (function () {
             function initRtDetailMap() {
@@ -286,6 +287,12 @@
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors'
                 }).addTo(map);
+
+                window.SigapGisBoundaries?.render(map, {
+                    highlightRtId: @json($laporan->rt_id),
+                    interactive: true,
+                });
+
                 L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan)).openPopup();
                 setTimeout(() => map.invalidateSize(), 200);
             }

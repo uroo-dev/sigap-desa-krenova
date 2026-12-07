@@ -201,6 +201,7 @@
 @if ($viewMode === 'map')
     @push('scripts')
         <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        <x-gis-boundaries />
         <script>
             document.addEventListener('DOMContentLoaded', () => initKadesLaporanMap());
             document.addEventListener('livewire:navigated', () => initKadesLaporanMap());
@@ -222,6 +223,12 @@
                 }).addTo(map);
 
                 const points = @json($mapPoints);
+                window.SigapGisBoundaries?.render(map, {
+                    highlightRtId: @json(request('rt_id')),
+                    interactive: true,
+                    fitIfEmpty: points.length === 0,
+                });
+
                 const group = L.featureGroup();
 
                 points.forEach((p) => {

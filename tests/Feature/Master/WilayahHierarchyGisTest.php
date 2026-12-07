@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Master;
 
+use App\Enums\RoleName;
 use App\Livewire\Admin\WilayahTable;
+use App\Models\KategoriLaporan;
 use App\Models\Keluarga;
+use App\Models\Laporan;
 use App\Models\User;
 use App\Models\Warga;
 use App\Models\Wilayah;
@@ -110,5 +113,76 @@ class WilayahHierarchyGisTest extends TestCase
             ->assertSee('Dusun (1)')
             ->assertSee('RT (1)')
             ->assertSee('RT 01 Krajan');
+    }
+
+    public function test_admin_gis_boundaries_are_shared_across_masyarakat_rt_kades_and_publik_maps(): void
+    {
+        $desa = Wilayah::create([
+            'tipe' => 'desa',
+            'nama' => 'Desa Melati',
+            'kode' => 'DS-MLT',
+            'geojson' => [
+                'type' => 'Polygon',
+                'coordinates' => [[[110.13, -7.14], [110.16, -7.14], [110.16, -7.17], [110.13, -7.17], [110.13, -7.14]]],
+            ],
+        ]);
+        $rt = Wilayah::create([
+            'tipe' => 'rt',
+            'nama' => 'RT 05 Mawar',
+            'kode' => 'RT-05',
+            'parent_id' => $desa->id,
+            'geojson' => [
+                'type' => 'Polygon',
+                'coordinates' => [[[110.14, -7.15], [110.15, -7.15], [110.15, -7.16], [110.14, -7.16], [110.14, -7.15]]],
+            ],
+        ]);
+
+        $features = Wilayah::gisBoundaryFeatures();
+        $this->assertCount(2, $features);
+        $this->assertSame('desa', $features[0]['tipe']);
+        $this->assertSame('rt', $features[1]['tipe']);
+
+        $warga = User::factory()->create(['is_active' => true, 'rt_id' => $rt->id]);
+        $warga->assignRole(RoleName::MASYARAKAT->value);
+
+        $rtUser = User::factory()->create(['is_active' => true, 'rt_id' => $rt->id]);
+        $rtUser->assignRole(RoleName::KETUA_RT->value);
+
+        $kades = User::factory()->create(['is_active' => true]);
+        $kades->assignRole(RoleName::KEPALA_DESA->value);
+
+        $kategori = KategoriLaporan::create(['nama' => 'Jalan Rusak', 'slug' => 'jalan-rusak', 'aktif' => true]);
+        $laporan = Laporan::create([
+            'nomor_laporan' => 'LAP-GIS-001',
+            'user_id' => $warga->id,
+            'kategori_id' => $kategori->id,
+            'rt_id' => $rt->id,
+            'judul' => 'Uji Peta Batas GIS',
+            'deskripsi' => 'Uji overlay poligon GIS di semua peta.',
+            'latitude' => -7.155,
+            'longitude' => 110.145,
+            'status' => 'dalam_proses',
+        ]);
+
+        foreach ([
+            [$warga, route('masyarakat.laporan.create')],
+            [$warga, route('masyarakat.peta.index')],
+            [$warga, route('masyarakat.laporan-saya.show', $laporan)],
+            [$rtUser, route('rt.dashboard')],
+            [$rtUser, route('rt.laporan.show', $laporan)],
+            [$kades, route('kades.laporan.index', ['view' => 'map'])],
+            [$kades, route('kades.laporan.show', $laporan)],
+        ] as [$actor, $url]) {
+            $this->actingAs($actor)
+                ->get($url)
+                ->assertOk()
+                ->assertSee('SigapGisBoundaries', false)
+                ->assertSee('RT 05 Mawar', false);
+        }
+
+        $this->get(route('publik.laporan.detail', $laporan))
+            ->assertOk()
+            ->assertSee('SigapGisBoundaries', false)
+            ->assertSee('RT 05 Mawar', false);
     }
 }

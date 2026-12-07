@@ -253,4 +253,27 @@ class Wilayah extends Model
             'coordinates' => $coordinates,
         ];
     }
+
+    /**
+     * Ambil seluruh batas wilayah GIS (Desa, Dusun, RW, RT) yang sudah ditetapkan Admin.
+     *
+     * @return list<array{id: int, nama: string, tipe: string, kode: string|null, geojson: array<string, mixed>}>
+     */
+    public static function gisBoundaryFeatures(): array
+    {
+        return self::query()
+            ->whereNotNull('geojson')
+            ->orderByRaw("CASE tipe WHEN 'desa' THEN 1 WHEN 'dusun' THEN 2 WHEN 'rw' THEN 3 WHEN 'rt' THEN 4 ELSE 5 END")
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'tipe', 'kode', 'geojson'])
+            ->map(fn (self $w): array => [
+                'id' => $w->id,
+                'nama' => $w->nama,
+                'tipe' => (string) $w->tipe,
+                'kode' => $w->kode,
+                'geojson' => $w->geojson,
+            ])
+            ->values()
+            ->all();
+    }
 }

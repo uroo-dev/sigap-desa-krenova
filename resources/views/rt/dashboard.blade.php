@@ -279,6 +279,7 @@
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <x-gis-boundaries />
     <script>
         (function () {
             function initRtDashboard() {
@@ -320,6 +321,11 @@
                         attribution: '&copy; OpenStreetMap contributors'
                     }).addTo(map);
 
+                    const gisOverlay = window.SigapGisBoundaries?.render(map, {
+                        highlightRtId: @json($rtUser->rt_id),
+                        interactive: true,
+                    });
+
                     const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                     const pins = @json($mapPins);
                     const bounds = [];
@@ -337,6 +343,13 @@
                     if (bounds.length > 0) {
                         mapEl._leafletBounds = bounds;
                         map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17 });
+                    } else if (gisOverlay?.layersById?.has(String(@json($rtUser->rt_id)))) {
+                        const rtLayer = gisOverlay.layersById.get(String(@json($rtUser->rt_id)))?.layer;
+                        if (rtLayer?.getBounds?.().isValid()) {
+                            map.fitBounds(rtLayer.getBounds(), { padding: [24, 24], maxZoom: 17 });
+                        }
+                    } else if (gisOverlay?.group?.getBounds?.().isValid()) {
+                        map.fitBounds(gisOverlay.group.getBounds(), { padding: [24, 24], maxZoom: 16 });
                     }
                     setTimeout(() => map.invalidateSize(), 200);
                 }
