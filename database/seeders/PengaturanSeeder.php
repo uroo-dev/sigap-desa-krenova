@@ -23,6 +23,7 @@ class PengaturanSeeder extends Seeder
             ['key' => 'koordinat_lat', 'value' => '-7.150975', 'type' => 'text', 'group' => 'peta'],
             ['key' => 'koordinat_lng', 'value' => '110.140259', 'type' => 'text', 'group' => 'peta'],
             ['key' => 'zoom_default', 'value' => '14', 'type' => 'text', 'group' => 'peta'],
+            ['key' => 'map_provider', 'value' => 'osm', 'type' => 'text', 'group' => 'peta'],
             ['key' => 'logo', 'value' => null, 'type' => 'file', 'group' => 'media'],
             [
                 'key' => 'kop_surat_html',

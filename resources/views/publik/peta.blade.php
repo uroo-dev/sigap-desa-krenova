@@ -84,21 +84,27 @@
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const container = document.getElementById('sigap-public-map');
-            if (!container || typeof L === 'undefined') return;
+        (function () {
+            const initPublicMap = () => {
+                const container = document.getElementById('sigap-public-map');
+                if (!container || typeof L === 'undefined') return;
+                if (container._leafletMap) {
+                    container._leafletMap.remove();
+                    container._leafletMap = null;
+                }
 
-            const esc = (s) => String(s ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                const esc = (s) => String(s ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
 
-            const defaultLat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
-            const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
-            const defaultZoom = {{ (int) pengaturan('zoom_default', 14) }};
-            const map = L.map(container).setView([defaultLat, defaultLng], defaultZoom);
-            window.SigapMap?.addBaseLayer(map);
+                const defaultLat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
+                const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
+                const defaultZoom = {{ (int) pengaturan('zoom_default', 14) }};
+                const map = L.map(container).setView([defaultLat, defaultLng], defaultZoom);
+                container._leafletMap = map;
+                window.SigapMap?.addBaseLayer(map);
 
             const dusunData = @json($dusun ?? []);
             const rwData = @json($rw ?? []);
@@ -175,13 +181,17 @@
                 map.fitBounds(boundsGroup.getBounds(), { padding: [24, 24] });
             }
 
-            window.focusSigapRt = (id) => {
-                const target = layersById[id];
-                if (target) {
-                    map.fitBounds(target.getBounds(), { padding: [32, 32] });
-                    target.openPopup();
-                }
+                window.focusSigapRt = (id) => {
+                    const target = layersById[id];
+                    if (target) {
+                        map.fitBounds(target.getBounds(), { padding: [32, 32] });
+                        target.openPopup();
+                    }
+                };
             };
-        });
+
+            document.addEventListener('DOMContentLoaded', initPublicMap);
+            document.addEventListener('livewire:navigated', initPublicMap);
+        })();
     </script>
 @endpush

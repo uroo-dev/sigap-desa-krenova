@@ -23,31 +23,128 @@ L.markerClusterGroup = (options) => new MarkerClusterGroup(options);
 window.L = L;
 window.Chart = Chart;
 
-const FAST_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const FALLBACK_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Tile grid SVG ringan sebagai fallback terakhir bila koneksi offline atau terblokir firewall
+const OFFLINE_GRID_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">'
+    + '<rect width="256" height="256" fill="#F0F6F1"/>'
+    + '<path d="M256 0H0v256" fill="none" stroke="#1B5E3B" stroke-opacity="0.08" stroke-width="1"/>'
+    + '<path d="M128 0v256M0 128h256" fill="none" stroke="#1B5E3B" stroke-opacity="0.04" stroke-width="1" stroke-dasharray="4 4"/>'
+    + '</svg>'
+);
+
+// Seluruh penyedia peta di bawah 100% gratis, legal, & TIDAK memerlukan API Key apa pun.
+const TILE_PROVIDERS = {
+    osm: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        maxNativeZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    },
+    esri_street: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        maxNativeZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Open GIS',
+    },
+    esri_topo: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        maxNativeZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Topographic',
+    },
+    esri_sat: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        maxNativeZoom: 18,
+        attribution: 'Tiles &copy; Esri World Imagery',
+    },
+};
 
 window.SigapMap = {
-    createFastTileLayer(options = {}) {
-        let errorCount = 0;
-        let switchedToFallback = false;
+    getProviderChain() {
+        const preferred = String(window.SigapMapDefaultProvider || 'osm');
+        const order = [preferred, 'osm', 'esri_street', 'esri_topo'];
+        const unique = [...new Set(order)].filter((key) => TILE_PROVIDERS[key]);
 
-        const layer = L.tileLayer(FAST_TILE_URL, {
-            subdomains: 'abcd',
+        return unique.map((key) => TILE_PROVIDERS[key]);
+    },
+
+    createFastTileLayer(options = {}) {
+        const chain = options.url
+            ? [{ url: options.url, maxNativeZoom: options.maxNativeZoom ?? 19, attribution: options.attribution ?? '' }, ...this.getProviderChain()]
+            : this.getProviderChain();
+
+        let providerIdx = 0;
+        let errorCount = 0;
+        let hasLoadedTile = false;
+        let stallTimer = null;
+
+        const first = chain[0] || TILE_PROVIDERS.osm;
+
+        const layer = L.tileLayer(first.url, {
             maxZoom: 20,
+            maxNativeZoom: first.maxNativeZoom,
+            detectRetina: false,
             updateWhenIdle: false,
-            keepBuffer: 4,
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            updateWhenZooming: false,
+            keepBuffer: 1,
+            attribution: first.attribution,
             ...options,
         });
 
-        layer.on('tileerror', () => {
-            if (switchedToFallback) return;
-            errorCount++;
-            if (errorCount >= 3) {
-                switchedToFallback = true;
-                layer.setUrl(FALLBACK_TILE_URL);
+        const clearStallTimer = () => {
+            if (stallTimer) {
+                clearTimeout(stallTimer);
+                stallTimer = null;
+            }
+        };
+
+        const switchNextProvider = () => {
+            clearStallTimer();
+            errorCount = 0;
+            providerIdx++;
+
+            if (providerIdx < chain.length) {
+                const next = chain[providerIdx];
+                layer.options.maxNativeZoom = next.maxNativeZoom;
+                layer.setUrl(next.url);
+                startStallWatchdog();
+            } else {
+                // Fallback paling akhir agar UI peta tidak pernah hang atau menampilkan error API key
+                layer.options.maxNativeZoom = 20;
+                layer.setUrl(OFFLINE_GRID_SVG);
+            }
+        };
+
+        const startStallWatchdog = () => {
+            clearStallTimer();
+            if (hasLoadedTile || providerIdx >= chain.length) return;
+            stallTimer = setTimeout(() => {
+                if (!hasLoadedTile) {
+                    switchNextProvider();
+                }
+            }, 2200);
+        };
+
+        layer.on('loading', () => {
+            if (!hasLoadedTile) {
+                startStallWatchdog();
             }
         });
+
+        layer.on('tileload', () => {
+            hasLoadedTile = true;
+            errorCount = 0;
+            clearStallTimer();
+        });
+
+        layer.on('tileerror', () => {
+            if (providerIdx >= chain.length) return;
+            errorCount++;
+            if (errorCount >= 2 || !hasLoadedTile) {
+                if (errorCount >= 2) {
+                    switchNextProvider();
+                }
+            }
+        });
+
+        layer.on('remove', clearStallTimer);
 
         return layer;
     },

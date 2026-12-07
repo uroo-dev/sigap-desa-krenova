@@ -78,19 +78,29 @@
 @push('scripts')
     <x-gis-boundaries />
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const el = document.getElementById('laporan-detail-map');
-            if (!el || typeof L === 'undefined') return;
+        (function () {
+            const initLaporanDetailMap = () => {
+                const el = document.getElementById('laporan-detail-map');
+                if (!el || typeof L === 'undefined') return;
+                if (el._leafletMap) {
+                    el._leafletMap.remove();
+                    el._leafletMap = null;
+                }
 
-            const lat = {{ $laporan->latitude }};
-            const lng = {{ $laporan->longitude }};
-            const map = L.map(el).setView([lat, lng], 16);
-            window.SigapMap?.addBaseLayer(map);
-            window.SigapGisBoundaries?.render(map, {
-                highlightRtId: @json($laporan->rt_id),
-                interactive: true,
-            });
-            L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->judul)).openPopup();
-        });
+                const lat = {{ $laporan->latitude }};
+                const lng = {{ $laporan->longitude }};
+                const map = L.map(el).setView([lat, lng], 16);
+                el._leafletMap = map;
+                window.SigapMap?.addBaseLayer(map);
+                window.SigapGisBoundaries?.render(map, {
+                    highlightRtId: @json($laporan->rt_id),
+                    interactive: true,
+                });
+                L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->judul)).openPopup();
+            };
+
+            document.addEventListener('DOMContentLoaded', initLaporanDetailMap);
+            document.addEventListener('livewire:navigated', initLaporanDetailMap);
+        })();
     </script>
 @endpush

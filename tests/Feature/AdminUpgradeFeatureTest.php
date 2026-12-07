@@ -201,16 +201,18 @@ class AdminUpgradeFeatureTest extends TestCase
 
     public function test_wysiwyg_kop_surat_berita_blog_and_aparatur_seeder_branches(): void
     {
-        // WYSIWYG Kop Surat tersanitasi
+        // WYSIWYG Kop Surat tersanitasi & pengaturan basemap tanpa API key
         $this->actingAs($this->admin)
             ->put(route('admin.pengaturan.update'), [
                 'nama_desa' => 'Desa Maju',
                 'kabupaten' => 'Kabupaten Semarang',
                 'kecamatan' => 'Ungaran Timur',
+                'map_provider' => 'esri_street',
                 'kop_surat_html' => '<div style="text-align:center;"><strong>PEMERINTAH KABUPATEN SEMARANG</strong></div><script>alert(1)</script>',
             ])
             ->assertRedirect(route('admin.pengaturan.edit'));
 
+        $this->assertSame('esri_street', (string) Pengaturan::getValue('map_provider'));
         $savedKop = (string) Pengaturan::getValue('kop_surat_html');
         $this->assertStringContainsString('PEMERINTAH KABUPATEN SEMARANG', $savedKop);
         $this->assertStringNotContainsString('<script>', $savedKop);

@@ -16,7 +16,7 @@
 @endphp
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="">
 @endpush
 
 @section('content')
@@ -50,7 +50,7 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
     <script>
         window.SigapWilayahEditor = {
             map: null,

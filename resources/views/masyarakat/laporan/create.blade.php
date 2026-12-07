@@ -686,12 +686,19 @@
         let map, marker, gisOverlay;
 
         function initMap() {
-            if (map) return;
+            const pickerEl = document.getElementById('sigap-laporan-picker-map');
+            if (!pickerEl || typeof L === 'undefined') return;
+            if (map && pickerEl.contains(map.getContainer())) return;
+            if (map) {
+                map.remove();
+                map = null;
+                marker = null;
+            }
 
             const defaultLat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
             const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
 
-            map = L.map('sigap-laporan-picker-map', { zoomControl: true }).setView([defaultLat, defaultLng], 15);
+            map = L.map(pickerEl, { zoomControl: true }).setView([defaultLat, defaultLng], 15);
 
             window.SigapMap?.addBaseLayer(map);
 
@@ -879,12 +886,16 @@
                 const alamatInput = document.getElementById('alamat_lokasi');
                 if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
                     alamatInput.dataset.userEdited = '';
-                    // Reverse geocode via Nominatim
+                    // Reverse geocode via Nominatim dengan timeout cepat 3.5 detik agar tidak menggantung
+                    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
                     fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
-                        headers: { 'Accept': 'application/json' }
+                        headers: { 'Accept': 'application/json' },
+                        signal: ctrl ? ctrl.signal : undefined,
                     })
                     .then(res => res.ok ? res.json() : null)
                     .then(data => {
+                        if (timer) clearTimeout(timer);
                         if (data && data.display_name) {
                             alamatInput.value = data.display_name.slice(0, 255);
                             showToast('Alamat berhasil diambil dari peta');
@@ -892,7 +903,10 @@
                             showToast('Alamat tidak ditemukan');
                         }
                     })
-                    .catch(() => showToast('Gagal mengambil alamat'));
+                    .catch(() => {
+                        if (timer) clearTimeout(timer);
+                        showToast('Gagal mengambil alamat (koneksi lambat)');
+                    });
                 } else {
                     showToast('Silakan pilih lokasi di peta terlebih dahulu');
                 }

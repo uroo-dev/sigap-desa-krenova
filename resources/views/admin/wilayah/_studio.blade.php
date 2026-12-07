@@ -25,7 +25,7 @@
 @endphp
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="">
     <style>
         .wilayah-label-tooltip {
             background: rgba(255, 255, 255, 0.92);
@@ -508,8 +508,8 @@
 </div>
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
-    <script defer src="https://unpkg.com/@turf/turf@7/turf.min.js" crossorigin=""></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js" crossorigin=""></script>
     <script>
         window.SigapWilayahStudioConfig = @json($studioConfig);
 
@@ -557,7 +557,11 @@
 
                 this.satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 20,
-                    attribution: 'Tiles &copy; Esri'
+                    maxNativeZoom: 18,
+                    detectRetina: false,
+                    updateWhenZooming: false,
+                    keepBuffer: 1,
+                    attribution: 'Tiles &copy; Esri World Imagery'
                 });
 
                 this.existingLayerGroup = new L.FeatureGroup().addTo(this.map);

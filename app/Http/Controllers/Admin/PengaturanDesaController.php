@@ -73,6 +73,7 @@ class PengaturanDesaController extends Controller
             'koordinat_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'koordinat_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'zoom_default' => ['nullable', 'integer', 'between:1,20'],
+            'map_provider' => ['nullable', 'in:osm,esri_street,esri_topo,esri_sat'],
             'kop_surat_html' => ['nullable', 'string'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -90,6 +91,7 @@ class PengaturanDesaController extends Controller
             'koordinat_lat' => 'peta',
             'koordinat_lng' => 'peta',
             'zoom_default' => 'peta',
+            'map_provider' => 'peta',
         ];
 
         foreach ($textGroups as $key => $group) {

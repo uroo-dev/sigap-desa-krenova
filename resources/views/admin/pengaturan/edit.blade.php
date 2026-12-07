@@ -95,11 +95,18 @@
                 </div>
             </x-card>
 
-            <x-card title="Koordinat Default Peta GIS" subtitle="Titik pusat awal peta interaktif Leaflet pada portal desa dan panel wilayah.">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <x-card title="Koordinat Default &amp; Penyedia Peta GIS (Gratis Tanpa API Key)" subtitle="Titik pusat awal peta Leaflet beserta pemilihan basemap cepat yang tidak memerlukan API key.">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                     <x-input label="Latitude" name="koordinat_lat" type="number" step="any" :value="$pengaturan['koordinat_lat'] ?? '-7.150975'" placeholder="-7.150975" />
                     <x-input label="Longitude" name="koordinat_lng" type="number" step="any" :value="$pengaturan['koordinat_lng'] ?? '110.140259'" placeholder="110.140259" />
                     <x-input label="Zoom Default (1–20)" name="zoom_default" type="number" min="1" max="20" :value="$pengaturan['zoom_default'] ?? '14'" placeholder="14" />
+                    <x-select label="Basemap Peta Default" name="map_provider">
+                        @php $curProvider = $pengaturan['map_provider'] ?? 'osm'; @endphp
+                        <option value="osm" @selected($curProvider === 'osm')>OpenStreetMap (Cepat, Tanpa API Key)</option>
+                        <option value="esri_street" @selected($curProvider === 'esri_street')>Esri Street Map (CDN Tanpa API Key)</option>
+                        <option value="esri_topo" @selected($curProvider === 'esri_topo')>Esri Topografi (Tanpa API Key)</option>
+                        <option value="esri_sat" @selected($curProvider === 'esri_sat')>Esri Citra Satelit (Tanpa API Key)</option>
+                    </x-select>
                 </div>
 
                 <div class="flex justify-end pt-5 mt-5 border-t border-primary/[0.06]">
