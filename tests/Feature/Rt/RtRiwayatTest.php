@@ -66,5 +66,13 @@ class RtRiwayatTest extends TestCase
             ->get(route('rt.riwayat.export'))
             ->assertOk();
         $this->assertStringContainsString('Nomor Laporan', $csv->streamedContent());
+
+        activity('rt_laporan')->causedBy($this->rt1)->log('Ketua RT mengecek riwayat aktivitas wilayah.');
+
+        $this->actingAs($this->rt1)
+            ->get(route('rt.riwayat.index', ['tab' => 'aktivitas']))
+            ->assertOk()
+            ->assertSee('Log Aktivitas Ketua RT')
+            ->assertSee('Ketua RT mengecek riwayat aktivitas wilayah.');
     }
 }

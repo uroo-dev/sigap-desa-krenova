@@ -8,7 +8,9 @@ use App\Http\Controllers\Rt\Concerns\InteractsWithRtScope;
 use App\Models\Laporan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RiwayatRtController extends Controller
@@ -18,15 +20,31 @@ class RiwayatRtController extends Controller
     public function index(Request $request): View
     {
         $rtId = $this->currentRtId();
+        $activeTab = $request->query('tab') === 'aktivitas' ? 'aktivitas' : 'laporan';
         $statusFilter = (string) $request->query('status', '');
 
-        $laporan = $this->buildFilteredQuery($request, $rtId)
-            ->latest('updated_at')
-            ->paginate(15)
-            ->withQueryString();
+        $laporan = null;
+        $activities = null;
+
+        if ($activeTab === 'aktivitas') {
+            $user = Auth::user();
+            $activities = Activity::query()
+                ->where('causer_id', $user?->id)
+                ->where('causer_type', $user?->getMorphClass())
+                ->latest()
+                ->paginate(15)
+                ->withQueryString();
+        } else {
+            $laporan = $this->buildFilteredQuery($request, $rtId)
+                ->latest('updated_at')
+                ->paginate(15)
+                ->withQueryString();
+        }
 
         return view('rt.riwayat.index', [
+            'activeTab' => $activeTab,
             'laporan' => $laporan,
+            'activities' => $activities,
             'statusFilter' => $statusFilter,
             'riwayatStatuses' => [
                 LaporanStatus::SELESAI_RT,

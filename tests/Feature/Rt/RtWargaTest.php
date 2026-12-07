@@ -87,5 +87,22 @@ class RtWargaTest extends TestCase
             ->assertOk()
             ->assertSee('Slamet Riyadi')
             ->assertDontSee('Agus Salim');
+
+        $this->actingAs($this->rt1)
+            ->get(route('rt.warga.index', ['tab' => 'keluarga']))
+            ->assertOk()
+            ->assertSee('Data Keluarga (KK)');
+
+        $wargaRt1 = Warga::where('rt_id', $this->rt1->rt_id)->firstOrFail();
+        $this->actingAs($this->rt1)
+            ->post(route('rt.warga.perubahan', $wargaRt1), [
+                'bidang' => 'alamat',
+                'nilai_baru' => 'Jl. Mawar Baru No. 99 RT 01',
+                'keterangan' => 'Pindah gang masih dalam wilayah RT 01.',
+            ])
+            ->assertRedirect(route('rt.warga.show', $wargaRt1))
+            ->assertSessionHas('success');
+
+        $this->assertTrue(Notifikasi::where('user_id', $this->kades->id)->where('judul', 'Pengajuan Perubahan Data Penduduk RT')->exists());
     }
 }

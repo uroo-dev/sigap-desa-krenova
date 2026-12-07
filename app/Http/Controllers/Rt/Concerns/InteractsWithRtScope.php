@@ -69,4 +69,23 @@ trait InteractsWithRtScope
                 Cache::forget('kades_sidebar_counts_'.$kades->id);
             });
     }
+
+    /**
+     * Kirim notifikasi ke semua Admin aktif.
+     */
+    protected function notifyAdmins(string $judul, string $pesan, string $tipe, string $url): void
+    {
+        User::role(RoleName::ADMIN->value)
+            ->where('is_active', true)
+            ->get()
+            ->each(static function (User $admin) use ($judul, $pesan, $tipe, $url): void {
+                Notifikasi::create([
+                    'user_id' => $admin->id,
+                    'judul' => $judul,
+                    'pesan' => $pesan,
+                    'tipe' => $tipe,
+                    'url' => $url,
+                ]);
+            });
+    }
 }

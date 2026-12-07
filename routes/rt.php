@@ -36,10 +36,11 @@ Route::prefix('rt')
         Route::post('/surat/{surat}/approve', [SuratRtController::class, 'approve'])->name('surat.approve')->middleware('perm:rt.surat.approve');
         Route::post('/surat/{surat}/reject', [SuratRtController::class, 'reject'])->name('surat.reject')->middleware('perm:rt.surat.approve');
 
-        // Data Warga RT
+        // Data Warga & Keluarga RT
         Route::get('/warga', [WargaRtController::class, 'index'])->name('warga.index')->middleware('perm:rt.warga.view');
         Route::get('/warga/{warga}', [WargaRtController::class, 'show'])->name('warga.show')->middleware('perm:rt.warga.view');
         Route::post('/warga/{warga}/mutasi', [WargaRtController::class, 'storeMutasi'])->name('warga.mutasi')->middleware('perm:rt.warga.mutasi');
+        Route::post('/warga/{warga}/perubahan', [WargaRtController::class, 'storePerubahan'])->name('warga.perubahan')->middleware('perm:rt.warga.mutasi');
 
         // Peninjauan Ulang RT
         Route::get('/peninjauan', [PeninjauanRtController::class, 'index'])->name('peninjauan.index')->middleware('perm:rt.peninjauan.view');
