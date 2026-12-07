@@ -206,7 +206,7 @@
 
         {{-- Quick Prompts + Form Input --}}
         <div class="border-t border-primary/[0.08] bg-white p-3 space-y-2.5 shrink-0">
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <template x-for="(qp, qIdx) in quickPrompts" :key="qIdx">
                     <button
                         type="button"

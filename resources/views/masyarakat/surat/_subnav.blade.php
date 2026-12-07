@@ -1,4 +1,4 @@
-<div class="inline-flex items-center overflow-x-auto max-w-full p-1 rounded-full bg-white/80 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
+<div class="no-scrollbar inline-flex items-center overflow-x-auto max-w-full p-1 rounded-full bg-white/80 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
     @php
         $suratTabs = [
             [

@@ -1,4 +1,4 @@
-<div class="overflow-x-auto">
+<div class="no-scrollbar overflow-x-auto">
     <div class="inline-flex min-w-full sm:min-w-0 items-center gap-1 rounded-full bg-white/70 p-1 ring-1 ring-primary/[0.06] backdrop-blur">
         @php
             $profilTabs = [

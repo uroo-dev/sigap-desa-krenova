@@ -72,6 +72,13 @@
         body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; background-color: #F1F5EE; color: #0F1A14; }
         h1, h2, h3, h4, .font-heading { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
         [x-cloak] { display: none !important; }
+        html, body, aside nav, #mobile-public-nav { scrollbar-width: none; -ms-overflow-style: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar, aside nav::-webkit-scrollbar, #mobile-public-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
+        *:not(html):not(body) { scrollbar-width: thin; scrollbar-color: rgba(27, 94, 59, 0.22) transparent; }
+        *:not(html):not(body)::-webkit-scrollbar { width: 4px; height: 4px; }
+        *:not(html):not(body)::-webkit-scrollbar-track { background: transparent; }
+        *:not(html):not(body)::-webkit-scrollbar-thumb { background: rgba(27, 94, 59, 0.34); border-radius: 9999px; }
+        *:not(html):not(body)::-webkit-scrollbar-button { display: none; }
     </style>
 @endif
 

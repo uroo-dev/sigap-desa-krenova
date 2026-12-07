@@ -40,6 +40,57 @@
 }
 
 @layer base {
+    /* Hilangkan scrollbar utama & perkecil scrollbar komponen dengan karakter hijau SIGAP */
+    html,
+    body,
+    aside nav,
+    #mobile-public-nav,
+    .no-scrollbar {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    aside nav::-webkit-scrollbar,
+    #mobile-public-nav::-webkit-scrollbar,
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    *:not(html):not(body) {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(27, 94, 59, 0.22) transparent;
+    }
+
+    *:not(html):not(body)::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    *:not(html):not(body)::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    *:not(html):not(body)::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, rgba(61, 150, 104, 0.28), rgba(27, 94, 59, 0.42));
+        border-radius: 9999px;
+    }
+
+    *:not(html):not(body)::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, rgba(44, 122, 82, 0.55), rgba(15, 61, 38, 0.68));
+    }
+
+    *:not(html):not(body)::-webkit-scrollbar-button,
+    *:not(html):not(body)::-webkit-scrollbar-corner {
+        display: none;
+        width: 0;
+        height: 0;
+        background: transparent;
+    }
+
     body {
         font-family: var(--font-sans);
         background-color: var(--color-canvas);
@@ -78,11 +129,25 @@
 }
 
 @layer components {
-    /* Area tabel lebar: scrollbar tipis agar kolom yang terpotong tetap terlihat bisa digeser. */
+    /* Area tabel lebar: sangat tipis 3px dengan sentuhan hijau kapsul agar tetap bersih. */
     .table-scroll {
         scrollbar-width: thin;
-        scrollbar-color: rgba(27, 94, 59, 0.28) transparent;
+        scrollbar-color: rgba(27, 94, 59, 0.24) transparent;
         overscroll-behavior-x: contain;
+    }
+
+    .table-scroll::-webkit-scrollbar {
+        height: 3px;
+        width: 3px;
+    }
+
+    .table-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+        background: linear-gradient(90deg, rgba(27, 94, 59, 0.26), rgba(167, 201, 87, 0.48));
+        border-radius: 9999px;
     }
 
     .table-scroll:focus-visible {

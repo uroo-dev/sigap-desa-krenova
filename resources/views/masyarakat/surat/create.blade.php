@@ -70,7 +70,7 @@
                 </button>
             </div>
 
-            <div x-show="mobileTab === 'form'" class="flex gap-2 overflow-x-auto mt-2 pb-0.5">
+            <div x-show="mobileTab === 'form'" class="no-scrollbar flex gap-2 overflow-x-auto mt-2 pb-0.5">
                 @php
                     $sectionTabs = [['bagian-data-diri', '1. Data Diri'], ['bagian-data-khusus', '2. Data Khusus'], ['bagian-berkas', '3. Berkas']];
                     if ($jenis->effectiveTemplateSettings()['use_ttd_pemohon'] ?? false) {
