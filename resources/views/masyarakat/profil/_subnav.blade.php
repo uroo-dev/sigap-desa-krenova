@@ -9,12 +9,6 @@
                     'icon' => 'user-round',
                 ],
                 [
-                    'label' => 'Keluarga',
-                    'href' => route('masyarakat.profil.keluarga'),
-                    'active' => request()->routeIs('masyarakat.profil.keluarga*'),
-                    'icon' => 'users',
-                ],
-                [
                     'label' => 'Alamat & RT',
                     'href' => route('masyarakat.profil.alamat'),
                     'active' => request()->routeIs('masyarakat.profil.alamat*'),

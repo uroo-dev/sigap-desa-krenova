@@ -3,7 +3,6 @@
 use App\Http\Controllers\Masyarakat\AlamatController;
 use App\Http\Controllers\Masyarakat\ArsipSuratController;
 use App\Http\Controllers\Masyarakat\DashboardController;
-use App\Http\Controllers\Masyarakat\KeluargaController;
 use App\Http\Controllers\Masyarakat\LaporanController;
 use App\Http\Controllers\Masyarakat\LaporanSayaController;
 use App\Http\Controllers\Masyarakat\NikLookupController;
@@ -40,11 +39,6 @@ Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifik
         Route::put('/profil/ttd', [ProfilController::class, 'updateTtd'])->name('profil.ttd.update');
 
         Route::get('/profil/aktivitas', [ProfilController::class, 'aktivitas'])->name('profil.aktivitas');
-
-        Route::get('/profil/keluarga', [KeluargaController::class, 'index'])->name('profil.keluarga');
-        Route::post('/profil/keluarga', [KeluargaController::class, 'store'])->name('profil.keluarga.store');
-        Route::put('/profil/keluarga/{anggota}', [KeluargaController::class, 'update'])->name('profil.keluarga.update');
-        Route::delete('/profil/keluarga/{anggota}', [KeluargaController::class, 'destroy'])->name('profil.keluarga.destroy');
 
         Route::get('/profil/alamat', [AlamatController::class, 'edit'])->name('profil.alamat');
         Route::put('/profil/alamat', [AlamatController::class, 'update'])->name('profil.alamat.update');

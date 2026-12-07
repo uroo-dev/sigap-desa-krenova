@@ -42,7 +42,6 @@ class MasyarakatRevisiTest extends TestCase
     {
         foreach ([
             route('masyarakat.profil.index') => 'Identitas Kependudukan',
-            route('masyarakat.profil.keluarga') => 'Kartu Keluarga',
             route('masyarakat.profil.alamat') => 'Alamat & Wilayah RT/RW',
             route('masyarakat.profil.password') => 'Keamanan & Kata Sandi',
             route('masyarakat.profil.ttd') => 'Spesimen Tanda Tangan',
@@ -53,7 +52,6 @@ class MasyarakatRevisiTest extends TestCase
                 ->assertOk()
                 ->assertSee($expectedHeading)
                 ->assertSee('Data Pribadi')
-                ->assertSee('Keluarga')
                 ->assertSee('Alamat &amp; RT', false)
                 ->assertSee('Keamanan')
                 ->assertSee('Tanda Tangan')
