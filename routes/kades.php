@@ -3,6 +3,7 @@
 use App\Http\Controllers\Kades\DashboardKadesController;
 use App\Http\Controllers\Kades\InformasiKadesController;
 use App\Http\Controllers\Kades\LaporanKadesController;
+use App\Http\Controllers\Kades\PengumumanDesaController;
 use App\Http\Controllers\Kades\MasyarakatKadesController;
 use App\Http\Controllers\Kades\NotifikasiKadesController;
 use App\Http\Controllers\Kades\PeninjauanController;
@@ -45,9 +46,18 @@ Route::prefix('kades')
 
         Route::get('/informasi', [InformasiKadesController::class, 'index'])->name('informasi.index')->middleware('perm:kades.informasi.view');
 
+Route::get('/pengumuman', [PengumumanDesaController::class, 'index'])->name('pengumuman.index')->middleware('perm:kades.pengumuman.view');
+Route::get('/pengumuman/create', [PengumumanDesaController::class, 'create'])->name('pengumuman.create')->middleware('perm:kades.pengumuman.create');
+Route::post('/pengumuman', [PengumumanDesaController::class, 'store'])->name('pengumuman.store')->middleware('perm:kades.pengumuman.create');
+Route::get('/pengumuman/{pengumuman}/edit', [PengumumanDesaController::class, 'edit'])->name('pengumuman.edit')->middleware('perm:kades.pengumuman.edit');
+Route::put('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'update'])->name('pengumuman.update')->middleware('perm:kades.pengumuman.edit');
+Route::delete('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'destroy'])->name('pengumuman.destroy')->middleware('perm:kades.pengumuman.delete');
+
         Route::get('/notifikasi', [NotifikasiKadesController::class, 'index'])->name('notifikasi.index')->middleware('perm:kades.notifikasi.view');
         Route::post('/notifikasi/read-all', [NotifikasiKadesController::class, 'markAllRead'])->name('notifikasi.read-all')->middleware('perm:kades.notifikasi.view');
+        Route::get('/notifikasi/{notifikasi}', [NotifikasiKadesController::class, 'show'])->name('notifikasi.show')->middleware('perm:kades.notifikasi.view');
         Route::post('/notifikasi/{notifikasi}/read', [NotifikasiKadesController::class, 'markRead'])->name('notifikasi.read')->middleware('perm:kades.notifikasi.view');
+        Route::delete('/notifikasi/{notifikasi}', [NotifikasiKadesController::class, 'destroy'])->name('notifikasi.destroy')->middleware('perm:kades.notifikasi.view');
 
         Route::get('/profil', [ProfilKadesController::class, 'edit'])->name('profil.edit')->middleware('perm:kades.profil.edit');
         Route::put('/profil', [ProfilKadesController::class, 'update'])->name('profil.update')->middleware('perm:kades.profil.edit');

@@ -51,7 +51,9 @@ Route::prefix('rt')
         // Notifikasi & Profil RT
         Route::get('/notifikasi', [NotifikasiRtController::class, 'index'])->name('notifikasi.index')->middleware('perm:rt.notifikasi.view');
         Route::post('/notifikasi/read-all', [NotifikasiRtController::class, 'markAllRead'])->name('notifikasi.read-all')->middleware('perm:rt.notifikasi.view');
+        Route::get('/notifikasi/{notifikasi}', [NotifikasiRtController::class, 'show'])->name('notifikasi.show')->middleware('perm:rt.notifikasi.view');
         Route::post('/notifikasi/{notifikasi}/read', [NotifikasiRtController::class, 'markRead'])->name('notifikasi.read')->middleware('perm:rt.notifikasi.view');
+        Route::delete('/notifikasi/{notifikasi}', [NotifikasiRtController::class, 'destroy'])->name('notifikasi.destroy')->middleware('perm:rt.notifikasi.view');
         Route::get('/profil', [ProfilRtController::class, 'edit'])->name('profil.edit')->middleware('perm:rt.profil.edit');
         Route::put('/profil', [ProfilRtController::class, 'update'])->name('profil.update')->middleware('perm:rt.profil.edit');
         Route::put('/profil/password', [ProfilRtController::class, 'updatePassword'])->name('profil.password');

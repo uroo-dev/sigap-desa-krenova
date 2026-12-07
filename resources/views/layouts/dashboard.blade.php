@@ -239,15 +239,25 @@
                             ->get();
                         $isMasyarakatNotifikasi = (auth()->user()?->hasRole('masyarakat') ?? false);
                         $isKadesNotifikasi = (auth()->user()?->hasRole('kepala_desa') ?? false);
+                        $isRtNotifikasi = (auth()->user()?->hasRole('ketua_rt') ?? false);
                         $notifikasiIndexUrl = $isMasyarakatNotifikasi
                             ? route('masyarakat.notifikasi.index')
-                            : ($isKadesNotifikasi ? route('kades.notifikasi.index') : route('admin.log.index'));
-                        $notifikasiIndexLabel = ($isMasyarakatNotifikasi || $isKadesNotifikasi)
+                            : ($isRtNotifikasi
+                                ? route('rt.notifikasi.index')
+                                : ($isKadesNotifikasi ? route('kades.notifikasi.index') : route('admin.log.index')));
+                        $notifikasiIndexLabel = ($isMasyarakatNotifikasi || $isRtNotifikasi || $isKadesNotifikasi)
                             ? 'Lihat Semua Notifikasi'
                             : 'Lihat Log Aktivitas';
                         $markAllNotifikasiRoute = $isMasyarakatNotifikasi
                             ? route('masyarakat.notifikasi.baca-semua')
-                            : ($isKadesNotifikasi ? route('kades.notifikasi.read-all') : null);
+                            : ($isRtNotifikasi
+                                ? route('rt.notifikasi.read-all')
+                                : ($isKadesNotifikasi ? route('kades.notifikasi.read-all') : null));
+                        $notifikasiShowRoute = $isMasyarakatNotifikasi
+                            ? 'masyarakat.notifikasi.show'
+                            : ($isRtNotifikasi
+                                ? 'rt.notifikasi.show'
+                                : ($isKadesNotifikasi ? 'kades.notifikasi.show' : null));
                     @endphp
                     <div
                         x-data="{ open: false }"
@@ -300,16 +310,16 @@
                                 @endif
                             </div>
                             @forelse ($latestNotifikasi as $n)
-                                @if ($isMasyarakatNotifikasi)
-                                    <a href="{{ route('masyarakat.notifikasi.show', $n) }}" wire:navigate class="block p-2.5 rounded-xl bg-primary-softer/70 text-xs group transition-colors hover:bg-primary-light/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ $n->read_at === null ? 'ring-1 ring-primary/15' : '' }}">
-                                    <div class="flex items-start gap-2">
-                                        @if ($n->read_at === null)
-                                            <span class="w-2 h-2 rounded-full bg-primary shrink-0 mt-1"></span>
-                                        @endif
-                                        <div class="min-w-0">
-                                            <p class="font-semibold text-ink group-hover:text-primary transition-colors line-clamp-1 max-w-[200px] truncate" title="{{ $n->judul }}">{{ $n->judul }}</p>
-                                            <p class="text-ink-soft mt-0.5 leading-relaxed line-clamp-2 max-w-[200px]" title="{{ $n->pesan }}">{{ $n->pesan }}</p>
-                                        </div>
+                                @if ($notifikasiShowRoute)
+                                    <a href="{{ route($notifikasiShowRoute, $n) }}" class="block p-2.5 rounded-xl bg-primary-softer/70 text-xs group transition-colors hover:bg-primary-light/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ $n->read_at === null ? 'ring-1 ring-primary/15' : '' }}">
+                                        <div class="flex items-start gap-2">
+                                            @if ($n->read_at === null)
+                                                <span class="w-2 h-2 rounded-full bg-primary shrink-0 mt-1"></span>
+                                            @endif
+                                            <div class="min-w-0">
+                                                <p class="font-semibold text-ink group-hover:text-primary transition-colors line-clamp-1 max-w-[200px] truncate" title="{{ $n->judul }}">{{ $n->judul }}</p>
+                                                <p class="text-ink-soft mt-0.5 leading-relaxed line-clamp-2 max-w-[200px]" title="{{ $n->pesan }}">{{ $n->pesan }}</p>
+                                            </div>
                                         </div>
                                     </a>
                                 @else

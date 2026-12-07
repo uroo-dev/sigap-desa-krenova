@@ -53,6 +53,23 @@ class KadesNotifikasiTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(0, Notifikasi::where('user_id', $this->kades->id)->whereNull('read_at')->count());
+
+        $newNotif = Notifikasi::create([
+            'user_id' => $this->kades->id,
+            'judul' => 'Uji Klik & Hapus Notif',
+            'pesan' => 'Notifikasi kades baru',
+            'url' => '/kades/laporan',
+        ]);
+
+        $this->actingAs($this->kades)
+            ->get(route('kades.notifikasi.show', $newNotif))
+            ->assertRedirect('/kades/laporan');
+        $this->assertNotNull($newNotif->fresh()->read_at);
+
+        $this->actingAs($this->kades)
+            ->delete(route('kades.notifikasi.destroy', $newNotif))
+            ->assertRedirect();
+        $this->assertNull(Notifikasi::find($newNotif->id));
     }
 
     public function test_kades_cannot_mark_other_users_notifikasi_and_can_view_published_informasi(): void

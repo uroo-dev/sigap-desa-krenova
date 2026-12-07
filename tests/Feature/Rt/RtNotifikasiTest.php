@@ -64,6 +64,18 @@ class RtNotifikasiTest extends TestCase
         $this->actingAs($this->rt1)
             ->get(route('rt.notifikasi.index', ['filter' => 'unread']))
             ->assertOk()
-            ->assertViewHas('notifikasi', fn ($paginator) => $paginator->total() === 1);
+            ->assertViewHas('notifikasi', fn ($paginator) => $paginator->total() === 1)
+            ->assertViewHas('unreadCount', 1);
+
+        $unread = Notifikasi::where('user_id', $this->rt1->id)->whereNull('read_at')->firstOrFail();
+        $this->actingAs($this->rt1)
+            ->get(route('rt.notifikasi.show', $unread))
+            ->assertRedirect();
+        $this->assertNotNull($unread->fresh()->read_at);
+
+        $this->actingAs($this->rt1)
+            ->delete(route('rt.notifikasi.destroy', $unread))
+            ->assertRedirect();
+        $this->assertNull(Notifikasi::find($unread->id));
     }
 }
