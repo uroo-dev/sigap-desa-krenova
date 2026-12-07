@@ -13,8 +13,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SuratRtController extends Controller
 {
@@ -84,6 +86,29 @@ class SuratRtController extends Controller
         $this->authorize('view', $surat);
 
         return $this->suratService->renderPreview($surat);
+    }
+
+    public function berkas(Request $request, Surat $surat, int $index): StreamedResponse
+    {
+        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->authorize('view', $surat);
+
+        $berkasList = is_array($surat->data_isian['_berkas'] ?? null) ? $surat->data_isian['_berkas'] : [];
+        $item = $berkasList[$index] ?? null;
+
+        abort_if(
+            ! is_array($item) || blank($item['path'] ?? null) || ! Storage::disk('local')->exists((string) $item['path']),
+            404,
+            'Berkas persyaratan tidak ditemukan.'
+        );
+
+        if ($request->boolean('inline')) {
+            return Storage::disk('local')->response((string) $item['path']);
+        }
+
+        $filename = (string) ($item['original_name'] ?? basename((string) $item['path']));
+
+        return Storage::disk('local')->download((string) $item['path'], $filename);
     }
 
     public function approve(Request $request, Surat $surat): RedirectResponse

@@ -32,6 +32,7 @@ Route::prefix('rt')
         Route::get('/surat', [SuratRtController::class, 'index'])->name('surat.index')->middleware('perm:rt.surat.view');
         Route::get('/surat/{surat}', [SuratRtController::class, 'show'])->name('surat.show')->middleware('perm:rt.surat.view');
         Route::get('/surat/{surat}/preview', [SuratRtController::class, 'preview'])->name('surat.preview')->middleware('perm:rt.surat.view');
+        Route::get('/surat/{surat}/berkas/{index}', [SuratRtController::class, 'berkas'])->name('surat.berkas')->middleware('perm:rt.surat.view');
         Route::post('/surat/{surat}/approve', [SuratRtController::class, 'approve'])->name('surat.approve')->middleware('perm:rt.surat.approve');
         Route::post('/surat/{surat}/reject', [SuratRtController::class, 'reject'])->name('surat.reject')->middleware('perm:rt.surat.approve');
 

@@ -144,7 +144,7 @@
                                         </td>
                                         <td class="px-6 py-4 text-right">
                                             <x-button :href="route('rt.surat.show', $item)" :navigate="true" variant="outline" size="sm" icon="eye">
-                                                Review
+                                                Periksa
                                             </x-button>
                                         </td>
                                     </tr>
@@ -178,7 +178,7 @@
                         </div>
 
                         <x-button :href="route('rt.surat.show', $item)" :navigate="true" variant="outline" size="sm" class="shrink-0">
-                            Review
+                            Periksa
                         </x-button>
                     </div>
                 @endforeach

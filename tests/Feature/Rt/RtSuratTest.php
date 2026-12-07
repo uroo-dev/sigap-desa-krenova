@@ -77,6 +77,7 @@ class RtSuratTest extends TestCase
 
         $this->actingAs($this->rt1)->get(route('rt.surat.show', $rt2Surat))->assertNotFound();
         $this->actingAs($this->rt1)->get(route('rt.surat.preview', $rt2Surat))->assertNotFound();
+        $this->actingAs($this->rt1)->get(route('rt.surat.berkas', ['surat' => $rt2Surat, 'index' => 0]))->assertNotFound();
         $this->actingAs($this->rt1)->post(route('rt.surat.approve', $rt2Surat))->assertNotFound();
         $this->actingAs($this->rt1)->post(route('rt.surat.reject', $rt2Surat), [
             'catatan_rt' => 'Percobaan lintas RT wajib 404.',
