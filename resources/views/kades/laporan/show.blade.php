@@ -79,7 +79,7 @@
                         @if ($laporan->foto && Storage::disk('public')->exists($laporan->foto))
                             <div>
                                 <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60 mb-1.5">Foto Bukti Lapangan</p>
-                                <img src="{{ Storage::disk('public')->url($laporan->foto) }}" alt="Foto Bukti {{ $laporan->nomor_laporan }}" class="rounded-2xl max-h-72 object-cover ring-1 ring-primary/[0.08]">
+                                <img src="{{ Storage::disk('public')->url($laporan->foto) }}" data-lightbox data-title="Foto Bukti {{ $laporan->nomor_laporan }}" alt="Foto Bukti {{ $laporan->nomor_laporan }}" class="rounded-2xl max-h-72 object-cover ring-1 ring-primary/[0.08] cursor-zoom-in hover:opacity-95 transition">
                             </div>
                         @endif
                     </div>

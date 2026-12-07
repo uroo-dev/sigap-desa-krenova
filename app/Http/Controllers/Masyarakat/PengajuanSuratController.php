@@ -220,7 +220,7 @@ class PengajuanSuratController extends Controller
     /**
      * Unduh berkas persyaratan privat yang tersimpan di disk local melalui controller terotorisasi.
      */
-    public function berkas(Surat $surat, int $index): StreamedResponse
+    public function berkas(Request $request, Surat $surat, int $index): StreamedResponse
     {
         $this->authorize('view', $surat);
 
@@ -232,6 +232,10 @@ class PengajuanSuratController extends Controller
             404,
             'Berkas persyaratan tidak ditemukan.'
         );
+
+        if ($request->boolean('inline')) {
+            return Storage::disk('local')->response((string) $item['path']);
+        }
 
         $filename = (string) ($item['original_name'] ?? basename((string) $item['path']));
 

@@ -66,7 +66,7 @@
                                 <div class="grid grid-cols-1 {{ $fotoPaths->count() > 1 ? 'sm:grid-cols-2' : '' }} gap-2.5">
                                     @foreach ($fotoPaths as $fotoPath)
                                         @if (Storage::disk('public')->exists($fotoPath))
-                                            <img src="{{ Storage::disk('public')->url($fotoPath) }}" alt="Bukti laporan {{ $laporan->nomor_laporan }}" class="w-full rounded-xl ring-1 ring-primary/[0.1] object-cover max-h-[280px]">
+                                            <img src="{{ Storage::disk('public')->url($fotoPath) }}" data-lightbox data-title="Foto Bukti — {{ $laporan->nomor_laporan }}" alt="Bukti laporan {{ $laporan->nomor_laporan }}" class="w-full rounded-xl ring-1 ring-primary/[0.1] object-cover max-h-[280px] cursor-zoom-in hover:opacity-95 transition">
                                         @else
                                             <p class="text-xs text-ink-soft">Lampiran foto ({{ basename($fotoPath) }}).</p>
                                         @endif
@@ -141,7 +141,7 @@
                         @if ($laporan->bukti_peninjauan && Storage::disk('public')->exists($laporan->bukti_peninjauan))
                             <div>
                                 <p class="text-xs font-semibold text-ink-soft mb-2">Foto Lampiran Penanganan</p>
-                                <img src="{{ Storage::disk('public')->url($laporan->bukti_peninjauan) }}" alt="Bukti tambahan {{ $laporan->nomor_laporan }}" class="w-full rounded-xl ring-1 ring-primary/[0.1] object-cover max-h-[240px]">
+                                <img src="{{ Storage::disk('public')->url($laporan->bukti_peninjauan) }}" data-lightbox data-title="Foto Lampiran — {{ $laporan->nomor_laporan }}" alt="Bukti tambahan {{ $laporan->nomor_laporan }}" class="w-full rounded-xl ring-1 ring-primary/[0.1] object-cover max-h-[240px] cursor-zoom-in hover:opacity-95 transition">
                             </div>
                         @endif
                     </div>

@@ -143,8 +143,8 @@
                                 <div class="space-y-3 pt-2 border-t border-primary/[0.06]">
                                     @if ($laporan->foto)
                                         <div>
-                                            <p class="text-xs font-semibold text-ink-soft mb-1.5">Foto Aduan Warga</p>
-                                            <img src="{{ Storage::disk('public')->url($laporan->foto) }}" alt="Foto Aduan {{ $laporan->nomor_laporan }}" class="w-full rounded-xl max-h-64 object-cover ring-1 ring-primary/[0.08]">
+                                            <p class="text-xs font-semibold text-ink-soft mb-1.5">Foto Aduan Warga <span class="text-[11px] font-normal text-ink-muted">(klik untuk layar penuh)</span></p>
+                                            <img src="{{ Storage::disk('public')->url($laporan->foto) }}" data-lightbox data-title="Foto Aduan {{ $laporan->nomor_laporan }}" alt="Foto Aduan {{ $laporan->nomor_laporan }}" class="w-full rounded-xl max-h-64 object-cover ring-1 ring-primary/[0.08] cursor-zoom-in hover:opacity-95 transition">
                                         </div>
                                     @endif
 
@@ -153,7 +153,7 @@
                                             <p class="text-xs font-semibold text-ink-soft mb-1.5">Foto Cek Lapangan RT</p>
                                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                                 @foreach ($laporan->foto_verifikasi as $path)
-                                                    <img src="{{ Storage::disk('public')->url($path) }}" alt="Foto Verifikasi RT" class="rounded-xl h-24 w-full object-cover ring-1 ring-primary/[0.08]">
+                                                    <img src="{{ Storage::disk('public')->url($path) }}" data-lightbox data-title="Foto Cek Lapangan RT — {{ $laporan->nomor_laporan }}" alt="Foto Verifikasi RT" class="rounded-xl h-24 w-full object-cover ring-1 ring-primary/[0.08] cursor-zoom-in hover:opacity-95 transition">
                                                 @endforeach
                                             </div>
                                         </div>
@@ -164,13 +164,13 @@
                                             @if ($laporan->foto_sebelum)
                                                 <div>
                                                     <p class="text-xs font-semibold text-ink-soft mb-1">Sebelum</p>
-                                                    <img src="{{ Storage::disk('public')->url($laporan->foto_sebelum) }}" alt="Foto Sebelum" class="rounded-xl h-32 w-full object-cover ring-1 ring-primary/[0.08]">
+                                                    <img src="{{ Storage::disk('public')->url($laporan->foto_sebelum) }}" data-lightbox data-title="Foto Sebelum — {{ $laporan->nomor_laporan }}" alt="Foto Sebelum" class="rounded-xl h-32 w-full object-cover ring-1 ring-primary/[0.08] cursor-zoom-in hover:opacity-95 transition">
                                                 </div>
                                             @endif
                                             @if ($laporan->foto_sesudah)
                                                 <div>
                                                     <p class="text-xs font-semibold text-primary mb-1">Sesudah Selesai</p>
-                                                    <img src="{{ Storage::disk('public')->url($laporan->foto_sesudah) }}" alt="Foto Sesudah" class="rounded-xl h-32 w-full object-cover ring-1 ring-primary/[0.08]">
+                                                    <img src="{{ Storage::disk('public')->url($laporan->foto_sesudah) }}" data-lightbox data-title="Foto Sesudah Selesai — {{ $laporan->nomor_laporan }}" alt="Foto Sesudah" class="rounded-xl h-32 w-full object-cover ring-1 ring-primary/[0.08] cursor-zoom-in hover:opacity-95 transition">
                                                 </div>
                                             @endif
                                         </div>
@@ -200,7 +200,7 @@
                                             @if (is_array($prog->foto) && count($prog->foto) > 0)
                                                 <div class="flex flex-wrap gap-2 pt-1">
                                                     @foreach ($prog->foto as $fPath)
-                                                        <img src="{{ Storage::disk('public')->url($fPath) }}" alt="Bukti Progres" class="h-14 w-20 rounded-lg object-cover ring-1 ring-primary/[0.08]">
+                                                        <img src="{{ Storage::disk('public')->url($fPath) }}" data-lightbox data-title="Bukti Progres — {{ $laporan->nomor_laporan }}" alt="Bukti Progres" class="h-14 w-20 rounded-lg object-cover ring-1 ring-primary/[0.08] cursor-zoom-in hover:opacity-95 transition">
                                                     @endforeach
                                                 </div>
                                             @endif

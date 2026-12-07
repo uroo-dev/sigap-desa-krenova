@@ -7,6 +7,9 @@
     @stack('styles')
 </head>
 <body class="min-h-screen bg-canvas text-ink antialiased selection:bg-primary-light selection:text-primary">
+    {{-- Firebase Cloud Messaging init (push notification ke HP) --}}
+    @include('components.firebase-init')
+
     {{-- Mesh Background Fixed (Apple-inspired, Green-forward) --}}
     <x-mesh-bg />
 
@@ -304,8 +307,8 @@
                                             <span class="w-2 h-2 rounded-full bg-primary shrink-0 mt-1"></span>
                                         @endif
                                         <div class="min-w-0">
-                                            <p class="font-semibold text-ink group-hover:text-primary transition-colors">{{ $n->judul }}</p>
-                                            <p class="text-ink-soft mt-0.5 leading-relaxed">{{ $n->pesan }}</p>
+                                            <p class="font-semibold text-ink group-hover:text-primary transition-colors line-clamp-1 max-w-[200px] truncate" title="{{ $n->judul }}">{{ $n->judul }}</p>
+                                            <p class="text-ink-soft mt-0.5 leading-relaxed line-clamp-2 max-w-[200px]" title="{{ $n->pesan }}">{{ $n->pesan }}</p>
                                         </div>
                                         </div>
                                     </a>
@@ -518,6 +521,8 @@
         </div>
     </nav>
     @endif
+
+    <x-image-lightbox />
 
     @livewireScripts
     @stack('scripts')

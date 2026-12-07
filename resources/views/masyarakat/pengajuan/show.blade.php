@@ -118,14 +118,32 @@
                     @else
                         <div class="space-y-2.5">
                             @foreach ($berkasList as $idx => $file)
+                                @php
+                                    $ext = strtolower(pathinfo((string) ($file['original_name'] ?? $file['path'] ?? ''), PATHINFO_EXTENSION));
+                                    $isImage = in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true);
+                                @endphp
                                 <div class="p-3.5 rounded-2xl bg-primary-softer/60 ring-1 ring-primary/[0.06] flex items-center justify-between gap-3">
                                     <div class="min-w-0">
                                         <p class="text-sm font-semibold text-ink truncate">{{ $file['persyaratan'] ?? 'Dokumen Persyaratan' }}</p>
                                         <p class="text-xs text-ink-soft truncate">{{ $file['original_name'] ?? 'berkas' }}</p>
                                     </div>
-                                    <x-button :href="route('masyarakat.pengajuan.berkas', ['surat' => $surat, 'index' => $idx])" variant="outline" size="sm" icon="download">
-                                        Unduh
-                                    </x-button>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        @if ($isImage)
+                                            <button
+                                                type="button"
+                                                data-lightbox
+                                                data-src="{{ route('masyarakat.pengajuan.berkas', ['surat' => $surat, 'index' => $idx, 'inline' => 1]) }}"
+                                                data-title="{{ $file['persyaratan'] ?? ($file['original_name'] ?? 'Berkas Persyaratan') }}"
+                                                class="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-primary ring-1 ring-primary/20 hover:bg-primary-light/60 cursor-pointer"
+                                            >
+                                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                                <span>Lihat</span>
+                                            </button>
+                                        @endif
+                                        <x-button :href="route('masyarakat.pengajuan.berkas', ['surat' => $surat, 'index' => $idx])" variant="outline" size="sm" icon="download">
+                                            Unduh
+                                        </x-button>
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
