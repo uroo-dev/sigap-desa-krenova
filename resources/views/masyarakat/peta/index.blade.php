@@ -5,8 +5,8 @@
 @endsection
 
 @section('title', 'Peta Laporan — SIGAP')
-@section('page-title', 'Peta Laporan')
-@section('page-subtitle', 'Sebaran lokasi laporan lingkungan desa dengan warna status dan klaster')
+@section('page-title', 'Peta Laporan — ' . $desaNama)
+@section('page-subtitle', 'Sebaran lokasi laporan lingkungan desa dengan warna status dan klaster. Batas wilayah RT ditandai pada peta.')
 
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -191,6 +191,24 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
 
+            // Batas wilayah RT dari Peta Desa (admin sudah menandai)
+            var SIGAP_RT_AREAS_PETA = @json($rtGeoJson ?? []);
+
+            const RT_BOUNDS_STYLE = {
+                color: '#1B5E3B', weight: 2, opacity: 0.6,
+                fillColor: '#1B5E3B', fillOpacity: 0.08, dashArray: '5 5', interactive: false,
+            };
+
+            const rtLayers = new Map();
+            (SIGAP_RT_AREAS_PETA || []).forEach((area) => {
+                if (!area || !area.geojson) return;
+                const layer = L.geoJSON(area.geojson, {
+                    style: RT_BOUNDS_STYLE,
+                    interactive: false,
+                }).addTo(map);
+                rtLayers.set(String(area.id), { area, layer });
+            });
+
             const createColoredIcon = (color) => L.divIcon({
                 className: 'sigap-status-pin',
                 html: `<span style="display:block;width:16px;height:16px;border-radius:9999px;background:${escapeHtml(color)};border:2.5px solid #ffffff;box-shadow:0 2px 6px rgba(15,26,20,0.35);"></span>`,
@@ -210,17 +228,22 @@
                 if (typeof m.latitude !== 'number' || typeof m.longitude !== 'number') return;
 
                 const popupHtml = `
-                    <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
+                    <div style="min-width:250px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
                             <strong style="color:#0F1A14;">${escapeHtml(m.kategori)}</strong>
                             <span style="padding:2px 8px;border-radius:9999px;font-size:10.5px;font-weight:700;color:#fff;background:${escapeHtml(m.warna)};">${escapeHtml(m.status_label)}</span>
                         </div>
-                        <div style="font-weight:600;color:#0F1A14;margin-bottom:2px;">${escapeHtml(m.judul)}</div>
+                        <div style="font-weight:600;color:#0F1A14;margin-bottom:6px;">${escapeHtml(m.judul)}</div>
                         <div style="color:#5B6670;font-size:11px;margin-bottom:6px;">
                             ${escapeHtml(m.lokasi_umum)} · ${escapeHtml(m.tanggal)}
                         </div>
-                        <a href="${escapeHtml(m.detail_url)}" style="color:#1B5E3B;font-weight:600;text-decoration:none;">
-                            Lihat Detail Laporan &rarr;
+                        ${m.foto_url ? `
+                        <div style="margin-bottom:8px;">
+                            <img src="${escapeHtml(m.foto_url)}" alt="Foto laporan" style="width:100%;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;" />
+                        </div>
+                        ` : ''}
+                        <a href="${escapeHtml(m.detail_url)}" style="display:block;color:#1B5E3B;font-weight:600;text-decoration:none;padding:4px 8px;border:1px solid #1B5E3B;border-radius:6px;text-align:center;font-size:11px;">
+                            Lihat Detail Laporan
                         </a>
                     </div>
                 `;

@@ -76,6 +76,7 @@ class MasyarakatPetaLaporanTest extends TestCase
             ->get(route('masyarakat.peta.index'))
             ->assertOk()
             ->assertSee('Peta Laporan')
+            ->assertDontSee('<?php', false)
             ->assertSee('Semua Laporan Publik')
             ->assertSee('Laporan Saya')
             ->assertDontSee('Rahasia Pelapor Lain')
