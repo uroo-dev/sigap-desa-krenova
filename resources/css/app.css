@@ -60,6 +60,12 @@
     body:has([data-modal-open]) {
         overflow: hidden;
     }
+
+    /* Pastikan pane/kontrol Leaflet tetap terisolasi di dalam wadah peta dan tidak mengambang di atas header, modal, atau lightbox. */
+    .leaflet-container {
+        isolation: isolate;
+        z-index: 0 !important;
+    }
 }
 
 @layer components {

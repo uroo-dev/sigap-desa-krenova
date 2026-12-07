@@ -227,7 +227,7 @@
             <div class="lg:col-span-5 space-y-4" id="panel-aksi-rt">
                 <div x-show="isDesktop || mobileTab === 'detail'">
                     <x-card title="Lokasi Kejadian">
-                        <div id="rt-detail-map" class="w-full h-56 sm:h-64 rounded-xl overflow-hidden ring-1 ring-primary/[0.1] bg-primary-softer"></div>
+                        <div id="rt-detail-map" class="isolate relative z-0 w-full h-56 sm:h-64 rounded-xl overflow-hidden ring-1 ring-primary/[0.1] bg-primary-softer"></div>
                         <p class="mt-2 text-[11px] font-mono text-ink-muted tabular-nums">
                             {{ $laporan->latitude }}, {{ $laporan->longitude }}
                         </p>

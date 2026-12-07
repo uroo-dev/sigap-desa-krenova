@@ -108,7 +108,7 @@
             {{-- Kolom Kanan: Mini Peta Leaflet + Panel Keputusan Kades --}}
             <div class="lg:col-span-5 space-y-5">
                 <x-card title="Titik Lokasi GIS" subtitle="Koordinat laporan {{ $laporan->latitude }}, {{ $laporan->longitude }}">
-                    <div id="kades-detail-map" class="w-full h-56 rounded-2xl overflow-hidden ring-1 ring-primary/[0.1]"></div>
+                    <div id="kades-detail-map" class="isolate relative z-0 w-full h-56 rounded-2xl overflow-hidden ring-1 ring-primary/[0.1]"></div>
                 </x-card>
 
                 @if ($laporan->status === LaporanStatus::DIAJUKAN_KE_KADES)

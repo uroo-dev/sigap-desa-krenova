@@ -2,7 +2,6 @@
 
 @php
     use App\Enums\SuratStatus;
-    use Illuminate\Support\Facades\Storage;
 
     $isPendingRt = $surat->status === SuratStatus::DIAJUKAN;
 
@@ -142,44 +141,31 @@
                                 </div>
                             @endif
 
-                            {{-- Lampiran / Berkas Pendukung --}}
+                            {{-- Daftar Berkas Persyaratan Terunggah --}}
                             @if (count($berkasList) > 0)
-                                <div class="pt-3 border-t border-primary/[0.06] space-y-2.5">
-                                    <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary/60">Lampiran Berkas</p>
-                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                                        @foreach ($berkasList as $bKey => $bPath)
-                                            @if (is_string($bPath) && $bPath !== '')
-                                                @php
-                                                    $bUrl = str_starts_with($bPath, 'http') ? $bPath : Storage::url($bPath);
-                                                    $bLabel = ucwords(str_replace('_', ' ', (string) $bKey));
-                                                    $isImage = preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $bPath) === 1;
-                                                @endphp
-                                                @if ($isImage)
-                                                    <a
-                                                        href="{{ $bUrl }}"
-                                                        data-lightbox="berkas-surat-{{ $surat->id }}"
-                                                        data-lightbox-title="{{ $bLabel }}"
-                                                        class="group relative aspect-[4/3] rounded-xl overflow-hidden ring-1 ring-primary/10 bg-primary-softer"
-                                                    >
-                                                        <img src="{{ $bUrl }}" alt="{{ $bLabel }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                                                        <span class="absolute inset-x-0 bottom-0 px-2 py-1 bg-ink/70 text-[10px] font-medium text-white truncate">
-                                                            {{ $bLabel }}
-                                                        </span>
-                                                    </a>
-                                                @else
-                                                    <a
-                                                        href="{{ $bUrl }}"
-                                                        target="_blank"
-                                                        rel="noopener"
-                                                        class="flex items-center gap-2 rounded-xl bg-primary-softer/70 ring-1 ring-primary/10 px-3 py-2.5 text-xs font-semibold text-primary hover:bg-primary-light/60 transition"
-                                                    >
-                                                        <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
-                                                        <span class="truncate">{{ $bLabel }}</span>
-                                                    </a>
+                                <div class="pt-3 border-t border-primary/[0.06] space-y-2">
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary/60">Berkas Persyaratan Terunggah</p>
+                                    <ul class="space-y-1.5 text-xs">
+                                        @foreach ($berkasList as $bKey => $bItem)
+                                            @php
+                                                $docTitle = is_array($bItem)
+                                                    ? ($bItem['persyaratan'] ?? ($bItem['original_name'] ?? 'Dokumen Persyaratan'))
+                                                    : ucwords(str_replace('_', ' ', (string) $bKey));
+                                                $docName = is_array($bItem)
+                                                    ? ($bItem['original_name'] ?? null)
+                                                    : (is_string($bItem) ? basename($bItem) : null);
+                                            @endphp
+                                            <li class="flex items-center justify-between gap-2 rounded-xl bg-primary-softer/60 ring-1 ring-primary/[0.08] px-3 py-2">
+                                                <span class="inline-flex items-center gap-2 font-medium text-ink min-w-0">
+                                                    <i data-lucide="paperclip" class="w-3.5 h-3.5 text-primary shrink-0"></i>
+                                                    <span class="truncate">{{ $docTitle }}</span>
+                                                </span>
+                                                @if ($docName)
+                                                    <span class="text-[11px] text-ink-soft truncate max-w-[40%]">{{ $docName }}</span>
                                                 @endif
-                                            @endif
+                                            </li>
                                         @endforeach
-                                    </div>
+                                    </ul>
                                 </div>
                             @endif
 
