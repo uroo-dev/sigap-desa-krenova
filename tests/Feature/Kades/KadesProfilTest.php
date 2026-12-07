@@ -58,6 +58,14 @@ class KadesProfilTest extends TestCase
 
         $this->assertNull($kades->fresh()->ttd_path);
         Storage::disk('public')->assertMissing($oldTtd);
+
+        $avatar = UploadedFile::fake()->image('avatar-kades.png', 200, 200);
+        $this->actingAs($kades)
+            ->post(route('kades.profil.avatar'), ['avatar' => $avatar])
+            ->assertRedirect();
+
+        $this->assertNotNull($kades->fresh()->avatar);
+        Storage::disk('public')->assertExists($kades->fresh()->avatar);
     }
 
     public function test_kades_profil_rejects_mismatched_password_and_invalid_ttd_file(): void

@@ -103,5 +103,13 @@ class RtProfilTest extends TestCase
 
         $this->assertNull($this->rt1->fresh()->ttd_path);
         Storage::disk('public')->assertMissing($path);
+
+        $avatar = UploadedFile::fake()->image('avatar-rt.png', 200, 200);
+        $this->actingAs($this->rt1)
+            ->post(route('rt.profil.avatar'), ['avatar' => $avatar])
+            ->assertRedirect();
+
+        $this->assertNotNull($this->rt1->fresh()->avatar);
+        Storage::disk('public')->assertExists($this->rt1->fresh()->avatar);
     }
 }

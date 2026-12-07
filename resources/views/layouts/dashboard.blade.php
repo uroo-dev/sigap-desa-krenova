@@ -127,6 +127,7 @@
                             ['label' => 'Log Aktivitas', 'href' => route('admin.log.index'), 'prefix' => '/admin/log', 'exact' => false, 'icon' => 'history', 'perm' => 'admin.log.view'],
                             ['label' => 'Backup Data', 'href' => route('admin.backup.index'), 'prefix' => '/admin/backup', 'exact' => false, 'icon' => 'hard-drive-download', 'perm' => 'admin.backup.manage'],
                             ['label' => 'Pengaturan Desa', 'href' => route('admin.pengaturan.edit'), 'prefix' => '/admin/pengaturan-desa', 'exact' => false, 'icon' => 'settings', 'perm' => 'admin.pengaturan.edit'],
+                            ['label' => 'Profil Saya', 'href' => route('admin.profil.edit'), 'prefix' => '/admin/profil', 'exact' => false, 'icon' => 'user-cog', 'perm' => 'admin.dashboard.view'],
                         ],
                     ];
 
@@ -338,12 +339,32 @@
                     </div>
 
                     {{-- Chip Profil Pengguna --}}
-                    <div class="hidden sm:flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-white/80 ring-1 ring-primary/[0.06] shadow-soft">
-                        <span class="w-7 h-7 rounded-full bg-gradient-to-br from-primary-mid to-primary-dark text-white text-xs font-bold flex items-center justify-center">
-                            {{ strtoupper(substr((string) auth()->user()->name, 0, 1)) }}
-                        </span>
-                        <span class="text-xs font-semibold text-ink">{{ auth()->user()->name }}</span>
-                    </div>
+                    @php
+                        $chipUser = auth()->user();
+                        $chipProfilHref = $isMasyarakatNotifikasi
+                            ? route('masyarakat.profil.index')
+                            : ($isRtNotifikasi
+                                ? route('rt.profil.edit')
+                                : ($isKadesNotifikasi ? route('kades.profil.edit') : route('admin.profil.edit')));
+                        $chipAvatarUrl = (filled($chipUser?->avatar) && \Illuminate\Support\Facades\Storage::disk('public')->exists((string) $chipUser->avatar))
+                            ? \Illuminate\Support\Facades\Storage::disk('public')->url((string) $chipUser->avatar)
+                            : null;
+                    @endphp
+                    <a
+                        href="{{ $chipProfilHref }}"
+                        wire:navigate
+                        class="hidden sm:flex items-center gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-white/80 ring-1 ring-primary/[0.06] shadow-soft hover:ring-primary/25 hover:bg-white transition-all"
+                        title="Buka Profil Saya"
+                    >
+                        @if ($chipAvatarUrl)
+                            <img src="{{ $chipAvatarUrl }}" alt="{{ $chipUser->name }}" class="w-7 h-7 rounded-full object-cover ring-1 ring-primary/15">
+                        @else
+                            <span class="w-7 h-7 rounded-full bg-gradient-to-br from-primary-mid to-primary-dark text-white text-xs font-bold flex items-center justify-center">
+                                {{ strtoupper(substr((string) $chipUser->name, 0, 1)) }}
+                            </span>
+                        @endif
+                        <span class="text-xs font-semibold text-ink">{{ $chipUser->name }}</span>
+                    </a>
 
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

@@ -57,5 +57,7 @@ Route::prefix('rt')
         Route::delete('/notifikasi/{notifikasi}', [NotifikasiRtController::class, 'destroy'])->name('notifikasi.destroy')->middleware('perm:rt.notifikasi.view');
         Route::get('/profil', [ProfilRtController::class, 'edit'])->name('profil.edit')->middleware('perm:rt.profil.edit');
         Route::put('/profil', [ProfilRtController::class, 'update'])->name('profil.update')->middleware('perm:rt.profil.edit');
+        Route::post('/profil/avatar', [ProfilRtController::class, 'updateAvatar'])->name('profil.avatar')->middleware('perm:rt.profil.edit');
         Route::put('/profil/password', [ProfilRtController::class, 'updatePassword'])->name('profil.password');
+        Route::delete('/profil/sessions/{sessionId?}', [ProfilRtController::class, 'destroySession'])->name('profil.sessions.destroy')->middleware('perm:rt.profil.edit');
     });

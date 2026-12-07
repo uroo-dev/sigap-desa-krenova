@@ -61,4 +61,7 @@ Route::delete('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'des
 
         Route::get('/profil', [ProfilKadesController::class, 'edit'])->name('profil.edit')->middleware('perm:kades.profil.edit');
         Route::put('/profil', [ProfilKadesController::class, 'update'])->name('profil.update')->middleware('perm:kades.profil.edit');
+        Route::post('/profil/avatar', [ProfilKadesController::class, 'updateAvatar'])->name('profil.avatar')->middleware('perm:kades.profil.edit');
+        Route::put('/profil/password', [ProfilKadesController::class, 'updatePassword'])->name('profil.password')->middleware('perm:kades.profil.edit');
+        Route::delete('/profil/sessions/{sessionId?}', [ProfilKadesController::class, 'destroySession'])->name('profil.sessions.destroy')->middleware('perm:kades.profil.edit');
     });

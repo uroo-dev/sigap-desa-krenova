@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rt;
 
 use App\Http\Controllers\Controller;
+use App\Services\AccountProfileService;
 use App\Services\SignatureStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,12 +14,14 @@ use Illuminate\View\View;
 
 class ProfilRtController extends Controller
 {
-    public function edit(): View
+    public function edit(Request $request, AccountProfileService $profileService): View
     {
         $user = Auth::user()->load('wilayah');
 
         return view('rt.profil.edit', [
             'user' => $user,
+            'sessions' => $profileService->activeSessions($user, $request->session()->getId()),
+            'activities' => $profileService->recentActivities($user),
         ]);
     }
 
@@ -68,6 +71,28 @@ class ProfilRtController extends Controller
             ->with('success', 'Profil Ketua RT berhasil diperbarui.');
     }
 
+    public function updateAvatar(Request $request, AccountProfileService $profileService): RedirectResponse
+    {
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'avatar.required' => 'Pilih file gambar terlebih dahulu.',
+            'avatar.image' => 'Foto profil harus berupa gambar.',
+            'avatar.mimes' => 'Foto profil hanya mendukung format JPG atau PNG.',
+            'avatar.max' => 'Ukuran foto profil maksimal 2 MB.',
+        ]);
+
+        $user = Auth::user();
+        $profileService->storeAvatar($user, $request->file('avatar'));
+
+        activity('rt_profil')
+            ->performedOn($user)
+            ->causedBy($user)
+            ->log('Ketua RT memperbarui foto profil.');
+
+        return back()->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
     public function updatePassword(Request $request): RedirectResponse
     {
         $user = Auth::user();
@@ -92,5 +117,12 @@ class ProfilRtController extends Controller
         return redirect()
             ->route('rt.profil.edit')
             ->with('success', 'Kata sandi berhasil diperbarui.');
+    }
+
+    public function destroySession(Request $request, AccountProfileService $profileService, ?string $sessionId = null): RedirectResponse
+    {
+        $message = $profileService->destroySession(Auth::user(), $request->session()->getId(), $sessionId);
+
+        return back()->with('success', $message);
     }
 }

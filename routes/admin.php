@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\MasyarakatController;
 use App\Http\Controllers\Admin\PengaturanDesaController;
 use App\Http\Controllers\Admin\PotensiController;
+use App\Http\Controllers\Admin\ProfilAdminController;
 use App\Http\Controllers\Admin\RoleMatrixController;
 use App\Http\Controllers\Admin\SuratController;
 use App\Http\Controllers\Admin\UserController;
@@ -141,4 +142,11 @@ Route::prefix('admin')
             ->where('file', '.*')
             ->name('backup.destroy')
             ->middleware('perm:admin.backup.manage');
+
+        // Profil Admin
+        Route::get('profil', [ProfilAdminController::class, 'edit'])->name('profil.edit')->middleware('perm:admin.dashboard.view');
+        Route::put('profil', [ProfilAdminController::class, 'update'])->name('profil.update')->middleware('perm:admin.dashboard.view');
+        Route::post('profil/avatar', [ProfilAdminController::class, 'updateAvatar'])->name('profil.avatar')->middleware('perm:admin.dashboard.view');
+        Route::put('profil/password', [ProfilAdminController::class, 'updatePassword'])->name('profil.password')->middleware('perm:admin.dashboard.view');
+        Route::delete('profil/sessions/{sessionId?}', [ProfilAdminController::class, 'destroySession'])->name('profil.sessions.destroy')->middleware('perm:admin.dashboard.view');
     });
