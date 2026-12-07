@@ -74,6 +74,16 @@
 
                     if (!swRegCache) {
                         swRegCache = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
+                        if (swRegCache.installing || swRegCache.waiting) {
+                            await new Promise((resolve) => {
+                                const worker = swRegCache.installing || swRegCache.waiting;
+                                if (!worker || worker.state === 'activated') return resolve();
+                                worker.addEventListener('statechange', () => {
+                                    if (worker.state === 'activated') resolve();
+                                });
+                                setTimeout(resolve, 2500);
+                            });
+                        }
                         await navigator.serviceWorker.ready;
                     }
 
@@ -87,10 +97,26 @@
                     }
 
                     const messaging = firebase.messaging();
-                    const token = await messaging.getToken({
-                        vapidKey: cfg.vapidKey,
-                        serviceWorkerRegistration: swRegCache,
-                    });
+                    let token = null;
+
+                    try {
+                        token = await messaging.getToken({
+                            vapidKey: cfg.vapidKey,
+                            serviceWorkerRegistration: swRegCache,
+                        });
+                    } catch (firstErr) {
+                        // Reset subscription lama bila ada konflik VAPID key lalu coba ulang 1 kali
+                        const existingSub = await swRegCache.pushManager.getSubscription().catch(() => null);
+                        if (existingSub) {
+                            await existingSub.unsubscribe().catch(() => {});
+                            token = await messaging.getToken({
+                                vapidKey: cfg.vapidKey,
+                                serviceWorkerRegistration: swRegCache,
+                            });
+                        } else {
+                            throw firstErr;
+                        }
+                    }
 
                     if (!token) {
                         return { ok: false, message: 'Token push perangkat gagal diperoleh dari Firebase.' };
@@ -126,7 +152,24 @@
                     return { ok: true, token };
                 } catch (err) {
                     console.warn('[FCM] Gagal inisialisasi Web Push:', err);
-                    return { ok: false, message: err?.message || 'Gagal menginisialisasi Web Push.' };
+                    const rawMsg = String(err?.message || '');
+
+                    if (rawMsg.toLowerCase().includes('push service error')) {
+                        const isBrave = Boolean(navigator.brave && await navigator.brave.isBrave().catch(() => false));
+                        if (isBrave) {
+                            return {
+                                ok: false,
+                                message: 'Brave memblokir layanan push secara default. Aktifkan "Use Google services for push messaging" di Pengaturan Privasi Brave, atau gunakan Chrome/Edge biasa.'
+                            };
+                        }
+
+                        return {
+                            ok: false,
+                            message: 'Layanan push browser gagal terhubung ke FCM Google (push service error). Pastikan tidak memakai mode Incognito/Tamu, gunakan Chrome/Edge/Firefox biasa, dan jaringan tidak memblokir Google/FCM.'
+                        };
+                    }
+
+                    return { ok: false, message: rawMsg || 'Gagal menginisialisasi Web Push.' };
                 }
             };
 
