@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Publik;
 
 use App\Http\Controllers\Controller;
 use App\Models\FasilitasDesa;
-use App\Models\PotensiDesa;
 use App\Models\Wilayah;
 use App\Support\SiakStandards;
 use Illuminate\View\View;
@@ -35,19 +34,12 @@ class PetaDesaController extends Controller
                 'longitude' => $f->longitude,
             ]);
 
-        $potensi = PotensiDesa::query()
-            ->aktif()
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->get();
-
         return view('publik.peta', [
             'desa' => $desa,
             'dusun' => $dusun,
             'rw' => $rw,
             'rt' => $rt,
             'fasilitas' => $fasilitas,
-            'potensi' => $potensi,
         ]);
     }
 }

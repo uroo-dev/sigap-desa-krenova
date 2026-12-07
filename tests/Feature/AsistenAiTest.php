@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\RoleName;
 use App\Models\FasilitasDesa;
-use App\Models\PotensiDesa;
 use App\Models\User;
 use App\Models\Warga;
 use Database\Seeders\KadesTestSeeder;
@@ -58,14 +57,6 @@ class AsistenAiTest extends TestCase
             'longitude' => 110.14,
         ]);
 
-        PotensiDesa::create([
-            'nama' => 'Sentra Kopi Pegunungan',
-            'kategori' => 'Ekonomi',
-            'deskripsi' => 'Produk unggulan UMKM desa.',
-            'latitude' => -7.151,
-            'longitude' => 110.141,
-        ]);
-
         $guideRes = $this->actingAs($this->warga)
             ->postJson(route('asisten.ask'), [
                 'message' => 'Tolong pandu cara membuat laporan step by step',
@@ -81,13 +72,13 @@ class AsistenAiTest extends TestCase
 
         $infoRes = $this->actingAs($this->warga)
             ->postJson(route('asisten.ask'), [
-                'message' => 'Apa saja fasilitas dan potensi desa saat ini?',
+                'message' => 'Apa saja fasilitas desa saat ini?',
             ])
             ->assertOk()
             ->assertJsonPath('blocked', false);
 
         $this->assertStringContainsString('Puskesmas Desa Harmoni', $infoRes->json('answer'));
-        $this->assertStringContainsString('Sentra Kopi Pegunungan', $infoRes->json('answer'));
+        $this->assertStringNotContainsString('Potensi desa:', $infoRes->json('answer'));
     }
 
     public function test_assistant_blocks_nik_and_password_exposure_for_every_role(): void

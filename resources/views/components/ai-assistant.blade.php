@@ -22,7 +22,7 @@
         'kepala_desa' => [
             'Ringkasan data & antrean desa',
             'Pandu terbitkan surat PDF',
-            'Info fasilitas & potensi desa',
+            'Info fasilitas & data desa',
         ],
         'ketua_rt' => [
             'Ringkasan antrean RT saya',
@@ -31,7 +31,7 @@
         ],
         default => [
             'Pandu buat laporan step-by-step',
-            'Info fasilitas & potensi desa',
+            'Info fasilitas & data desa',
             'Syarat layanan surat warga',
             'Cek status laporan saya',
         ],

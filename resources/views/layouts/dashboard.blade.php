@@ -104,29 +104,28 @@
                     $currentUser = auth()->user();
                     $menuGroups = [
                         'UTAMA' => [
-                            ['label' => 'Dashboard', 'href' => route('admin.dashboard'), 'prefix' => '/admin', 'exact' => true, 'icon' => 'layout-dashboard', 'perm' => 'admin.dashboard.view'],
+                            ['label' => 'Dashboard Admin', 'href' => route('admin.dashboard'), 'prefix' => '/admin', 'exact' => true, 'icon' => 'layout-dashboard', 'perm' => 'admin.dashboard.view'],
                         ],
-                        'MASTER DATA' => [
-                            ['label' => 'Pengguna & Akun', 'href' => route('admin.users.index'), 'prefix' => '/admin/users', 'exact' => false, 'icon' => 'users', 'perm' => 'admin.users.view'],
-                            ['label' => 'Role & Permission', 'href' => route('admin.roles.index'), 'prefix' => '/admin/roles', 'exact' => false, 'icon' => 'shield-check', 'perm' => 'admin.roles.view'],
+                        'KEPENDUDUKAN & WILAYAH' => [
                             ['label' => 'Data Masyarakat', 'href' => route('admin.masyarakat.index'), 'prefix' => '/admin/masyarakat', 'exact' => false, 'icon' => 'contact', 'perm' => 'admin.warga.view'],
                             ['label' => 'Wilayah & GIS', 'href' => route('admin.wilayah.index'), 'prefix' => '/admin/wilayah', 'exact' => false, 'icon' => 'map-pin', 'perm' => 'admin.wilayah.view'],
                             ['label' => 'Aparatur Desa', 'href' => route('admin.aparatur.index'), 'prefix' => '/admin/aparatur', 'exact' => false, 'icon' => 'badge-check', 'perm' => 'admin.aparatur.view'],
-                            ['label' => 'Kategori Laporan', 'href' => route('admin.kategori-laporan.index'), 'prefix' => '/admin/kategori-laporan', 'exact' => false, 'icon' => 'clipboard-list', 'perm' => 'admin.kategori_laporan.view'],
-                            ['label' => 'Jenis Surat', 'href' => route('admin.jenis-surat.index'), 'prefix' => '/admin/jenis-surat', 'exact' => false, 'icon' => 'file-text', 'perm' => 'admin.jenis_surat.view'],
-                            ['label' => 'Potensi Desa', 'href' => route('admin.potensi.index'), 'prefix' => '/admin/potensi', 'exact' => false, 'icon' => 'compass', 'perm' => 'admin.potensi.view'],
                             ['label' => 'Fasilitas Desa', 'href' => route('admin.fasilitas.index'), 'prefix' => '/admin/fasilitas', 'exact' => false, 'icon' => 'building-2', 'perm' => 'admin.fasilitas.view'],
                         ],
-                        'MONITORING & ARSIP' => [
-                            ['label' => 'Monitoring Laporan', 'href' => route('admin.laporan.index'), 'prefix' => '/admin/laporan', 'exact' => false, 'icon' => 'eye', 'perm' => 'admin.laporan.view'],
-                            ['label' => 'Arsip Surat', 'href' => route('admin.surat.index'), 'prefix' => '/admin/surat', 'exact' => false, 'icon' => 'archive', 'perm' => 'admin.surat.view'],
+                        'LAYANAN & MASTER DATA' => [
+                            ['label' => 'Kategori Laporan', 'href' => route('admin.kategori-laporan.index'), 'prefix' => '/admin/kategori-laporan', 'exact' => false, 'icon' => 'clipboard-list', 'perm' => 'admin.kategori_laporan.view'],
+                            ['label' => 'Jenis & Template Surat', 'href' => route('admin.jenis-surat.index'), 'prefix' => '/admin/jenis-surat', 'exact' => false, 'icon' => 'file-text', 'perm' => 'admin.jenis_surat.view'],
+                            ['label' => 'Pengajuan & Arsip Surat', 'href' => route('admin.surat.index'), 'prefix' => '/admin/surat', 'exact' => false, 'icon' => 'archive', 'perm' => 'admin.surat.view'],
                             ['label' => 'Layanan Form Surat', 'href' => route('surat.layanan.index'), 'prefix' => '/layanan-surat', 'exact' => false, 'icon' => 'file-check', 'perm' => 'admin.surat.view|admin.dashboard.view'],
+                            ['label' => 'Monitoring Laporan', 'href' => route('admin.laporan.index'), 'prefix' => '/admin/laporan', 'exact' => false, 'icon' => 'eye', 'perm' => 'admin.laporan.view'],
                         ],
                         'SISTEM & PUBLIKASI' => [
-                            ['label' => 'Berita & Konten', 'href' => route('admin.berita.index'), 'prefix' => '/admin/berita', 'exact' => false, 'icon' => 'newspaper', 'perm' => 'admin.berita.view|admin.berita.manage'],
-                            ['label' => 'Log Aktivitas', 'href' => route('admin.log.index'), 'prefix' => '/admin/log', 'exact' => false, 'icon' => 'history', 'perm' => 'admin.log.view'],
+                            ['label' => 'Blog & Pengumuman', 'href' => route('admin.berita.index'), 'prefix' => '/admin/berita', 'exact' => false, 'icon' => 'newspaper', 'perm' => 'admin.berita.view|admin.berita.manage'],
+                            ['label' => 'Pengguna & Akun', 'href' => route('admin.users.index'), 'prefix' => '/admin/users', 'exact' => false, 'icon' => 'users', 'perm' => 'admin.users.view'],
+                            ['label' => 'Role & Permission', 'href' => route('admin.roles.index'), 'prefix' => '/admin/roles', 'exact' => false, 'icon' => 'shield-check', 'perm' => 'admin.roles.view'],
+                            ['label' => 'Riwayat Aktivitas', 'href' => route('admin.log.index'), 'prefix' => '/admin/log', 'exact' => false, 'icon' => 'history', 'perm' => 'admin.log.view'],
                             ['label' => 'Backup Data', 'href' => route('admin.backup.index'), 'prefix' => '/admin/backup', 'exact' => false, 'icon' => 'hard-drive-download', 'perm' => 'admin.backup.manage'],
-                            ['label' => 'Pengaturan Desa', 'href' => route('admin.pengaturan.edit'), 'prefix' => '/admin/pengaturan-desa', 'exact' => false, 'icon' => 'settings', 'perm' => 'admin.pengaturan.edit'],
+                            ['label' => 'Pengaturan & Kop Surat', 'href' => route('admin.pengaturan.edit'), 'prefix' => '/admin/pengaturan-desa', 'exact' => false, 'icon' => 'settings', 'perm' => 'admin.pengaturan.edit'],
                             ['label' => 'Profil Saya', 'href' => route('admin.profil.edit'), 'prefix' => '/admin/profil', 'exact' => false, 'icon' => 'user-cog', 'perm' => 'admin.dashboard.view'],
                         ],
                     ];

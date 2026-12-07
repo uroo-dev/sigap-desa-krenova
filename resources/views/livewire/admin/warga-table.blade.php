@@ -64,8 +64,26 @@
                     </thead>
                     <tbody class="divide-y divide-primary/[0.06] text-sm">
                         @foreach ($warga as $item)
+                            @php
+                                $isNikRevealed = $canViewFullNik && in_array($item->id, $revealedNikIds, true);
+                            @endphp
                             <tr wire:key="warga-row-{{ $item->id }}" class="hover:bg-primary-light/30 transition-colors">
-                                <td class="px-6 py-4 font-mono text-xs text-ink-soft tabular-nums">{{ $item->masked_nik }}</td>
+                                <td class="px-6 py-4 font-mono text-xs text-ink-soft tabular-nums">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <span class="{{ $isNikRevealed ? 'font-bold text-ink' : '' }}">{{ $isNikRevealed ? $item->nik : $item->masked_nik }}</span>
+                                        @if ($canViewFullNik)
+                                            <button
+                                                type="button"
+                                                wire:click="toggleNikVisibility({{ $item->id }})"
+                                                title="{{ $isNikRevealed ? 'Sembunyikan NIK' : 'Tampilkan NIK lengkap' }}"
+                                                aria-label="{{ $isNikRevealed ? 'Sembunyikan NIK' : 'Tampilkan NIK lengkap' }}"
+                                                class="inline-flex items-center justify-center w-7 h-7 rounded-full text-ink-muted hover:text-primary hover:bg-primary-light/70 transition cursor-pointer"
+                                            >
+                                                <i data-lucide="{{ $isNikRevealed ? 'eye-off' : 'eye' }}" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        @endif
+                                    </div>
+                                </td>
                                 <td class="px-6 py-4">
                                     <div class="font-semibold text-ink">{{ $item->nama_lengkap }}</div>
                                     <div class="text-xs text-ink-soft">{{ $item->status_keluarga_label }}</div>
@@ -87,6 +105,7 @@
                                 <td class="px-6 py-4 text-right">
                                     <div class="inline-flex items-center gap-1.5">
                                         <x-button type="button" wire:click="openDetailModal({{ $item->id }})" variant="ghost" size="sm" icon="eye">Detail</x-button>
+                                        <x-button :href="route('admin.masyarakat.warga.preview', $item)" target="_blank" variant="ghost" size="sm" icon="id-card" title="Pratinjau & Cetak KTP/Biodata">KTP</x-button>
                                         <x-button type="button" wire:click="openMutasiModal({{ $item->id }})" variant="ghost" size="sm" icon="repeat">Mutasi</x-button>
                                         <x-button type="button" wire:click="openEditModal({{ $item->id }})" variant="outline" size="sm" icon="pencil">Edit</x-button>
                                         <x-button type="button" wire:click="confirmDelete({{ $item->id }})" variant="ghost" size="sm" class="text-danger hover:bg-danger/10">Hapus</x-button>
@@ -100,16 +119,27 @@
 
             <div class="xl:hidden divide-y divide-primary/[0.06]">
                 @foreach ($warga as $item)
+                    @php
+                        $isNikRevealed = $canViewFullNik && in_array($item->id, $revealedNikIds, true);
+                    @endphp
                     <div wire:key="warga-card-{{ $item->id }}" class="p-4 space-y-2">
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <p class="font-semibold text-sm text-ink">{{ $item->nama_lengkap }}</p>
-                                <p class="font-mono text-xs text-ink-soft">{{ $item->masked_nik }}</p>
+                                <div class="inline-flex items-center gap-1.5 mt-0.5">
+                                    <span class="font-mono text-xs {{ $isNikRevealed ? 'font-bold text-ink' : 'text-ink-soft' }}">{{ $isNikRevealed ? $item->nik : $item->masked_nik }}</span>
+                                    @if ($canViewFullNik)
+                                        <button type="button" wire:click="toggleNikVisibility({{ $item->id }})" class="p-1 rounded-full text-ink-muted hover:text-primary" aria-label="Toggle NIK">
+                                            <i data-lucide="{{ $isNikRevealed ? 'eye-off' : 'eye' }}" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
                             <x-badge tone="primary">{{ $item->rt?->nama ?? '-' }}</x-badge>
                         </div>
                         <div class="flex flex-wrap gap-2 pt-1">
                             <x-button type="button" wire:click="openDetailModal({{ $item->id }})" variant="ghost" size="sm">Detail</x-button>
+                            <x-button :href="route('admin.masyarakat.warga.preview', $item)" target="_blank" variant="ghost" size="sm">Cetak KTP</x-button>
                             <x-button type="button" wire:click="openEditModal({{ $item->id }})" variant="outline" size="sm" class="flex-1">Edit</x-button>
                             <x-button type="button" wire:click="confirmDelete({{ $item->id }})" variant="ghost" size="sm" class="text-danger">Hapus</x-button>
                         </div>
@@ -399,7 +429,10 @@
                     @endif
                 </div>
 
-                <div class="flex justify-end pt-3 border-t border-primary/[0.06]">
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-primary/[0.06]">
+                    <x-button :href="route('admin.masyarakat.warga.preview', $detailWarga)" target="_blank" variant="secondary" size="md" icon="printer">
+                        Pratinjau &amp; Cetak KTP / Biodata
+                    </x-button>
                     <x-button type="button" wire:click="closeModals" variant="outline" size="md">Tutup</x-button>
                 </div>
             </div>

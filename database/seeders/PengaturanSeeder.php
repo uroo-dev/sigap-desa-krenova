@@ -24,7 +24,12 @@ class PengaturanSeeder extends Seeder
             ['key' => 'koordinat_lng', 'value' => '110.140259', 'type' => 'text', 'group' => 'peta'],
             ['key' => 'zoom_default', 'value' => '14', 'type' => 'text', 'group' => 'peta'],
             ['key' => 'logo', 'value' => null, 'type' => 'file', 'group' => 'media'],
-            ['key' => 'kop_surat', 'value' => null, 'type' => 'file', 'group' => 'media'],
+            [
+                'key' => 'kop_surat_html',
+                'value' => '<div style="text-align: center;"><p style="margin:0;"><strong>PEMERINTAH KABUPATEN CONTOH</strong></p><p style="margin:0;"><strong>KECAMATAN CONTOH</strong></p><p style="margin:2px 0; font-size:14pt;"><strong>KANTOR KEPALA DESA CONTOH</strong></p><p style="margin:0; font-size:9pt;">Jl. Balai Desa No. 1, Desa Contoh · Kode Pos 50000 · Telp. (0291) 000000 · Email: pemdes@desacontoh.desa.id</p></div>',
+                'type' => 'text',
+                'group' => 'surat',
+            ],
         ];
 
         foreach ($defaults as $item) {

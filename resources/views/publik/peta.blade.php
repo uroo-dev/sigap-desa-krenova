@@ -7,9 +7,9 @@
         <div class="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4" data-gsap="fade-up">
             <div>
                 <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/55">PEMETAAN SPASIAL</p>
-                <h1 class="font-heading text-[28px] font-extrabold tracking-tightest text-ink mt-1">Peta Wilayah, Fasilitas &amp; Potensi Desa</h1>
+                <h1 class="font-heading text-[28px] font-extrabold tracking-tightest text-ink mt-1">Peta Wilayah &amp; Fasilitas Desa</h1>
                 <p class="text-sm text-ink-soft mt-1">
-                    Visualisasi spasial batas {{ $desa?->nama ?? 'desa' }} (Dusun, RW, RT) beserta sebaran fasilitas umum &amp; potensi desa.
+                    Visualisasi spasial batas {{ $desa?->nama ?? 'desa' }} (Dusun, RW, RT) beserta sebaran fasilitas umum desa.
                 </p>
             </div>
 
@@ -30,10 +30,6 @@
                 <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-blue-500/20 shadow-soft cursor-pointer">
                     <input type="checkbox" id="layer-toggle-fasilitas" checked class="rounded border-blue-500/30 text-blue-600">
                     <span>Fasilitas ({{ $fasilitas->count() }})</span>
-                </label>
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/20 shadow-soft cursor-pointer">
-                    <input type="checkbox" id="layer-toggle-potensi" checked class="rounded border-primary/30 text-primary">
-                    <span>Potensi ({{ $potensi->count() }})</span>
                 </label>
             </div>
         </div>
@@ -108,14 +104,12 @@
             const rwData = @json($rw ?? []);
             const rtData = @json($rt);
             const fasilitasData = @json($fasilitas ?? []);
-            const potensiData = @json($potensi ?? []);
             const layersById = {};
 
             const dusunLayer = L.featureGroup().addTo(map);
             const rwLayer = L.featureGroup().addTo(map);
             const rtLayer = L.featureGroup().addTo(map);
             const fasilitasLayer = L.featureGroup().addTo(map);
-            const potensiLayer = L.featureGroup().addTo(map);
             const boundsGroup = L.featureGroup();
 
             dusunData.forEach((item) => {
@@ -165,25 +159,11 @@
                 marker.addTo(boundsGroup);
             });
 
-            potensiData.forEach((p) => {
-                if (!p.latitude || !p.longitude) return;
-                const marker = L.circleMarker([p.latitude, p.longitude], {
-                    radius: 7,
-                    color: '#1B5E3B',
-                    fillColor: '#A7C957',
-                    fillOpacity: 0.9,
-                    weight: 2,
-                }).bindPopup(`<strong>${esc(p.nama)}</strong><br><small>Potensi: ${esc(p.tipe)}</small>`);
-                marker.addTo(potensiLayer);
-                marker.addTo(boundsGroup);
-            });
-
             [
                 ['layer-toggle-dusun', dusunLayer],
                 ['layer-toggle-rw', rwLayer],
                 ['layer-toggle-rt', rtLayer],
                 ['layer-toggle-fasilitas', fasilitasLayer],
-                ['layer-toggle-potensi', potensiLayer],
             ].forEach(([id, grp]) => {
                 document.getElementById(id)?.addEventListener('change', (e) => {
                     if (e.target.checked) grp.addTo(map);

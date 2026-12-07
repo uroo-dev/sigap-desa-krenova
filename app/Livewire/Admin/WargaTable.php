@@ -100,6 +100,9 @@ class WargaTable extends Component
 
     public string $mutasiKeterangan = '';
 
+    /** @var array<int, int> */
+    public array $revealedNikIds = [];
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -174,6 +177,37 @@ class WargaTable extends Component
         $this->no_hp = $warga->no_hp ?? '';
         $this->alamat = $warga->alamat ?? '';
         $this->showFormModal = true;
+    }
+
+    public function toggleNikVisibility(int $id): void
+    {
+        $canReveal = Auth::user()?->hasRole('admin') ?? false;
+        if (! $canReveal) {
+            return;
+        }
+
+        if (in_array($id, $this->revealedNikIds, true)) {
+            $this->revealedNikIds = array_values(array_diff($this->revealedNikIds, [$id]));
+
+            return;
+        }
+
+        $warga = Warga::find($id);
+        if (! $warga) {
+            return;
+        }
+
+        $this->revealedNikIds[] = $id;
+
+        activity('akses_nik')
+            ->performedOn($warga)
+            ->causedBy(Auth::user())
+            ->withProperties([
+                'user_id' => Auth::id(),
+                'ip_address' => request()->ip(),
+                'source' => 'tombol_mata_tabel',
+            ])
+            ->log('Membuka sensor NIK via tombol mata');
     }
 
     public function setFormStep(int $step): void
@@ -374,7 +408,7 @@ class WargaTable extends Component
         return view('livewire.admin.warga-table', [
             'warga' => $warga,
             'detailWarga' => $detailWarga,
-            'canViewFullNik' => Auth::user()?->hasAnyRole(['admin', 'kepala_desa']) ?? false,
+            'canViewFullNik' => Auth::user()?->hasRole('admin') ?? false,
             'rtList' => Wilayah::rt()->orderBy('nama')->get(),
             'keluargaList' => Keluarga::with('rt')->orderByDesc('id')->get(),
             'nikPreview' => SiakStandards::parseNikInfo($this->nik),

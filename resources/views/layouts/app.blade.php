@@ -21,7 +21,6 @@
                     $navLinks = [
                         ['route' => 'home', 'match' => 'home', 'label' => 'Beranda', 'icon' => 'layout-dashboard'],
                         ['route' => 'publik.peta', 'match' => 'publik.peta', 'label' => 'Peta Desa', 'icon' => 'map'],
-                        ['route' => 'publik.potensi', 'match' => 'publik.potensi', 'label' => 'Potensi', 'icon' => 'compass'],
                         ['route' => 'publik.informasi', 'match' => 'publik.informasi*', 'label' => 'Informasi', 'icon' => 'file-text'],
                         ['route' => 'publik.laporan', 'match' => 'publik.laporan*', 'label' => 'Laporan Publik', 'icon' => 'clipboard-list'],
                         ['route' => 'surat.layanan.index', 'match' => 'surat.layanan.*', 'label' => 'Layanan Surat', 'icon' => 'file-check'],

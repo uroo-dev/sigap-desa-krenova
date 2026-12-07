@@ -163,7 +163,20 @@
     @endphp
 
     @if ($useKop)
-        @if ($kopBase64)
+        @if (! empty($kopHtml))
+            <table class="kop-table">
+                <tr>
+                    @if ($logoBase64)
+                        <td class="kop-logo">
+                            <img src="{{ $logoBase64 }}" alt="Logo Desa">
+                        </td>
+                    @endif
+                    <td class="kop-text">
+                        {!! $kopHtml !!}
+                    </td>
+                </tr>
+            </table>
+        @elseif ($kopBase64)
             <img src="{{ $kopBase64 }}" alt="Kop Surat Resmi" class="kop-banner">
         @else
             <table class="kop-table">

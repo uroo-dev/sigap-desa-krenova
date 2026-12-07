@@ -111,8 +111,9 @@ class PolicyTest extends TestCase
         $this->assertTrue(Gate::forUser($rtUser)->denies('view', $wargaRt2));
         $this->assertTrue(Gate::forUser($rtUser)->denies('viewFullNik', $wargaRt2));
 
-        // Kades boleh viewFullNik dan lihat laporan lintas RT, Admin tidak bisa delete diri sendiri
-        $this->assertTrue(Gate::forUser($kades)->allows('viewFullNik', $wargaRt2));
+        // Hanya Admin & pemilik data yang boleh viewFullNik; Kades tidak boleh melihat NIK lengkap warga lain
+        $this->assertTrue(Gate::forUser($kades)->denies('viewFullNik', $wargaRt2));
+        $this->assertTrue(Gate::forUser($this->admin)->allows('viewFullNik', $wargaRt2));
         $this->assertTrue(Gate::forUser($kades)->allows('view', $laporanRt2));
         $this->assertTrue(Gate::forUser($this->admin)->denies('delete', $this->admin));
     }

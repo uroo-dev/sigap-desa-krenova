@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BeritaRequest;
 use App\Models\Berita;
+use App\Services\HtmlSanitizerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -25,9 +26,10 @@ class BeritaController extends Controller
         return view('admin.berita.create');
     }
 
-    public function store(BeritaRequest $request): RedirectResponse
+    public function store(BeritaRequest $request, HtmlSanitizerService $sanitizer): RedirectResponse
     {
         $data = $request->validated();
+        $data['isi'] = $sanitizer->sanitize($data['isi']);
 
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
@@ -52,9 +54,10 @@ class BeritaController extends Controller
         return view('admin.berita.edit', compact('berita'));
     }
 
-    public function update(BeritaRequest $request, Berita $berita): RedirectResponse
+    public function update(BeritaRequest $request, Berita $berita, HtmlSanitizerService $sanitizer): RedirectResponse
     {
         $data = $request->validated();
+        $data['isi'] = $sanitizer->sanitize($data['isi']);
 
         $oldFoto = $berita->foto;
 

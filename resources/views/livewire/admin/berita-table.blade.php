@@ -22,9 +22,14 @@
             </select>
         </div>
 
-        <x-button type="button" wire:click="openCreateModal" variant="primary" size="md" icon="plus">
-            Buat Konten
-        </x-button>
+        <div class="flex flex-wrap items-center gap-2">
+            <x-button :href="route('admin.berita.create')" :navigate="true" variant="secondary" size="md" icon="pen-tool">
+                Editor Blog Penuh
+            </x-button>
+            <x-button type="button" wire:click="openCreateModal" variant="primary" size="md" icon="plus">
+                Buat Konten
+            </x-button>
+        </div>
     </div>
 
     <x-card :flush="true">
@@ -45,8 +50,19 @@
                         @foreach ($berita as $item)
                             <tr wire:key="berita-row-{{ $item->id }}" class="hover:bg-primary-light/30 transition-colors">
                                 <td class="px-6 py-4">
-                                    <div class="font-semibold text-ink">{{ $item->judul }}</div>
-                                    <div class="text-xs font-mono text-ink-muted">{{ $item->slug }}</div>
+                                    <div class="flex items-center gap-3">
+                                        @if ($item->foto && \Illuminate\Support\Facades\Storage::disk('public')->exists($item->foto))
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->foto) }}" alt="" class="w-12 h-10 rounded-xl object-cover ring-1 ring-primary/10 shrink-0">
+                                        @else
+                                            <div class="w-12 h-10 rounded-xl bg-primary-softer flex items-center justify-center text-primary/60 shrink-0">
+                                                <i data-lucide="newspaper" class="w-4 h-4"></i>
+                                            </div>
+                                        @endif
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-ink truncate max-w-md">{{ $item->judul }}</div>
+                                            <div class="text-xs text-ink-muted truncate max-w-md">{{ $item->ringkasan ?: \Illuminate\Support\Str::limit(strip_tags($item->isi), 75) }}</div>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="px-6 py-4"><x-badge tone="primary">{{ ucfirst($item->tipe) }}</x-badge></td>
                                 <td class="px-6 py-4">
@@ -62,6 +78,7 @@
                                             <x-button :href="route('publik.informasi.detail', $item->slug)" target="_blank" variant="ghost" size="sm" icon="external-link">Pratinjau</x-button>
                                         @endif
                                         <x-button type="button" wire:click="openEditModal({{ $item->id }})" variant="outline" size="sm" icon="pencil">Edit</x-button>
+                                        <x-button :href="route('admin.berita.edit', $item)" :navigate="true" variant="ghost" size="sm" icon="pen-tool" title="Buka editor halaman penuh">Blog</x-button>
                                         <x-button type="button" wire:click="confirmDelete({{ $item->id }})" variant="ghost" size="sm" class="text-danger hover:bg-danger/10 hover:text-danger">Hapus</x-button>
                                     </div>
                                 </td>
@@ -138,9 +155,15 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-ink mb-1.5">Isi Lengkap <span class="text-danger">*</span></label>
-                <textarea wire:model="isi" rows="6" placeholder="Tulis isi informasi desa..." class="w-full p-4 rounded-2xl bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"></textarea>
-                @error('isi') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                <x-wysiwyg-editor
+                    name="isi"
+                    wireModel="isi"
+                    label="Isi Lengkap Artikel Blog / Pengumuman"
+                    :value="$isi"
+                    minHeight="210px"
+                    placeholder="Tulis isi artikel blog desa, pengumuman, atau agenda dengan editor WYSIWYG..."
+                    required
+                />
             </div>
 
             <div class="flex justify-end gap-3 pt-4 border-t border-primary/[0.06]">

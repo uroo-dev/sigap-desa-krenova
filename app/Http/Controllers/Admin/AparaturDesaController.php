@@ -37,8 +37,26 @@ class AparaturDesaController extends Controller
             ->sortBy(fn (AparaturDesa $a) => [$a->jabatan instanceof JabatanAparatur ? $a->jabatan->urutan() : 99, $a->nama_lengkap])
             ->values();
 
+        $allAktif = AparaturDesa::query()
+            ->with(['wilayah', 'parent'])
+            ->aktif()
+            ->get()
+            ->sortBy(fn (AparaturDesa $a) => [$a->jabatan instanceof JabatanAparatur ? $a->jabatan->urutan() : 99, $a->nama_lengkap])
+            ->values();
+
+        $hierarchy = [
+            'kades' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::KEPALA_DESA)->values(),
+            'sekdes' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::SEKRETARIS_DESA)->values(),
+            'kaur' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KAUR_KEUANGAN, JabatanAparatur::KAUR_UMUM_PERENCANAAN], true))->values(),
+            'kasi' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KASI_PEMERINTAHAN, JabatanAparatur::KASI_KESEJAHTERAAN, JabatanAparatur::KASI_PELAYANAN], true))->values(),
+            'kadus' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::KEPALA_DUSUN)->values(),
+            'rw_rt' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KETUA_RW, JabatanAparatur::KETUA_RT], true))->values(),
+            'staf' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::STAF)->values(),
+        ];
+
         return view('admin.aparatur.index', [
             'aparatur' => $aparatur,
+            'hierarchy' => $hierarchy,
             'search' => $search,
             'jabatanFilter' => $jabatan,
             'statusFilter' => $status,

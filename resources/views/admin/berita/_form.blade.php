@@ -32,7 +32,14 @@
         @error('foto') <p class="mt-1 text-xs text-danger font-medium">{{ $message }}</p> @enderror
     </div>
 
-    <x-textarea label="Ringkasan (Opsional)" name="ringkasan" rows="2" :value="$berita->ringkasan ?? null" placeholder="Ringkasan singkat yang tampil di halaman daftar..." />
+    <x-textarea label="Ringkasan (Opsional)" name="ringkasan" rows="2" :value="$berita->ringkasan ?? null" placeholder="Ringkasan singkat yang tampil di halaman blog &amp; daftar berita..." />
 
-    <x-textarea label="Isi Lengkap" name="isi" rows="8" :value="$berita->isi ?? null" placeholder="Tulis isi informasi desa secara lengkap dan jelas..." required />
+    <x-wysiwyg-editor
+        name="isi"
+        label="Isi Artikel / Konten Blog Desa"
+        :value="old('isi', $berita->isi ?? '')"
+        minHeight="280px"
+        placeholder="Tulis artikel blog desa, pengumuman warga, atau agenda secara lengkap dan terstruktur..."
+        required
+    />
 </div>

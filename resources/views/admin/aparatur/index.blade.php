@@ -39,6 +39,143 @@
             </div>
         </div>
 
+        {{-- Bagan Cabang-Cabang Pemerintahan Desa (Permendagri 47/2016) --}}
+        <x-card title="Bagan Cabang Pemerintahan Desa" subtitle="Struktur organisasi perangkat desa dari Kepala Desa hingga Sekretariat, Pelaksana Teknis, dan Kewilayahan (Dusun/RW/RT)">
+            @php
+                $hasAnyHierarchy = collect($hierarchy ?? [])->flatten()->isNotEmpty();
+            @endphp
+
+            @if (! $hasAnyHierarchy)
+                <x-empty-state icon="git-fork" title="Bagan pemerintahan belum terisi" description="Tambahkan Kepala Desa, Sekretaris Desa, Kaur/Kasi, dan Kepala Wilayah untuk membentuk bagan cabang pemerintahan." />
+            @else
+                <div class="space-y-6">
+                    {{-- Level 1: Kepala Desa --}}
+                    <div class="flex flex-col items-center">
+                        <div class="flex flex-wrap justify-center gap-4">
+                            @forelse ($hierarchy['kades'] as $node)
+                                <a href="{{ route('admin.aparatur.edit', $node) }}" wire:navigate class="group w-64 rounded-2xl bg-gradient-to-br from-primary-mid to-primary-dark text-white p-4 shadow-green ring-2 ring-primary/20 transition hover:-translate-y-0.5">
+                                    <p class="uppercase tracking-[0.08em] text-[10px] font-bold text-secondary-light">Pimpinan Pemerintahan</p>
+                                    <p class="font-heading font-extrabold text-base mt-1">{{ $node->nama_lengkap }}</p>
+                                    <p class="text-xs text-white/85 mt-0.5">{{ $node->jabatan_label }}</p>
+                                    <p class="text-[11px] font-mono text-white/70 mt-1.5">{{ $node->nip ? 'NIP ' . $node->nip : ($node->no_hp ?? '-') }}</p>
+                                </a>
+                            @empty
+                                <div class="w-64 rounded-2xl border-2 border-dashed border-primary/25 p-4 text-center text-xs text-ink-soft">
+                                    Jabatan Kepala Desa belum terisi
+                                </div>
+                            @endforelse
+                        </div>
+                        <div class="hidden md:block w-0.5 h-6 bg-primary/30"></div>
+                    </div>
+
+                    {{-- Garis Percabangan 3 Pilar Pemerintah Desa --}}
+                    <div class="relative pt-2 md:pt-5 md:border-t-2 md:border-primary/25 grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        {{-- Cabang 1: Sekretariat Desa (Sekdes + Kaur) --}}
+                        <div class="rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary/10">
+                                <div>
+                                    <p class="uppercase tracking-[0.08em] text-[10px] font-bold text-primary/70">CABANG 1</p>
+                                    <h4 class="font-heading font-bold text-sm text-ink">Sekretariat Desa</h4>
+                                </div>
+                                <x-badge tone="primary">Unsur Staf</x-badge>
+                            </div>
+
+                            @foreach ($hierarchy['sekdes'] as $node)
+                                <a href="{{ route('admin.aparatur.edit', $node) }}" wire:navigate class="block rounded-xl bg-white p-3 ring-1 ring-primary/15 shadow-soft hover:ring-primary/40 transition">
+                                    <p class="text-[10.5px] font-bold uppercase text-primary">{{ $node->jabatan_label }}</p>
+                                    <p class="font-semibold text-sm text-ink mt-0.5">{{ $node->nama_lengkap }}</p>
+                                    <p class="text-[11px] font-mono text-ink-soft">{{ $node->nip ? 'NIP ' . $node->nip : ($node->no_hp ?? '-') }}</p>
+                                </a>
+                            @endforeach
+
+                            <div class="pl-3 border-l-2 border-primary/25 space-y-2">
+                                @forelse ($hierarchy['kaur'] as $node)
+                                    <a href="{{ route('admin.aparatur.edit', $node) }}" wire:navigate class="block rounded-xl bg-white/95 p-3 ring-1 ring-primary/[0.08] hover:bg-primary-light/40 transition">
+                                        <p class="text-[10.5px] font-bold uppercase text-primary/80">{{ $node->jabatan_label }}</p>
+                                        <p class="font-semibold text-xs text-ink mt-0.5">{{ $node->nama_lengkap }}</p>
+                                        <p class="text-[11px] text-ink-soft">{{ $node->keterangan ?: ($node->no_hp ?? '-') }}</p>
+                                    </a>
+                                @empty
+                                    <p class="text-xs text-ink-muted italic">Belum ada Kaur Keuangan / Umum</p>
+                                @endforelse
+                            </div>
+                        </div>
+
+                        {{-- Cabang 2: Pelaksana Teknis (Kasi) --}}
+                        <div class="rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary/10">
+                                <div>
+                                    <p class="uppercase tracking-[0.08em] text-[10px] font-bold text-primary/70">CABANG 2</p>
+                                    <h4 class="font-heading font-bold text-sm text-ink">Pelaksana Teknis (Kasi)</h4>
+                                </div>
+                                <x-badge tone="secondary">Operasional</x-badge>
+                            </div>
+
+                            <div class="space-y-2">
+                                @forelse ($hierarchy['kasi'] as $node)
+                                    <a href="{{ route('admin.aparatur.edit', $node) }}" wire:navigate class="block rounded-xl bg-white p-3 ring-1 ring-primary/10 hover:ring-primary/40 transition">
+                                        <p class="text-[10.5px] font-bold uppercase text-primary">{{ $node->jabatan_label }}</p>
+                                        <p class="font-semibold text-sm text-ink mt-0.5">{{ $node->nama_lengkap }}</p>
+                                        <p class="text-[11px] text-ink-soft">{{ $node->keterangan ?: ($node->no_hp ?? '-') }}</p>
+                                    </a>
+                                @empty
+                                    <p class="text-xs text-ink-muted italic">Belum ada Kepala Seksi tercatat</p>
+                                @endforelse
+                            </div>
+
+                            @if ($hierarchy['staf']->isNotEmpty())
+                                <div class="pt-2 border-t border-primary/10 space-y-1.5">
+                                    <p class="text-[10px] font-bold uppercase text-ink-muted">Staf Administrasi</p>
+                                    @foreach ($hierarchy['staf'] as $st)
+                                        <div class="text-xs font-medium text-ink bg-white/80 rounded-lg px-2.5 py-1.5 ring-1 ring-primary/[0.06]">{{ $st->nama_lengkap }}</div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+
+                        {{-- Cabang 3: Pelaksana Kewilayahan (Kadus -> RW -> RT) --}}
+                        <div class="rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08] p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary/10">
+                                <div>
+                                    <p class="uppercase tracking-[0.08em] text-[10px] font-bold text-primary/70">CABANG 3</p>
+                                    <h4 class="font-heading font-bold text-sm text-ink">Pelaksana Kewilayahan</h4>
+                                </div>
+                                <x-badge tone="info">Dusun / RW / RT</x-badge>
+                            </div>
+
+                            <div class="space-y-2">
+                                @foreach ($hierarchy['kadus'] as $node)
+                                    <a href="{{ route('admin.aparatur.edit', $node) }}" wire:navigate class="block rounded-xl bg-white p-3 ring-1 ring-primary/15 hover:ring-primary/40 transition">
+                                        <p class="text-[10.5px] font-bold uppercase text-primary">{{ $node->jabatan_label }} @if($node->wilayah) · {{ $node->wilayah->nama }} @endif</p>
+                                        <p class="font-semibold text-sm text-ink mt-0.5">{{ $node->nama_lengkap }}</p>
+                                    </a>
+                                @endforeach
+
+                                <div class="pl-3 border-l-2 border-primary/25 space-y-2">
+                                    @forelse ($hierarchy['rw_rt'] as $node)
+                                        <a href="{{ route('admin.aparatur.edit', $node) }}" wire:navigate class="block rounded-xl bg-white/95 p-2.5 ring-1 ring-primary/[0.08] hover:bg-primary-light/40 transition">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-[10.5px] font-bold uppercase text-info">{{ $node->jabatan_label }}</span>
+                                                @if ($node->wilayah)
+                                                    <span class="text-[10.5px] font-mono text-ink-soft">{{ $node->wilayah->nama }}</span>
+                                                @endif
+                                            </div>
+                                            <p class="font-semibold text-xs text-ink mt-0.5">{{ $node->nama_lengkap }}</p>
+                                            @if ($node->parent)
+                                                <p class="text-[10.5px] text-ink-muted">Koordinasi: {{ $node->parent->nama_lengkap }}</p>
+                                            @endif
+                                        </a>
+                                    @empty
+                                        <p class="text-xs text-ink-muted italic">Belum ada Ketua RW / Ketua RT tercatat</p>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </x-card>
+
         {{-- Filter Bar --}}
         <form method="GET" action="{{ route('admin.aparatur.index') }}" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
             <input

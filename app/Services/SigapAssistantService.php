@@ -10,7 +10,6 @@ use App\Models\FasilitasDesa;
 use App\Models\JenisSurat;
 use App\Models\KategoriLaporan;
 use App\Models\Laporan;
-use App\Models\PotensiDesa;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
@@ -590,14 +589,12 @@ class SigapAssistantService
         $jumlahRw = Wilayah::where('tipe', 'rw')->count();
         $jumlahRt = Wilayah::where('tipe', 'rt')->count();
         $fasilitas = FasilitasDesa::query()->orderBy('nama')->pluck('nama')->take(6)->implode(', ');
-        $potensi = PotensiDesa::query()->orderBy('nama')->pluck('nama')->take(6)->implode(', ');
         $beritaTerbaru = Berita::query()->whereNotNull('published_at')->latest('published_at')->take(2)->pluck('judul')->implode(' | ');
 
         $summaryLines = [
             "Informasi resmi **{$namaDesa}** ({$alamat}):",
             "- Struktur wilayah tercatat: **{$jumlahDusun} Dusun**, **{$jumlahRw} RW**, dan **{$jumlahRt} RT**",
             '- Fasilitas desa: ' . ($fasilitas !== '' ? $fasilitas : 'Belum ada data fasilitas tercatat'),
-            '- Potensi desa: ' . ($potensi !== '' ? $potensi : 'Belum ada data potensi tercatat'),
         ];
 
         if ($beritaTerbaru !== '') {

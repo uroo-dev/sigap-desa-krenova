@@ -83,23 +83,20 @@ class PengaturanDesaTest extends TestCase
             ->assertSee('viewBox="0 0 40 40"', false);
 
         $logo1 = UploadedFile::fake()->image('logo-awal.png', 200, 200);
-        $kop1 = UploadedFile::fake()->image('kop-awal.png', 800, 200);
 
         $this->actingAs($this->admin)->put(route('admin.pengaturan.update'), [
             'nama_desa' => 'Desa Logo',
             'logo' => $logo1,
-            'kop_surat' => $kop1,
+            'kop_surat_html' => '<div style="text-align:center;"><strong>PEMERINTAH KABUPATEN LOGO</strong></div>',
         ])->assertRedirect(route('admin.pengaturan.edit'));
 
         $storedLogo1 = pengaturan('logo');
-        $storedKop1 = pengaturan('kop_surat');
+        $storedKopHtml = pengaturan('kop_surat_html');
 
         $this->assertNotNull($storedLogo1);
-        $this->assertNotNull($storedKop1);
+        $this->assertStringContainsString('PEMERINTAH KABUPATEN LOGO', (string) $storedKopHtml);
         $this->assertStringStartsWith('pengaturan/logo-', $storedLogo1);
-        $this->assertStringStartsWith('pengaturan/kop_surat-', $storedKop1);
         Storage::disk('public')->assertExists($storedLogo1);
-        Storage::disk('public')->assertExists($storedKop1);
 
         // Sidebar harus menampilkan file logo yang diunggah
         $this->actingAs($this->admin)

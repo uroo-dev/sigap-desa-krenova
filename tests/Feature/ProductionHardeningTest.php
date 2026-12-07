@@ -7,7 +7,6 @@ use App\Models\FasilitasDesa;
 use App\Models\JenisSurat;
 use App\Models\KategoriLaporan;
 use App\Models\Pengaturan;
-use App\Models\PotensiDesa;
 use App\Models\User;
 use App\Models\Wilayah;
 use Database\Seeders\DatabaseSeeder;
@@ -75,7 +74,6 @@ class ProductionHardeningTest extends TestCase
         $this->assertGreaterThan(0, KategoriLaporan::count());
         $this->assertGreaterThan(0, JenisSurat::count());
         $this->assertGreaterThan(0, Berita::count());
-        $this->assertSame(3, PotensiDesa::count());
         $this->assertSame(5, FasilitasDesa::count());
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengaturan;
+use App\Services\HtmlSanitizerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,8 +14,10 @@ use Illuminate\View\View;
 
 class PengaturanDesaController extends Controller
 {
+    public function __construct(private readonly HtmlSanitizerService $sanitizer) {}
+
     /**
-     * Tampilkan halaman pengaturan identitas dan konfigurasi peta desa.
+     * Tampilkan halaman pengaturan identitas, peta desa, logo, dan editor kop surat WYSIWYG.
      */
     public function edit(): View
     {
@@ -22,13 +25,38 @@ class PengaturanDesaController extends Controller
             ->pluck('value', 'key')
             ->toArray();
 
+        if (blank($pengaturan['kop_surat_html'] ?? null)) {
+            $kab = strtoupper((string) ($pengaturan['kabupaten'] ?? 'KABUPATEN CONTOH'));
+            $kec = strtoupper((string) ($pengaturan['kecamatan'] ?? 'KECAMATAN CONTOH'));
+            $desa = strtoupper((string) ($pengaturan['nama_desa'] ?? 'DESA CONTOH'));
+            $alamat = (string) ($pengaturan['alamat_kantor'] ?? 'Jl. Balai Desa No. 1');
+            $pos = (string) ($pengaturan['kode_pos'] ?? '');
+            $telp = (string) ($pengaturan['telepon_desa'] ?? '');
+            $email = (string) ($pengaturan['email_desa'] ?? '');
+
+            $barisKontak = collect([
+                $alamat,
+                $pos !== '' ? 'Kode Pos '.$pos : null,
+                $telp !== '' ? 'Telp. '.$telp : null,
+                $email !== '' ? 'Email: '.$email : null,
+            ])->filter()->implode(' · ');
+
+            $pengaturan['kop_surat_html'] = sprintf(
+                '<div style="text-align: center;"><p style="margin:0;"><strong>PEMERINTAH %s</strong></p><p style="margin:0;"><strong>%s</strong></p><p style="margin:2px 0;"><strong>KANTOR KEPALA %s</strong></p><p style="margin:0;">%s</p></div>',
+                e($kab),
+                e($kec),
+                e($desa),
+                e($barisKontak)
+            );
+        }
+
         return view('admin.pengaturan.edit', [
             'pengaturan' => $pengaturan,
         ]);
     }
 
     /**
-     * Simpan perubahan pengaturan identitas desa, peta default, serta file logo & kop surat.
+     * Simpan perubahan pengaturan identitas desa, peta default, logo, serta teks WYSIWYG kop surat resmi.
      */
     public function update(Request $request): RedirectResponse
     {
@@ -45,8 +73,8 @@ class PengaturanDesaController extends Controller
             'koordinat_lat' => ['nullable', 'numeric', 'between:-90,90'],
             'koordinat_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'zoom_default' => ['nullable', 'integer', 'between:1,20'],
+            'kop_surat_html' => ['nullable', 'string'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'kop_surat' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $textGroups = [
@@ -75,29 +103,31 @@ class PengaturanDesaController extends Controller
             }
         }
 
-        foreach (['logo', 'kop_surat'] as $fileKey) {
-            if (! $request->hasFile($fileKey)) {
-                continue;
-            }
+        if ($request->exists('kop_surat_html')) {
+            $rawKop = (string) ($validated['kop_surat_html'] ?? '');
+            $sanitizedKop = trim($rawKop) !== '' ? $this->sanitizer->sanitize($rawKop) : null;
+            Pengaturan::setValue('kop_surat_html', $sanitizedKop, 'text', 'surat');
+        }
 
-            $file = $request->file($fileKey);
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
             $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'png');
-            $filename = sprintf('%s-%d-%s.%s', $fileKey, time(), Str::lower(Str::random(4)), $ext);
+            $filename = sprintf('logo-%d-%s.%s', time(), Str::lower(Str::random(4)), $ext);
 
-            $oldPath = Pengaturan::query()->where('key', $fileKey)->value('value');
+            $oldPath = Pengaturan::query()->where('key', 'logo')->value('value');
             $storedPath = Storage::disk('public')->putFileAs('pengaturan', $file, $filename);
 
             if ($oldPath && $oldPath !== $storedPath && Storage::disk('public')->exists($oldPath)) {
                 Storage::disk('public')->delete($oldPath);
             }
 
-            Pengaturan::setValue($fileKey, $storedPath, 'file', 'media');
+            Pengaturan::setValue('logo', $storedPath, 'file', 'media');
         }
 
         Cache::forget(Pengaturan::CACHE_KEY);
 
         return redirect()
             ->route('admin.pengaturan.edit')
-            ->with('success', 'Pengaturan identitas desa berhasil disimpan.');
+            ->with('success', 'Pengaturan desa & kop surat berhasil diperbarui.');
     }
 }

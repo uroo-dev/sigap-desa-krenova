@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Http\Requests\Admin\BeritaRequest;
 use App\Livewire\Concerns\WithSigapAlerts;
 use App\Models\Berita;
+use App\Services\HtmlSanitizerService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -91,7 +92,7 @@ class BeritaTable extends Component
             'tipe' => $validated['tipe'],
             'published_at' => ! empty($validated['published_at']) ? $validated['published_at'] : null,
             'ringkasan' => $validated['ringkasan'] !== '' ? $validated['ringkasan'] : null,
-            'isi' => $validated['isi'],
+            'isi' => app(HtmlSanitizerService::class)->sanitize($validated['isi']),
         ];
 
         if ($this->foto) {

@@ -21,8 +21,8 @@ class DatabaseSeeder extends Seeder
             KategoriLaporanSeeder::class,
             JenisSuratSeeder::class,
             BeritaSeeder::class,
-            PotensiSeeder::class,
             FasilitasSeeder::class,
+            AparaturDesaSeeder::class,
         ]);
 
         if (app()->isLocal()) {

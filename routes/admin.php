@@ -12,7 +12,6 @@ use App\Http\Controllers\Admin\KeluargaController;
 use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\MasyarakatController;
 use App\Http\Controllers\Admin\PengaturanDesaController;
-use App\Http\Controllers\Admin\PotensiController;
 use App\Http\Controllers\Admin\ProfilAdminController;
 use App\Http\Controllers\Admin\RoleMatrixController;
 use App\Http\Controllers\Admin\SuratController;
@@ -99,13 +98,15 @@ Route::prefix('admin')
         Route::post('surat/{surat}/generate', [SuratController::class, 'generate'])->name('surat.generate')->middleware('perm:admin.surat.generate');
         Route::get('surat/{surat}/download', [SuratController::class, 'download'])->name('surat.download')->middleware('perm:admin.surat.view|admin.surat.generate');
 
-        // Data Masyarakat (Penduduk & Kartu Keluarga)
+        // Data Masyarakat (Penduduk, KK, Kelahiran, Kematian & Mutasi)
         Route::get('masyarakat', [MasyarakatController::class, 'index'])->name('masyarakat.index')->middleware('perm:admin.warga.view');
+        Route::post('masyarakat/mutasi', [MasyarakatController::class, 'storeMutasiDirect'])->name('masyarakat.mutasi.store')->middleware('perm:admin.warga.edit');
         Route::get('masyarakat/validasi', [MasyarakatController::class, 'validasi'])->name('masyarakat.validasi')->middleware('perm:admin.warga.view');
         Route::get('masyarakat/warga/lookup-nik', [WargaController::class, 'lookupNik'])->name('masyarakat.warga.lookup-nik')->middleware('perm:admin.warga.view|admin.aparatur.create|admin.aparatur.edit|admin.users.create|admin.users.edit');
         Route::post('masyarakat/warga/import', [WargaController::class, 'import'])->name('masyarakat.warga.import')->middleware('perm:admin.warga.export|admin.warga.create');
         Route::get('masyarakat/warga/export', [WargaController::class, 'export'])->name('masyarakat.warga.export')->middleware('perm:admin.warga.export');
         Route::get('masyarakat/warga/{warga}/ktp', [WargaController::class, 'fotoKtp'])->name('masyarakat.warga.ktp')->middleware('perm:admin.warga.view_nik');
+        Route::get('masyarakat/warga/{warga}/preview', [WargaController::class, 'preview'])->name('masyarakat.warga.preview')->middleware('perm:admin.warga.view');
         Route::post('masyarakat/warga/{warga}/mutasi', [WargaController::class, 'storeMutasi'])->name('masyarakat.warga.mutasi')->middleware('perm:admin.warga.edit');
         Route::get('masyarakat/warga', [WargaController::class, 'index'])->name('masyarakat.warga.index')->middleware('perm:admin.warga.view');
         Route::get('masyarakat/warga/create', [WargaController::class, 'create'])->name('masyarakat.warga.create')->middleware('perm:admin.warga.create');
@@ -115,17 +116,20 @@ Route::prefix('admin')
         Route::match(['put', 'patch'], 'masyarakat/warga/{warga}', [WargaController::class, 'update'])->name('masyarakat.warga.update')->middleware('perm:admin.warga.edit');
         Route::delete('masyarakat/warga/{warga}', [WargaController::class, 'destroy'])->name('masyarakat.warga.destroy')->middleware('perm:admin.warga.delete');
 
+        Route::get('masyarakat/keluarga/lookup', [KeluargaController::class, 'lookup'])->name('masyarakat.keluarga.lookup')->middleware('perm:admin.warga.view');
         Route::get('masyarakat/keluarga/export', [KeluargaController::class, 'export'])->name('masyarakat.keluarga.export')->middleware('perm:admin.warga.export');
         Route::get('masyarakat/keluarga', [KeluargaController::class, 'index'])->name('masyarakat.keluarga.index')->middleware('perm:admin.warga.view');
         Route::get('masyarakat/keluarga/create', [KeluargaController::class, 'create'])->name('masyarakat.keluarga.create')->middleware('perm:admin.warga.create');
         Route::post('masyarakat/keluarga', [KeluargaController::class, 'store'])->name('masyarakat.keluarga.store')->middleware('perm:admin.warga.create');
         Route::get('masyarakat/keluarga/{keluarga}', [KeluargaController::class, 'show'])->name('masyarakat.keluarga.show')->middleware('perm:admin.warga.view');
+        Route::get('masyarakat/keluarga/{keluarga}/preview', [KeluargaController::class, 'preview'])->name('masyarakat.keluarga.preview')->middleware('perm:admin.warga.view');
+        Route::post('masyarakat/keluarga/{keluarga}/anggota', [KeluargaController::class, 'storeAnggota'])->name('masyarakat.keluarga.anggota.store')->middleware('perm:admin.warga.edit|admin.warga.create');
+        Route::delete('masyarakat/keluarga/{keluarga}/anggota/{warga}', [KeluargaController::class, 'removeAnggota'])->name('masyarakat.keluarga.anggota.remove')->middleware('perm:admin.warga.edit');
         Route::get('masyarakat/keluarga/{keluarga}/edit', [KeluargaController::class, 'edit'])->name('masyarakat.keluarga.edit')->middleware('perm:admin.warga.edit');
         Route::match(['put', 'patch'], 'masyarakat/keluarga/{keluarga}', [KeluargaController::class, 'update'])->name('masyarakat.keluarga.update')->middleware('perm:admin.warga.edit');
         Route::delete('masyarakat/keluarga/{keluarga}', [KeluargaController::class, 'destroy'])->name('masyarakat.keluarga.destroy')->middleware('perm:admin.warga.delete');
 
-        // Potensi & Fasilitas
-        Route::get('potensi', [PotensiController::class, 'index'])->name('potensi.index')->middleware('perm:admin.potensi.view');
+        // Fasilitas Desa
         Route::get('fasilitas', [FasilitasController::class, 'index'])->name('fasilitas.index')->middleware('perm:admin.fasilitas.view');
 
         // Log & Backup

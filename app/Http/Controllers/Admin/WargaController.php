@@ -11,10 +11,12 @@ use App\Models\MutasiWarga;
 use App\Models\Warga;
 use App\Models\Wilayah;
 use App\Support\SiakStandards;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -273,5 +275,53 @@ class WargaController extends Controller
             'alamat' => $warga->alamat,
             'email' => $warga->user?->email,
         ]);
+    }
+
+    /**
+     * Pratinjau & cetak KTP Elektronik + Formulir Biodata Penduduk (F-1.01) sesuai format Dukcapil RI.
+     */
+    public function preview(Request $request, Warga $warga): View|Response
+    {
+        $warga->load(['rt.parent', 'rt.dusun', 'keluarga']);
+        $canViewFullNik = Auth::user()?->hasRole('admin') ?? false;
+
+        if ($canViewFullNik) {
+            activity('akses_nik')
+                ->performedOn($warga)
+                ->causedBy(Auth::user())
+                ->withProperties(['user_id' => Auth::id(), 'source' => 'cetak_ktp_biodata'])
+                ->log('Membuka pratinjau cetak KTP / Biodata F-1.01');
+        }
+
+        $identitas = [
+            'nama_desa' => pengaturan('nama_desa', 'Desa Contoh'),
+            'kecamatan' => pengaturan('kecamatan', '-'),
+            'kabupaten' => pengaturan('kabupaten', '-'),
+            'provinsi' => pengaturan('provinsi', '-'),
+            'kode_pos' => pengaturan('kode_pos', '-'),
+        ];
+
+        $logoBase64 = null;
+        $logoPath = pengaturan('logo');
+        if ($logoPath && Storage::disk('public')->exists($logoPath)) {
+            $raw = Storage::disk('public')->get($logoPath);
+            $mime = Storage::disk('public')->mimeType($logoPath) ?: 'image/png';
+            $logoBase64 = 'data:'.$mime.';base64,'.base64_encode($raw);
+        }
+
+        $viewData = [
+            'warga' => $warga,
+            'canViewFullNik' => $canViewFullNik,
+            'identitas' => $identitas,
+            'logoBase64' => $logoBase64,
+        ];
+
+        if ($request->query('format') === 'pdf') {
+            $pdf = Pdf::loadView('pdf.ktp-biodata', $viewData)->setPaper('a4', 'portrait');
+
+            return $pdf->stream('ktp-biodata-'.$warga->id.'.pdf');
+        }
+
+        return view('admin.masyarakat.warga-preview', $viewData);
     }
 }

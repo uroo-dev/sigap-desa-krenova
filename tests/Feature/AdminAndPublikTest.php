@@ -167,7 +167,6 @@ class AdminAndPublikTest extends TestCase
 
         $this->get(route('home'))->assertOk();
         $this->get(route('publik.peta'))->assertOk();
-        $this->get(route('publik.potensi'))->assertOk();
         $this->get(route('publik.informasi'))->assertOk();
         $this->get(route('publik.informasi.detail', $berita->slug))->assertOk();
 

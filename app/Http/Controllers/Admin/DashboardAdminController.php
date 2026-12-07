@@ -5,11 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\LaporanStatus;
 use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AparaturDesa;
+use App\Models\Berita;
+use App\Models\FasilitasDesa;
+use App\Models\Keluarga;
 use App\Models\Laporan;
+use App\Models\MutasiWarga;
 use App\Models\Notifikasi;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
+use App\Models\Wilayah;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -103,6 +109,27 @@ class DashboardAdminController extends Controller
             'storage' => is_link(public_path('storage')),
         ];
 
+        $wargaAktifL = Warga::query()->aktif()->where('jenis_kelamin', 'L')->count();
+        $wargaAktifP = Warga::query()->aktif()->where('jenis_kelamin', 'P')->count();
+
+        $stats = [
+            'warga_aktif' => $wargaAktifL + $wargaAktifP,
+            'warga_l' => $wargaAktifL,
+            'warga_p' => $wargaAktifP,
+            'total_kk' => Keluarga::count(),
+            'total_dusun' => Wilayah::where('tipe', 'dusun')->count(),
+            'total_rw' => Wilayah::where('tipe', 'rw')->count(),
+            'total_rt' => Wilayah::rt()->count(),
+            'aparatur_aktif' => AparaturDesa::aktif()->count(),
+            'fasilitas' => FasilitasDesa::count(),
+            'berita' => Berita::count(),
+            'kelahiran' => MutasiWarga::where('tipe', 'lahir')->count(),
+            'kematian' => MutasiWarga::where('tipe', 'wafat')->count(),
+            'mutasi' => MutasiWarga::count(),
+            'surat_terbit' => Surat::whereIn('status', [SuratStatus::DISETUJUI_KADES->value, SuratStatus::DITERBITKAN->value])->count(),
+            'laporan_selesai' => Laporan::whereIn('status', [LaporanStatus::SELESAI_RT->value, LaporanStatus::DIVALIDASI_KADES->value, LaporanStatus::ARSIP->value])->count(),
+        ];
+
         return view('admin.dashboard', [
             'totalUser' => User::count(),
             'totalWarga' => Warga::count(),
@@ -113,6 +140,7 @@ class DashboardAdminController extends Controller
             'suratStatusCounts' => $suratStatusCounts,
             'aktivitasTerbaru' => $aktivitasTerbaru,
             'health' => $health,
+            'stats' => $stats,
         ]);
     }
 

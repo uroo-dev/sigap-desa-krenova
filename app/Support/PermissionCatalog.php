@@ -137,13 +137,12 @@ final class PermissionCatalog
                     'delete' => ['name' => 'admin.jenis_surat.delete', 'label' => 'Hapus'],
                 ],
             ],
-            'potensi_fasilitas' => [
-                'label' => 'Potensi & Fasilitas Desa',
-                'description' => 'Direktori potensi ekonomi/wisata dan titik lokasi fasilitas desa.',
+            'fasilitas' => [
+                'label' => 'Fasilitas Desa',
+                'description' => 'Direktori dan titik lokasi fasilitas umum desa pada peta.',
                 'icon' => 'building-2',
                 'group' => 'Panel Admin & Master Data',
                 'actions' => [
-                    'potensi' => ['name' => 'admin.potensi.view', 'label' => 'Kelola Potensi'],
                     'fasilitas' => ['name' => 'admin.fasilitas.view', 'label' => 'Kelola Fasilitas'],
                 ],
             ],

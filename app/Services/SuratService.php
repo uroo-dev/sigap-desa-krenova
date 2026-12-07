@@ -384,6 +384,9 @@ class SuratService
             'formFieldLabels' => collect($jenis?->effectiveFormFields() ?? [])->pluck('label', 'key')->all(),
             'logoBase64' => $this->imageToDataUri(pengaturan('logo')),
             'kopBase64' => $this->imageToDataUri(pengaturan('kop_surat')),
+            'kopHtml' => ($rawKopHtml = pengaturan('kop_surat_html'))
+                ? $this->sanitizer->sanitize((string) $rawKopHtml)
+                : null,
             'identitas' => [
                 'nama_desa' => pengaturan('nama_desa', 'Desa Contoh'),
                 'kecamatan' => pengaturan('kecamatan', ''),

@@ -10,12 +10,15 @@
             <x-button :href="route('admin.masyarakat.index')" :navigate="true" variant="outline" size="md" icon="arrow-left">
                 Kembali ke Data Masyarakat
             </x-button>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 @if ($warga->keluarga)
                     <x-button :href="route('admin.masyarakat.keluarga.show', $warga->keluarga)" :navigate="true" variant="secondary" size="md" icon="home">
                         Lihat Kartu Keluarga
                     </x-button>
                 @endif
+                <x-button :href="route('admin.masyarakat.warga.preview', $warga)" target="_blank" variant="outline" size="md" icon="printer">
+                    Pratinjau &amp; Cetak KTP / F-1.01
+                </x-button>
                 <x-button :href="route('admin.masyarakat.warga.edit', $warga)" :navigate="true" variant="primary" size="md" icon="pencil">
                     Edit Data Warga
                 </x-button>
@@ -26,9 +29,24 @@
             <div class="lg:col-span-7">
                 <x-card title="Biodata Penduduk (Standar SIAK)" subtitle="Akses NIK &amp; KTP lengkap tercatat otomatis pada log keamanan">
                     <dl class="space-y-2.5 text-sm">
-                        <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
+                        <div class="flex justify-between items-center gap-4 py-2 border-b border-primary/[0.06]" x-data="{ showNik: true }">
                             <dt class="text-ink-soft">NIK</dt>
-                            <dd class="font-mono font-bold text-ink tabular-nums">{{ $canViewFullNik ? $warga->nik : $warga->masked_nik }}</dd>
+                            <dd class="inline-flex items-center gap-2 font-mono font-bold text-ink tabular-nums">
+                                @if ($canViewFullNik)
+                                    <span x-text="showNik ? '{{ $warga->nik }}' : '{{ $warga->masked_nik }}'">{{ $warga->nik }}</span>
+                                    <button
+                                        type="button"
+                                        @click="showNik = !showNik"
+                                        :title="showNik ? 'Sembunyikan NIK' : 'Tampilkan NIK lengkap'"
+                                        class="inline-flex items-center justify-center w-7 h-7 rounded-full text-ink-muted hover:text-primary hover:bg-primary-light/70 transition cursor-pointer"
+                                    >
+                                        <i x-show="!showNik" x-cloak data-lucide="eye" class="w-4 h-4"></i>
+                                        <i x-show="showNik" data-lucide="eye-off" class="w-4 h-4"></i>
+                                    </button>
+                                @else
+                                    <span>{{ $warga->masked_nik }}</span>
+                                @endif
+                            </dd>
                         </div>
                         <div class="flex justify-between gap-4 py-2 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Nama Lengkap</dt>
