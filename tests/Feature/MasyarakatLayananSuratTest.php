@@ -264,6 +264,12 @@ class MasyarakatLayananSuratTest extends TestCase
         ]);
 
         $this->actingAs($this->warga)
+            ->get(route('masyarakat.pengajuan.index'))
+            ->assertOk()
+            ->assertSee('Surat Keterangan Domisili')
+            ->assertSee('470/0009/DS-CONTOH/2026');
+
+        $this->actingAs($this->warga)
             ->get(route('masyarakat.arsip.index'))
             ->assertOk()
             ->assertSee('470/0009/DS-CONTOH/2026');

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\RoleName;
+use App\Models\Notifikasi;
 use App\Models\User;
 use Database\Seeders\MasyarakatTestSeeder;
 use Database\Seeders\RoleSeeder;
@@ -48,6 +49,27 @@ class MasyarakatDashboardTest extends TestCase
 
         $this->actingAs($admin)->get(route('masyarakat.dashboard'))->assertForbidden();
         $this->actingAs($kades)->get(route('masyarakat.dashboard'))->assertForbidden();
+    }
+
+    public function test_masyarakat_can_view_notifikasi_index(): void
+    {
+        $this->seed(RoleSeeder::class);
+
+        $masyarakat = User::factory()->create(['is_active' => true]);
+        $masyarakat->assignRole(RoleName::MASYARAKAT->value);
+
+        Notifikasi::create([
+            'user_id' => $masyarakat->id,
+            'judul' => 'Status Laporan Diperbarui',
+            'pesan' => 'Laporan Anda sedang ditindaklanjuti oleh Ketua RT.',
+            'url' => '/masyarakat/laporan-saya',
+        ]);
+
+        $this->actingAs($masyarakat)
+            ->get(route('masyarakat.notifikasi.index'))
+            ->assertOk()
+            ->assertSee('Status Laporan Diperbarui')
+            ->assertSee('Belum Dibaca');
     }
 
     public function test_guest_is_redirected_to_login(): void
