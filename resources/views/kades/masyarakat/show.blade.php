@@ -2,28 +2,24 @@
 
 @section('title', $warga->nama_lengkap . ' — Data Masyarakat')
 @section('page-title', 'Detail Data Warga')
-@section('page-subtitle', 'Akses baca khusus Kepala Desa (tercatat pada log audit akses NIK)')
+@section('page-subtitle', 'Ringkasan biodata kependudukan warga wilayah desa (mode baca)')
 
 @section('content')
     <div class="space-y-5" data-gsap="fade-up">
         <div class="flex items-center justify-between gap-3">
-            <x-button :href="route('kades.masyarakat.index')" :navigate="true" variant="outline" size="md" icon="arrow-left">
-                Kembali ke Daftar Warga
+            <x-button :href="route('kades.masyarakat.index')" :navigate="true" variant="outline" size="sm" icon="arrow-left">
+                Kembali
             </x-button>
             <x-badge tone="primary">Mode Baca (Read-Only)</x-badge>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-6">
-                <x-card title="Biodata Kependudukan" subtitle="NIK lengkap ditampilkan khusus otoritas Kepala Desa">
+                <x-card title="Biodata Kependudukan">
                     <dl class="space-y-2.5 text-sm">
                         <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Nama Lengkap</dt>
                             <dd class="font-semibold text-ink">{{ $warga->nama_lengkap }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
-                            <dt class="text-ink-soft">NIK</dt>
-                            <dd class="font-mono font-bold text-primary tabular-nums">{{ $warga->nik }}</dd>
                         </div>
                         <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Tempat / Tanggal Lahir</dt>
@@ -39,7 +35,7 @@
                         </div>
                         <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Status Kependudukan</dt>
-                            <dd><x-badge tone="success">{{ ucfirst($warga->status_kependudukan) }}</x-badge></dd>
+                            <dd><x-badge :tone="$warga->status_kependudukan === 'aktif' ? 'success' : 'neutral'">{{ ucfirst($warga->status_kependudukan) }}</x-badge></dd>
                         </div>
                         <div class="flex justify-between gap-4 py-1.5">
                             <dt class="text-ink-soft">Alamat / RT</dt>
@@ -60,9 +56,14 @@
                                 <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
                                     <div>
                                         <p class="font-semibold text-ink">{{ $anggota->nama_lengkap }}</p>
-                                        <p class="text-ink-soft font-mono">{{ $anggota->masked_nik }}</p>
+                                        <p class="text-ink-soft">
+                                            {{ $anggota->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}
+                                            @if ($anggota->tanggal_lahir)
+                                                &bull; {{ $anggota->tanggal_lahir->format('d M Y') }}
+                                            @endif
+                                        </p>
                                     </div>
-                                    <x-badge tone="neutral">{{ ucwords(str_replace('_', ' ', $anggota->status_keluarga)) }}</x-badge>
+                                    <x-badge tone="neutral">{{ ucwords(str_replace('_', ' ', (string) $anggota->status_keluarga)) }}</x-badge>
                                 </div>
                             @endforeach
                         </div>
@@ -77,7 +78,7 @@
                             @foreach ($warga->mutasi as $mutasi)
                                 <div class="p-3 rounded-xl bg-primary-softer/60">
                                     <div class="flex justify-between font-semibold text-ink">
-                                        <span>{{ ucfirst($mutasi->jenis) }}</span>
+                                        <span>{{ ucwords(str_replace('_', ' ', (string) ($mutasi->tipe ?? $mutasi->jenis ?? 'mutasi'))) }}</span>
                                         <span class="font-mono text-ink-soft">{{ $mutasi->tanggal?->format('d M Y') }}</span>
                                     </div>
                                     <p class="text-ink-soft mt-0.5">{{ $mutasi->keterangan ?? '-' }}</p>

@@ -9,7 +9,6 @@ use App\Models\Warga;
 use Database\Seeders\KadesTestSeeder;
 use Database\Seeders\RtTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class RtWargaTest extends TestCase
@@ -30,7 +29,7 @@ class RtWargaTest extends TestCase
         $this->kades = User::where('email', 'kades@sigap.test')->firstOrFail();
     }
 
-    public function test_rt_sees_masked_nik_in_list_and_full_nik_with_activitylog_in_detail(): void
+    public function test_rt_cannot_see_nik_in_list_or_detail_and_respects_rt_isolation(): void
     {
         $wargaRt1 = Warga::where('rt_id', $this->rt1->rt_id)->where('nama_lengkap', 'Slamet Riyadi')->firstOrFail();
         $wargaRt2 = Warga::where('rt_id', '!=', $this->rt1->rt_id)->firstOrFail();
@@ -39,21 +38,18 @@ class RtWargaTest extends TestCase
             ->get(route('rt.warga.index'))
             ->assertOk()
             ->assertSee('Slamet Riyadi')
-            ->assertSee($wargaRt1->masked_nik)
+            ->assertDontSee($wargaRt1->masked_nik)
             ->assertDontSee($wargaRt1->nik)
             ->assertDontSee($wargaRt2->nama_lengkap);
 
         $this->actingAs($this->rt1)
             ->get(route('rt.warga.show', $wargaRt1))
             ->assertOk()
-            ->assertSee($wargaRt1->nik);
+            ->assertSee('Slamet Riyadi')
+            ->assertDontSee($wargaRt1->nik)
+            ->assertDontSee($wargaRt1->masked_nik);
 
-        $this->assertTrue(
-            Activity::where('log_name', 'akses_nik')
-                ->where('subject_id', $wargaRt1->id)
-                ->where('causer_id', $this->rt1->id)
-                ->exists()
-        );
+        $this->assertFalse($this->rt1->can('viewFullNik', $wargaRt1));
     }
 
     public function test_rt_can_record_mutasi_and_is_isolated_from_other_rt_warga(): void

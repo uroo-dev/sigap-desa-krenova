@@ -75,22 +75,11 @@ class MasyarakatKadesController extends Controller
         ]);
     }
 
-    public function show(Request $request, Warga $warga): View
+    public function show(Warga $warga): View
     {
         $this->authorize('view', $warga);
-        $this->authorize('viewFullNik', $warga);
 
         $warga->load(['rt', 'keluarga.anggota', 'mutasi.user']);
-
-        activity('akses_nik')
-            ->performedOn($warga)
-            ->causedBy(Auth::user())
-            ->withProperties([
-                'user_id' => Auth::id(),
-                'role' => 'kepala_desa',
-                'ip_address' => $request->ip(),
-            ])
-            ->log('Kepala Desa melihat NIK lengkap warga');
 
         return view('kades.masyarakat.show', [
             'warga' => $warga,

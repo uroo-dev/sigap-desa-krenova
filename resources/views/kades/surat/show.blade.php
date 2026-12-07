@@ -11,7 +11,6 @@
         $extraIsian = collect($surat->data_isian ?? [])->except(['_pemohon']);
         $fieldLabels = collect($surat->jenis?->effectiveFormFields() ?? [])->pluck('label', 'key')->all();
         $warga = $surat->user?->warga;
-        $maskedNik = $warga ? $warga->masked_nik : (! empty($pemohonArr['nik']) ? '•••• •••• '.substr((string) $pemohonArr['nik'], -4) : '•••• •••• ••••');
     @endphp
 
     <div class="space-y-5" data-gsap="fade-up">
@@ -31,7 +30,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {{-- Kolom Kiri: Info Surat, Biodata Masked NIK, Data Isian, Persyaratan, Aksi Kades --}}
+            {{-- Kolom Kiri: Info Surat, Biodata Pemohon, Data Isian, Persyaratan, Aksi Kades --}}
             <div class="lg:col-span-5 space-y-5">
                 <x-card title="Informasi Pengajuan" subtitle="Identitas pemohon, persyaratan, dan data isian surat">
                     <dl class="space-y-2.5 text-sm">
@@ -42,10 +41,6 @@
                         <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Pemohon</dt>
                             <dd class="font-semibold text-ink text-right">{{ $pemohonArr['nama'] ?? $warga?->nama_lengkap ?? $surat->user?->name ?? '-' }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
-                            <dt class="text-ink-soft">NIK (Tersamar)</dt>
-                            <dd class="font-mono text-ink text-right">{{ $maskedNik }}</dd>
                         </div>
                         <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Wilayah RT</dt>

@@ -37,23 +37,12 @@ class WargaRtController extends Controller
         ]);
     }
 
-    public function show(Request $request, Warga $warga): View
+    public function show(Warga $warga): View
     {
         $this->ensureOwnedByCurrentRt($warga->rt_id);
         $this->authorize('view', $warga);
 
         $warga->load(['rt', 'keluarga.anggota', 'mutasi.user']);
-
-        activity('akses_nik')
-            ->performedOn($warga)
-            ->causedBy(Auth::user())
-            ->withProperties([
-                'user_id' => Auth::id(),
-                'role' => 'ketua_rt',
-                'rt_id' => $warga->rt_id,
-                'ip_address' => $request->ip(),
-            ])
-            ->log('Ketua RT melihat NIK lengkap warga');
 
         return view('rt.warga.show', [
             'warga' => $warga,

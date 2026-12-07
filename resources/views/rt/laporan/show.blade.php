@@ -109,9 +109,6 @@
                                     <span class="text-ink-muted">Pelapor</span>
                                     <p class="mt-0.5 font-semibold text-ink">
                                         {{ $laporan->user?->name ?? '-' }}
-                                        @if ($laporan->user?->warga?->masked_nik)
-                                            <span class="font-mono font-normal text-ink-soft">({{ $laporan->user->warga->masked_nik }})</span>
-                                        @endif
                                     </p>
                                 </div>
                                 <div>

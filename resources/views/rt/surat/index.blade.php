@@ -123,7 +123,6 @@
                                         $pemohonArr = is_array($item->data_isian['_pemohon'] ?? null) ? $item->data_isian['_pemohon'] : [];
                                         $warga = $item->user?->warga;
                                         $pemohonNama = $pemohonArr['nama'] ?? $warga?->nama_lengkap ?? $item->user?->name ?? '-';
-                                        $maskedNik = $warga?->masked_nik ?? (! empty($pemohonArr['nik']) ? substr((string) $pemohonArr['nik'], 0, 4) . '••••••••' . substr((string) $pemohonArr['nik'], -4) : null);
                                     @endphp
                                     <tr class="hover:bg-primary-light/30 transition-colors">
                                         <td class="px-6 py-4">
@@ -136,9 +135,6 @@
                                         </td>
                                         <td class="px-6 py-4 text-xs">
                                             <div class="font-medium text-ink">{{ $pemohonNama }}</div>
-                                            @if ($maskedNik)
-                                                <div class="font-mono text-[11px] text-ink-soft">{{ $maskedNik }}</div>
-                                            @endif
                                         </td>
                                         <td class="px-6 py-4 text-xs text-ink-soft tabular-nums">
                                             {{ ($item->tanggal_pengajuan ?? $item->created_at)?->format('d M Y') }}

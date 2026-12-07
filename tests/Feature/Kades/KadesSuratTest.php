@@ -37,7 +37,7 @@ class KadesSuratTest extends TestCase
         $this->actingAs($this->kades)
             ->get(route('kades.surat.show', $menunggu))
             ->assertOk()
-            ->assertSee('•••• •••• 9001')
+            ->assertDontSee('•••• •••• 9001')
             ->assertDontSee('3301010101019001');
 
         // Preview PDF stream valid

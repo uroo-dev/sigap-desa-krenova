@@ -34,10 +34,12 @@ class WargaPolicy
 
     public function viewFullNik(User $user, Warga $warga): bool
     {
-        return $user->hasAnyRole([
-            RoleName::ADMIN->value,
-            RoleName::KEPALA_DESA->value,
-        ]) || PermissionCatalog::userHasPermission($user, 'admin.warga.view_nik');
+        if ($warga->user_id !== null && (int) $warga->user_id === (int) $user->id) {
+            return true;
+        }
+
+        return $user->hasRole(RoleName::ADMIN->value)
+            || PermissionCatalog::userHasPermission($user, 'admin.warga.view_nik');
     }
 
     public function create(User $user): bool

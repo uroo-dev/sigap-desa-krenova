@@ -16,9 +16,6 @@
         ->all();
 
     $pemohonNama = $pemohonArr['nama'] ?? $warga?->nama_lengkap ?? $surat->user?->name ?? '-';
-    $maskedNik = $warga?->masked_nik ?? (! empty($pemohonArr['nik'])
-        ? substr((string) $pemohonArr['nik'], 0, 4) . '••••••••' . substr((string) $pemohonArr['nik'], -4)
-        : '-');
     $pemohonAlamat = $pemohonArr['alamat'] ?? $warga?->alamat ?? null;
 
     $defaultDecisionTab = ($errors->has('catatan_rt') && old('_action_mode') === 'tolak')
@@ -119,10 +116,6 @@
                                     <div class="py-2 flex items-center justify-between gap-4">
                                         <dt class="text-ink-soft">Nama Lengkap</dt>
                                         <dd class="font-semibold text-ink text-right">{{ $pemohonNama }}</dd>
-                                    </div>
-                                    <div class="py-2 flex items-center justify-between gap-4">
-                                        <dt class="text-ink-soft">NIK (Tersamar)</dt>
-                                        <dd class="font-mono text-ink text-right">{{ $maskedNik }}</dd>
                                     </div>
                                     @if ($pemohonAlamat)
                                         <div class="py-2 flex items-start justify-between gap-4">
