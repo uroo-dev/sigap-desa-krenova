@@ -112,15 +112,12 @@
                     @error('kategori') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-ink mb-1.5">Wilayah RT</label>
-                    <select wire:model="rt_id" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                        <option value="">Lintas RT / Umum Desa</option>
-                        @foreach ($rtList as $rt)
-                            <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <x-select label="Wilayah RT" wire:model="rt_id" placeholder="Cari wilayah RT...">
+                    <option value="">Lintas RT / Umum Desa</option>
+                    @foreach ($rtList as $rt)
+                        <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
+                    @endforeach
+                </x-select>
 
                 <div>
                     <label class="block text-xs font-semibold text-ink mb-1.5">Kondisi Bangunan / Sarana</label>

@@ -239,25 +239,19 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-ink mb-1.5">Pendidikan Terakhir</label>
-                        <select wire:model="pendidikan" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                            <option value="">Pilih Pendidikan...</option>
-                            @foreach (\App\Support\SiakStandards::PENDIDIKAN as $pend)
-                                <option value="{{ $pend }}">{{ $pend }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-select label="Pendidikan Terakhir" wire:model="pendidikan" placeholder="Cari pendidikan...">
+                        <option value="">Pilih Pendidikan...</option>
+                        @foreach (\App\Support\SiakStandards::PENDIDIKAN as $pend)
+                            <option value="{{ $pend }}">{{ $pend }}</option>
+                        @endforeach
+                    </x-select>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-ink mb-1.5">Pekerjaan (Sesuai KTP)</label>
-                        <select wire:model="pekerjaan" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                            <option value="">Pilih Pekerjaan...</option>
-                            @foreach (\App\Support\SiakStandards::PEKERJAAN as $pek)
-                                <option value="{{ $pek }}">{{ $pek }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-select label="Pekerjaan (Sesuai KTP)" wire:model="pekerjaan" placeholder="Cari jenis pekerjaan...">
+                        <option value="">Pilih Pekerjaan...</option>
+                        @foreach (\App\Support\SiakStandards::PEKERJAAN as $pek)
+                            <option value="{{ $pek }}">{{ $pek }}</option>
+                        @endforeach
+                    </x-select>
 
                     <div>
                         <label class="block text-xs font-semibold text-ink mb-1.5">Status Perkawinan</label>
@@ -297,35 +291,25 @@
             {{-- Langkah 3: Hubungan Keluarga, Wilayah & Domisili --}}
             <div @class(['space-y-4', 'hidden' => $formStep !== 3])>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-ink mb-1.5">Kartu Keluarga (KK)</label>
-                        <select wire:model="keluarga_id" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                            <option value="">Tanpa KK / Atur Nanti</option>
-                            @foreach ($keluargaList as $kk)
-                                <option value="{{ $kk->id }}">{{ $kk->masked_no_kk }} · {{ $kk->rt?->nama ?? '-' }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-select label="Kartu Keluarga (KK)" wire:model="keluarga_id" placeholder="Cari No. KK atau RT...">
+                        <option value="">Tanpa KK / Atur Nanti</option>
+                        @foreach ($keluargaList as $kk)
+                            <option value="{{ $kk->id }}">{{ $kk->masked_no_kk }} · {{ $kk->rt?->nama ?? '-' }}</option>
+                        @endforeach
+                    </x-select>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-ink mb-1.5">Status Hubungan Keluarga <span class="text-danger">*</span></label>
-                        <select wire:model="status_keluarga" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                            @foreach (\App\Support\SiakStandards::STATUS_KELUARGA as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        @error('status_keluarga') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
-                    </div>
+                    <x-select label="Status Hubungan Keluarga" wire:model="status_keluarga" required>
+                        @foreach (\App\Support\SiakStandards::STATUS_KELUARGA as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </x-select>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-ink mb-1.5">Wilayah RT</label>
-                        <select wire:model="rt_id" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                            <option value="">Pilih RT...</option>
-                            @foreach ($rtList as $rt)
-                                <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-select label="Wilayah RT" wire:model="rt_id" placeholder="Cari wilayah RT...">
+                        <option value="">Pilih RT...</option>
+                        @foreach ($rtList as $rt)
+                            <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
+                        @endforeach
+                    </x-select>
 
                     <div>
                         <label class="block text-xs font-semibold text-ink mb-1.5">Status Kependudukan</label>

@@ -155,25 +155,17 @@
                     <form wire:submit="saveQuickMember" class="space-y-4">
                         @if ($memberMode === 'existing')
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-ink mb-1.5">Pilih Penduduk Terdaftar <span class="text-danger">*</span></label>
-                                    <select wire:model="existingWargaId" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                                        <option value="">Pilih penduduk...</option>
-                                        @foreach ($availableWarga as $optW)
-                                            <option value="{{ $optW->id }}">{{ $optW->nama_lengkap }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('existingWargaId') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-ink mb-1.5">Status Hubungan Keluarga <span class="text-danger">*</span></label>
-                                    <select wire:model="memberStatusKeluarga" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                                        @foreach (\App\Support\SiakStandards::STATUS_KELUARGA as $hkKey => $hkLabel)
-                                            <option value="{{ $hkKey }}">{{ $hkLabel }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('memberStatusKeluarga') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
-                                </div>
+                                <x-select label="Pilih Penduduk Terdaftar" wire:model="existingWargaId" placeholder="Cari nama penduduk..." required>
+                                    <option value="">Pilih penduduk...</option>
+                                    @foreach ($availableWarga as $optW)
+                                        <option value="{{ $optW->id }}">{{ $optW->nama_lengkap }}</option>
+                                    @endforeach
+                                </x-select>
+                                <x-select label="Status Hubungan Keluarga" wire:model="memberStatusKeluarga" required>
+                                    @foreach (\App\Support\SiakStandards::STATUS_KELUARGA as $hkKey => $hkLabel)
+                                        <option value="{{ $hkKey }}">{{ $hkLabel }}</option>
+                                    @endforeach
+                                </x-select>
                             </div>
                         @else
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -376,24 +368,18 @@
                 @error('no_kk') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold text-ink mb-1.5">Wilayah RT</label>
-                    <select wire:model="rt_id" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                        <option value="">Pilih RT...</option>
-                        @foreach ($rtList as $rt)
-                            <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-ink mb-1.5">Tetapkan Kepala Keluarga</label>
-                    <select wire:model="kepala_warga_id" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                        <option value="">Atur Nanti (Langsung Tambah Setelah Simpan)</option>
-                        @foreach ($wargaOptions as $opt)
-                            <option value="{{ $opt->id }}">{{ $opt->nama_lengkap }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <x-select label="Wilayah RT" wire:model="rt_id" placeholder="Cari RT...">
+                    <option value="">Pilih RT...</option>
+                    @foreach ($rtList as $rt)
+                        <option value="{{ $rt->id }}">{{ $rt->nama }}</option>
+                    @endforeach
+                </x-select>
+                <x-select label="Tetapkan Kepala Keluarga" wire:model="kepala_warga_id" placeholder="Ketik nama calon kepala keluarga...">
+                    <option value="">Atur Nanti (Langsung Tambah Setelah Simpan)</option>
+                    @foreach ($wargaOptions as $opt)
+                        <option value="{{ $opt->id }}">{{ $opt->nama_lengkap }}</option>
+                    @endforeach
+                </x-select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>

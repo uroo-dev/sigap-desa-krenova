@@ -139,16 +139,12 @@
                     @error('tipe') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-ink mb-1.5">Wilayah Induk</label>
-                    <select wire:model="parent_id" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
-                        <option value="">Tanpa Induk (Tingkat Desa)</option>
-                        @foreach ($parents as $parent)
-                            <option value="{{ $parent->id }}">[{{ strtoupper($parent->tipe) }}] {{ $parent->nama }}</option>
-                        @endforeach
-                    </select>
-                    @error('parent_id') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
-                </div>
+                <x-select label="Wilayah Induk" wire:model="parent_id" placeholder="Cari dusun / RW / desa...">
+                    <option value="">Tanpa Induk (Tingkat Desa)</option>
+                    @foreach ($parents as $parent)
+                        <option value="{{ $parent->id }}">[{{ strtoupper($parent->tipe) }}] {{ $parent->nama }}</option>
+                    @endforeach
+                </x-select>
 
                 <div>
                     <label class="block text-xs font-semibold text-ink mb-1.5">Nama Wilayah <span class="text-danger">*</span></label>

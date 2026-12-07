@@ -330,26 +330,14 @@
                             @enderror
                         </div>
 
-                        <div>
-                            <label for="wilayah-parent-input" class="block text-xs font-semibold text-ink mb-1.5">
-                                Wilayah Induk
-                            </label>
-                            <select
-                                id="wilayah-parent-input"
-                                name="parent_id"
-                                class="w-full h-10 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
-                            >
-                                <option value="">Tanpa Induk (Tingkat Desa)</option>
-                                @foreach ($parents as $parent)
-                                    <option value="{{ $parent->id }}" @selected((string) $currentParent === (string) $parent->id)>
-                                        [{{ strtoupper($parent->tipe) }}] {{ $parent->nama }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('parent_id')
-                                <p class="mt-1 text-xs text-danger">{{ $message }}</p>
-                            @enderror
-                        </div>
+                        <x-select label="Wilayah Induk" id="wilayah-parent-input" name="parent_id" placeholder="Cari wilayah induk...">
+                            <option value="">Tanpa Induk (Tingkat Desa)</option>
+                            @foreach ($parents as $parent)
+                                <option value="{{ $parent->id }}" @selected((string) $currentParent === (string) $parent->id)>
+                                    [{{ strtoupper($parent->tipe) }}] {{ $parent->nama }}
+                                </option>
+                            @endforeach
+                        </x-select>
                     </div>
 
                     <div>
@@ -406,21 +394,12 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label for="wilayah-ketua-user-input" class="block text-xs font-semibold text-ink mb-1.5">
-                                Akun Pejabat / Ketua (Opsional)
-                            </label>
-                            <select
-                                id="wilayah-ketua-user-input"
-                                name="kepala_user_id"
-                                class="w-full h-10 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
-                            >
-                                <option value="">Tanpa akun tertaut</option>
-                                @foreach ($leaderUsers ?? [] as $lu)
-                                    <option value="{{ $lu->id }}" @selected((string) $currentKepalaUserId === (string) $lu->id)>{{ $lu->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <x-select label="Akun Pejabat / Ketua (Opsional)" id="wilayah-ketua-user-input" name="kepala_user_id" placeholder="Cari akun ketua / kadus...">
+                            <option value="">Tanpa akun tertaut</option>
+                            @foreach ($leaderUsers ?? [] as $lu)
+                                <option value="{{ $lu->id }}" @selected((string) $currentKepalaUserId === (string) $lu->id)>{{ $lu->name }}</option>
+                            @endforeach
+                        </x-select>
 
                         <div>
                             <label for="wilayah-ketua-nama-input" class="block text-xs font-semibold text-ink mb-1.5">
