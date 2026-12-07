@@ -106,14 +106,34 @@
         @else
             <div class="space-y-2.5 sm:space-y-3">
                 @foreach ($laporanList as $laporan)
-                    <div class="rounded-2xl bg-white/95 ring-1 ring-primary/[0.08] shadow-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-150 hover:ring-primary/20">
-                        <a
-                            href="{{ route('masyarakat.laporan-saya.show', $laporan) }}"
-                            wire:navigate
-                            class="font-heading font-bold text-sm sm:text-base text-ink hover:text-primary transition-colors line-clamp-2 min-w-0 flex-1"
-                        >
-                            {{ $laporan->judul }}
-                        </a>
+                    <div class="rounded-2xl bg-white/95 ring-1 ring-primary/[0.08] shadow-soft p-4 md:px-5 md:py-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-5 transition-all duration-150 hover:ring-primary/20 hover:shadow-lift">
+                        <div class="min-w-0 flex-1">
+                            <a
+                                href="{{ route('masyarakat.laporan-saya.show', $laporan) }}"
+                                wire:navigate
+                                class="font-heading font-bold text-sm sm:text-base text-ink hover:text-primary transition-colors line-clamp-2"
+                            >
+                                {{ $laporan->judul }}
+                            </a>
+
+                            {{-- Detail tambahan hanya di layar desktop agar tidak terasa terlalu kosong/ramping --}}
+                            @if (filled($laporan->deskripsi))
+                                <p class="hidden md:line-clamp-1 text-xs text-ink-soft mt-1">
+                                    {{ \Illuminate\Support\Str::limit((string) $laporan->deskripsi, 120) }}
+                                </p>
+                            @endif
+
+                            <div class="hidden md:flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted mt-1.5 tabular-nums">
+                                <span class="font-mono font-semibold text-primary">{{ $laporan->nomor_laporan }}</span>
+                                @if ($laporan->kategori)
+                                    <span>· {{ $laporan->kategori->nama }}</span>
+                                @endif
+                                @if ($laporan->rt)
+                                    <span>· {{ $laporan->rt->nama }}</span>
+                                @endif
+                                <span>· {{ $laporan->created_at?->format('d M Y') }}</span>
+                            </div>
+                        </div>
 
                         <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-primary/[0.06]">
                             <x-badge :status="$laporan->status" />
