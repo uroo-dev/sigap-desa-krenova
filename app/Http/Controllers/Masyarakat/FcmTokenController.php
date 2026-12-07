@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Masyarakat;
 
 use App\Http\Controllers\Controller;
 use App\Models\FcmToken;
-use App\Services\FirebaseCloudMessagingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -117,59 +116,6 @@ class FcmTokenController extends Controller
         return response()->json([
             'success' => true,
             'data' => $tokens,
-        ]);
-    }
-
-    /**
-     * Kirim push notification uji coba ke semua perangkat aktif user yang sedang login.
-     */
-    public function sendTest(Request $request, FirebaseCloudMessagingService $fcmService): JsonResponse
-    {
-        if (! $fcmService->isConfigured()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Konfigurasi Firebase belum aktif atau belum lengkap di server.',
-            ], 422);
-        }
-
-        $user = Auth::user();
-        $activeCount = FcmToken::forUser($user->id)->count();
-
-        if ($activeCount === 0) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Perangkat ini belum terdaftar. Izinkan notifikasi browser terlebih dahulu lalu coba lagi.',
-            ], 422);
-        }
-
-        $targetUrl = match (true) {
-            $user->hasRole('masyarakat') => route('masyarakat.notifikasi.index'),
-            default => url('/dashboard'),
-        };
-
-        $result = $fcmService->sendToUser(
-            $user->id,
-            'Uji Coba Notifikasi SIGAP',
-            'Push notification aktif dan berhasil diterima pada '.now()->format('H:i:s').'.',
-            [
-                'type' => 'fcm_test',
-                'tag' => 'sigap-test-'.now()->timestamp,
-            ],
-            $targetUrl
-        );
-
-        if ($result['success'] === 0) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal mengirim notifikasi ke FCM: '.($result['errors'][0] ?? 'Token tidak valid.'),
-                'result' => $result,
-            ], 502);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => "Notifikasi uji coba terkirim ke {$result['success']} perangkat.",
-            'result' => $result,
         ]);
     }
 }

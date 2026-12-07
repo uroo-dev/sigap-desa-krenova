@@ -21,9 +21,8 @@ require __DIR__.'/auth.php';
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Registrasi & uji coba FCM token untuk semua role terautentikasi (Masyarakat, RT, Kades, Admin)
+    // Registrasi FCM token untuk semua role terautentikasi (Masyarakat, RT, Kades, Admin)
     Route::post('/fcm-token', [FcmTokenController::class, 'store'])->name('fcm-token.store');
-    Route::post('/fcm-token/test', [FcmTokenController::class, 'sendTest'])->name('fcm-token.test');
     Route::delete('/fcm-token', [FcmTokenController::class, 'destroy'])->name('fcm-token.destroy');
     Route::get('/fcm-token', [FcmTokenController::class, 'index'])->name('fcm-token.index');
 
