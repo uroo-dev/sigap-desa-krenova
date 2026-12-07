@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Masyarakat\FcmTokenController;
 use App\Http\Controllers\Publik\VerifikasiController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,12 +11,20 @@ require __DIR__.'/publik.php';
 // Verifikasi publik keaslian QR surat resmi
 Route::get('/verifikasi/{token}', [VerifikasiController::class, 'show'])->name('verifikasi.show');
 
+// Konfigurasi Firebase JS untuk Service Worker Web Push
+Route::get('/firebase-config.js', [FcmTokenController::class, 'configJs'])->name('firebase.config-js');
+
 // Autentikasi lokal & Google OAuth
 require __DIR__.'/auth.php';
 
 // Area terautentikasi per role
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Registrasi FCM token untuk semua role terautentikasi (Masyarakat, RT, Kades, Admin)
+    Route::post('/fcm-token', [FcmTokenController::class, 'store'])->name('fcm-token.store');
+    Route::delete('/fcm-token', [FcmTokenController::class, 'destroy'])->name('fcm-token.destroy');
+    Route::get('/fcm-token', [FcmTokenController::class, 'index'])->name('fcm-token.index');
 
     require __DIR__.'/admin.php';
     require __DIR__.'/surat.php';

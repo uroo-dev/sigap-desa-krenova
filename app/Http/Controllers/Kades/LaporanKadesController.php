@@ -10,6 +10,7 @@ use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,9 @@ use Spatie\Activitylog\Models\Activity;
 
 class LaporanKadesController extends Controller
 {
+    public function __construct(
+        private readonly WhatsAppService $whatsappService,
+    ) {}
     /**
      * Daftar laporan untuk Kepala Desa (tab status, filter wilayah/kategori/tanggal, dan tampilan peta).
      */
@@ -258,6 +262,23 @@ class LaporanKadesController extends Controller
                 'tipe' => $tipe,
                 'url' => route('publik.laporan.detail', $laporan),
             ]);
+
+            // Kirim notifikasi WhatsApp ke warga untuk status selesai/divalidasi
+            $user = $laporan->user;
+            if ($user && filled($user->no_hp)) {
+                $isFinal = in_array($tipe, ['success', 'info']);
+                $isCompleted = str_contains(strtolower($judul), 'selesai') || str_contains(strtolower($judul), 'divalidasi');
+
+                if ($isFinal && $isCompleted) {
+                    $this->whatsappService->sendLaporanDiprosesNotifikasi(
+                        $user->no_hp,
+                        $user->name,
+                        $laporan->nomor_laporan,
+                        $laporan->status->label(),
+                        route('publik.laporan.detail', $laporan)
+                    );
+                }
+            }
         }
 
         User::role(RoleName::KETUA_RT->value)

@@ -10,6 +10,7 @@ use App\Models\Notifikasi;
 use App\Models\Surat;
 use App\Models\User;
 use App\Services\SuratService;
+use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -24,6 +25,7 @@ class SuratKadesController extends Controller
 {
     public function __construct(
         private readonly SuratService $suratService,
+        private readonly WhatsAppService $whatsappService,
     ) {}
 
     public function index(Request $request): View
@@ -242,6 +244,20 @@ class SuratKadesController extends Controller
             'tipe' => $tipe,
             'url' => route('surat.layanan.show', $surat),
         ]);
+
+        // Kirim notifikasi WhatsApp untuk surat diterbitkan
+        if ($tipe === 'success' && str_contains(strtolower($judul), 'diterbitkan')) {
+            $user = $surat->user;
+            if ($user && filled($user->no_hp)) {
+                $this->whatsappService->sendSuratTerbitkanNotifikasi(
+                    $user->no_hp,
+                    $user->name,
+                    $surat->nomor_surat ?? '-',
+                    $surat->jenis?->nama ?? 'Surat',
+                    route('surat.layanan.show', $surat)
+                );
+            }
+        }
     }
 
     private function clearSidebarCache(): void

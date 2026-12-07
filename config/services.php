@@ -41,4 +41,25 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI') ?: rtrim((string) env('APP_URL', 'http://localhost:8000'), '/').'/auth/google/callback',
     ],
 
+    'whatsapp' => [
+        'base_url' => env('WA_BASE_URL', 'https://graph.facebook.com/v18.0'),
+        'token' => env('WA_TOKEN'),
+        'phone_number_id' => env('WA_PHONE_NUMBER_ID'),
+    ],
+
+    'firebase' => [
+        'enabled' => env('FIREBASE_ENABLED', false),
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+        'private_key' => env('FIREBASE_PRIVATE_KEY'),
+        'client_email' => env('FIREBASE_CLIENT_EMAIL'),
+        'access_token' => env('FIREBASE_ACCESS_TOKEN'),
+        'api_key' => env('FIREBASE_API_KEY'),
+        'auth_domain' => env('FIREBASE_AUTH_DOMAIN'),
+        'storage_bucket' => env('FIREBASE_STORAGE_BUCKET'),
+        'messaging_sender_id' => env('FIREBASE_MESSAGING_SENDER_ID'),
+        'app_id' => env('FIREBASE_APP_ID'),
+        'measurement_id' => env('FIREBASE_MEASUREMENT_ID'),
+        'vapid_key' => env('FIREBASE_VAPID_KEY'),
+    ],
+
 ];
