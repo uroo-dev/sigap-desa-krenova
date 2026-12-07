@@ -47,65 +47,53 @@
             </div>
         </section>
 
-        {{-- 2. Stat Cards: Selalu 2-Side (2 Kolom) di Mobile, 4 Kolom di Desktop --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-secondary-light text-primary flex items-center justify-center shrink-0">
-                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                    </div>
-                    <span class="text-[10px] font-semibold text-ink-muted">Semua</span>
+        {{-- 2. Stat Cards: 2-Side Compact & Clean di Mobile, 4 Kolom di Desktop --}}
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft px-3 py-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-secondary-light text-primary flex items-center justify-center shrink-0">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
                 </div>
-                <div class="mt-3">
-                    <p class="font-heading text-2xl sm:text-[28px] font-extrabold tracking-tightest tabular-nums text-ink leading-none">
+                <div class="min-w-0">
+                    <p class="text-[11px] sm:text-xs font-medium text-ink-soft truncate">Total Laporan</p>
+                    <p class="font-heading text-lg sm:text-2xl font-extrabold tracking-tightest tabular-nums text-ink leading-tight">
                         {{ number_format($laporan['total_laporan']) }}
                     </p>
-                    <p class="mt-1.5 text-[11px] sm:text-xs font-medium text-ink-soft truncate">Total Laporan</p>
                 </div>
             </div>
 
-            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
-                        <i data-lucide="clock" class="w-4 h-4"></i>
-                    </div>
-                    <span class="text-[10px] font-semibold text-warning">Baru</span>
+            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft px-3 py-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
                 </div>
-                <div class="mt-3">
-                    <p class="font-heading text-2xl sm:text-[28px] font-extrabold tracking-tightest tabular-nums text-ink leading-none">
+                <div class="min-w-0">
+                    <p class="text-[11px] sm:text-xs font-medium text-ink-soft truncate">Menunggu</p>
+                    <p class="font-heading text-lg sm:text-2xl font-extrabold tracking-tightest tabular-nums text-ink leading-tight">
                         {{ number_format($laporan['laporan_menunggu']) }}
                     </p>
-                    <p class="mt-1.5 text-[11px] sm:text-xs font-medium text-ink-soft truncate">Menunggu</p>
                 </div>
             </div>
 
-            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
-                        <i data-lucide="loader" class="w-4 h-4"></i>
-                    </div>
-                    <span class="text-[10px] font-semibold text-info">Aktif</span>
+            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft px-3 py-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-info/10 text-info flex items-center justify-center shrink-0">
+                    <i data-lucide="loader" class="w-4 h-4"></i>
                 </div>
-                <div class="mt-3">
-                    <p class="font-heading text-2xl sm:text-[28px] font-extrabold tracking-tightest tabular-nums text-ink leading-none">
+                <div class="min-w-0">
+                    <p class="text-[11px] sm:text-xs font-medium text-ink-soft truncate">Dalam Proses</p>
+                    <p class="font-heading text-lg sm:text-2xl font-extrabold tracking-tightest tabular-nums text-ink leading-tight">
                         {{ number_format($laporan['laporan_dalam_proses']) }}
                     </p>
-                    <p class="mt-1.5 text-[11px] sm:text-xs font-medium text-ink-soft truncate">Dalam Proses</p>
                 </div>
             </div>
 
-            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
-                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    </div>
-                    <span class="text-[10px] font-semibold text-success">Tuntas</span>
+            <div class="rounded-2xl bg-white/95 ring-1 ring-black/[0.04] shadow-soft px-3 py-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                 </div>
-                <div class="mt-3">
-                    <p class="font-heading text-2xl sm:text-[28px] font-extrabold tracking-tightest tabular-nums text-ink leading-none">
+                <div class="min-w-0">
+                    <p class="text-[11px] sm:text-xs font-medium text-ink-soft truncate">Selesai</p>
+                    <p class="font-heading text-lg sm:text-2xl font-extrabold tracking-tightest tabular-nums text-ink leading-tight">
                         {{ number_format($laporan['laporan_selesai']) }}
                     </p>
-                    <p class="mt-1.5 text-[11px] sm:text-xs font-medium text-ink-soft truncate">Selesai</p>
                 </div>
             </div>
         </section>
