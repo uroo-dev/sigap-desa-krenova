@@ -101,14 +101,14 @@ class FirebaseCloudMessagingService
 
     protected function sign(string $data, string $privateKey): string
     {
-        $privateKeyResource = openssl_get_privatekey($privateKey);
+        $normalizedKey = str_replace('\n', "\n", $privateKey);
+        $privateKeyResource = openssl_get_privatekey($normalizedKey);
         if (! $privateKeyResource) {
             return '';
         }
 
         $signature = '';
         openssl_sign($data, $signature, $privateKeyResource, OPENSSL_ALGO_SHA256);
-        openssl_free_key($privateKeyResource);
 
         return $this->base64UrlEncode($signature);
     }
