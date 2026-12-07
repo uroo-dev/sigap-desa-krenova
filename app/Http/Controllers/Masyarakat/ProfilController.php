@@ -128,11 +128,8 @@ class ProfilController extends Controller
     public function updateTtd(Request $request, SignatureStorageService $signatureService): RedirectResponse
     {
         $validated = $request->validate([
-            'ttd' => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
+            'ttd_data' => ['nullable', 'string', SignatureStorageService::base64PngRule()],
             'hapus_ttd' => ['sometimes', 'boolean'],
-        ], [
-            'ttd.mimes' => 'Spesimen tanda tangan harus berformat PNG atau JPG.',
-            'ttd.max' => 'Ukuran maksimal file tanda tangan adalah 1 MB.',
         ]);
 
         $user = Auth::user();
@@ -154,11 +151,11 @@ class ProfilController extends Controller
                 ->with('success', 'Spesimen tanda tangan berhasil dihapus.');
         }
 
-        if (! $request->hasFile('ttd')) {
-            return back()->withErrors(['ttd' => 'Silakan pilih file tanda tangan PNG/JPG terlebih dahulu.']);
+        if (blank($validated['ttd_data'] ?? null)) {
+            return back()->withErrors(['ttd_data' => 'Silakan gambar tanda tangan Anda pada kanvas terlebih dahulu.']);
         }
 
-        $storedPath = $signatureService->storeUploadedFile($request->file('ttd'), "ttd-warga-{$user->id}", $user->ttd_path);
+        $storedPath = $signatureService->storeBase64Png((string) $validated['ttd_data'], "warga-{$user->id}", $user->ttd_path);
 
         $user->update([
             'ttd_path' => $storedPath,

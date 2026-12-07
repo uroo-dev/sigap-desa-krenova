@@ -72,9 +72,11 @@ class MasyarakatRevisiTest extends TestCase
         $this->assertNotNull($this->warga->fresh()->avatar);
         Storage::disk('public')->assertExists((string) $this->warga->fresh()->avatar);
 
+        $samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
         $this->actingAs($this->warga)
             ->put(route('masyarakat.profil.ttd.update'), [
-                'ttd' => UploadedFile::fake()->image('ttd.png', 400, 400),
+                'ttd_data' => $samplePng,
             ])
             ->assertRedirect(route('masyarakat.profil.ttd'));
 

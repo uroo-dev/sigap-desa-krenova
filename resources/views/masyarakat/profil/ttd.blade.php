@@ -6,7 +6,7 @@
 
 @section('title', 'Tanda Tangan — SIGAP')
 @section('page-title', 'Profil Saya')
-@section('page-subtitle', 'Kelola spesimen tanda tangan digital Anda')
+@section('page-subtitle', 'Gambar dan simpan spesimen tanda tangan digital Anda')
 
 @php
     use Illuminate\Support\Facades\Storage;
@@ -29,12 +29,12 @@
                 <div class="text-[12.5px]">
                     <p class="font-semibold text-ink">Tanda Tangan Digital Anda</p>
                     <p class="mt-0.5 text-ink-soft">
-                        Simpan spesimen tanda tangan untuk mempermudah verifikasi dokumen pemohon. Gunakan <strong class="text-ink">PNG transparan</strong> atau JPG, maksimal 1 MB.
+                        Gambar tanda tangan Anda langsung pada kanvas di bawah menggunakan <strong class="text-ink">mouse, stylus, atau layar sentuh</strong>. Hasilnya akan disimpan sebagai PNG transparan.
                     </p>
                 </div>
             </div>
 
-            {{-- Card: TTD Upload --}}
+            {{-- Card: Kanvas TTD --}}
             <div class="overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-primary/[0.06]">
                 <div class="flex items-center gap-3 border-b border-primary/[0.06] bg-gradient-to-b from-primary-light/40 to-white px-5 py-4">
                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-[0_4px_12px_-2px_rgba(27,94,59,0.5)]">
@@ -42,7 +42,7 @@
                     </div>
                     <div>
                         <h3 class="font-heading text-[15px] font-bold text-ink">Spesimen Tanda Tangan</h3>
-                        <p class="text-[11px] text-ink-soft">Digunakan pada dokumen pengajuan warga</p>
+                        <p class="text-[11px] text-ink-soft">Gambar langsung untuk dokumen pengajuan warga</p>
                     </div>
                     @if ($hasTtd)
                         <span class="ml-auto inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 text-[10.5px] font-bold text-success ring-1 ring-success/15">
@@ -52,52 +52,30 @@
                     @endif
                 </div>
 
-                <div class="p-5" x-data="{ previewUrl: @js($ttdUrl) }">
+                <div class="p-5">
                     <div class="grid gap-5 lg:grid-cols-[1fr_240px]">
-                        {{-- Upload area --}}
-                        <div>
+                        {{-- Kanvas Menggambar --}}
+                        <div class="space-y-3">
                             <form
                                 id="sigap-ttd-form"
                                 method="POST"
                                 action="{{ route('masyarakat.profil.ttd.update') }}"
-                                enctype="multipart/form-data"
+                                class="space-y-3"
                             >
                                 @csrf
                                 @method('PUT')
 
-                                <div
-                                    class="checker-bg flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/30 bg-white/60 p-6 transition hover:border-primary/60 hover:bg-white cursor-pointer"
-                                    style="min-height: 220px"
-                                    onclick="document.getElementById('sigap-ttd-upload')?.click()"
-                                >
-                                    <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-primary">
-                                        <i data-lucide="upload-cloud" class="h-5 w-5"></i>
-                                    </div>
-                                    <p class="text-[13px] font-semibold text-ink">Klik untuk unggah tanda tangan</p>
-                                    <p class="mt-0.5 text-[11px] text-ink-muted">atau pilih berkas PNG / JPG dari perangkat</p>
-                                    <p class="mt-2 rounded-full bg-canvas px-3 py-1 text-[10px] font-semibold text-ink-soft">PNG / JPG &bull; maks. 1 MB</p>
-                                </div>
-
-                                <input
-                                    id="sigap-ttd-upload"
-                                    type="file"
-                                    name="ttd"
-                                    accept="image/png,image/jpeg"
-                                    class="hidden"
-                                    @change="if ($event.target.files.length) { previewUrl = URL.createObjectURL($event.target.files[0]); }"
+                                <x-signature-pad
+                                    name="ttd_data"
+                                    label="Kanvas Tanda Tangan"
+                                    hint="Goreskan tanda tangan Anda langsung di area kanvas."
+                                    heightClass="h-52 sm:h-56"
                                 />
-                                @error('ttd')
-                                    <p class="mt-2 text-xs text-danger font-medium">{{ $message }}</p>
+                                @error('ttd_data')
+                                    <p class="text-xs text-danger font-medium">{{ $message }}</p>
                                 @enderror
 
-                                <div class="mt-3 flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onclick="document.getElementById('sigap-ttd-upload')?.click()"
-                                        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12px] font-semibold text-primary ring-1 ring-primary/15 transition hover:bg-primary-light/40 cursor-pointer"
-                                    >
-                                        <i data-lucide="upload" class="h-3.5 w-3.5"></i> Pilih File
-                                    </button>
+                                <div class="flex flex-wrap items-center gap-2 pt-1">
                                     <button
                                         type="submit"
                                         class="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-b from-primary-mid to-primary-dark px-4 text-[12px] font-semibold text-white shadow-button transition hover:brightness-110 cursor-pointer"
@@ -108,7 +86,7 @@
                             </form>
 
                             @if ($hasTtd)
-                                <form method="POST" action="{{ route('masyarakat.profil.ttd.update') }}" class="mt-2" onsubmit="return confirm('Hapus spesimen tanda tangan ini?')">
+                                <form method="POST" action="{{ route('masyarakat.profil.ttd.update') }}" onsubmit="return confirm('Hapus spesimen tanda tangan ini?')">
                                     @csrf
                                     @method('PUT')
                                     <input type="hidden" name="hapus_ttd" value="1">
@@ -122,26 +100,25 @@
                             @endif
                         </div>
 
-                        {{-- Preview --}}
+                        {{-- Preview Aktif --}}
                         <div>
                             <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-soft">Preview Aktif</p>
                             <div class="checker-bg flex items-center justify-center rounded-xl border border-primary/10 bg-white p-4" style="aspect-ratio: 1">
-                                <template x-if="previewUrl">
-                                    <img :src="previewUrl" alt="Spesimen tanda tangan" class="max-h-full max-w-full object-contain" />
-                                </template>
-                                <template x-if="!previewUrl">
+                                @if ($ttdUrl)
+                                    <img src="{{ $ttdUrl }}" alt="Spesimen tanda tangan {{ $user->name }}" class="max-h-full max-w-full object-contain" />
+                                @else
                                     <div class="text-center text-ink-muted">
                                         <i data-lucide="pen-tool" class="mx-auto h-7 w-7 opacity-40"></i>
-                                        <p class="mt-1.5 text-[11px]">Belum ada TTD</p>
+                                        <p class="mt-1.5 text-[11px]">Belum ada TTD tersimpan</p>
                                     </div>
-                                </template>
+                                @endif
                             </div>
                             @if ($hasTtd)
                                 <p class="mt-2 flex items-center gap-1 text-[10.5px] text-ink-muted">
                                     <i data-lucide="check-circle-2" class="h-3 w-3 text-success"></i>
                                     TTD aktif tersimpan
                                 </p>
-                                <p class="mt-0.5 text-[10px] text-ink-muted">
+                                <p class="mt-0.5 text-[10px] text-ink-muted tabular-nums">
                                     Diperbarui: {{ $user->ttd_updated_at?->translatedFormat('d M Y, H:i') ?? '-' }}
                                 </p>
                             @endif
