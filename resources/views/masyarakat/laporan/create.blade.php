@@ -10,107 +10,198 @@
 
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <style>
+        .leaflet-container { font-family: 'Inter', sans-serif; background: #e8eede; }
+        .leaflet-bar { border: none !important; box-shadow: 0 4px 12px rgba(16,24,40,0.12) !important; border-radius: 12px !important; overflow: hidden; }
+        .leaflet-bar a { border-bottom-color: rgba(0,0,0,0.05) !important; width: 36px !important; height: 36px !important; line-height: 36px !important; }
+        .leaflet-popup-content-wrapper { border-radius: 12px !important; }
+        .sigap-pin {
+            background: #1B5E3B;
+            width: 28px; height: 28px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 3px solid #fff;
+            box-shadow: 0 4px 12px rgba(27,94,59,0.4);
+        }
+        .sigap-pin::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 8px; height: 8px;
+            background: #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .progress-fill { transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
 @endpush
 
 @section('content')
-    <div class="max-w-5xl mx-auto" data-gsap="fade-up">
-        {{-- Navigasi bagian mobile --}}
-        <div class="lg:hidden sticky top-[76px] z-20 -mx-1 px-1 py-2 mb-3 bg-canvas/85 backdrop-blur-xl">
-            <div class="flex gap-2 overflow-x-auto pb-0.5">
-                @foreach ([['bagian-detail', '1. Detail', 'file-text'], ['bagian-foto', '2. Foto', 'camera'], ['bagian-lokasi', '3. Lokasi', 'map-pin'], ['bagian-kirim', 'Kirim', 'send']] as [$sectionId, $sectionLabel, $sectionIcon])
-                    <button
-                        type="button"
-                        onclick="document.getElementById('{{ $sectionId }}')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
-                        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/[0.08] text-[11px] font-semibold text-ink-soft hover:text-primary hover:bg-primary-light/60 transition-colors cursor-pointer"
-                    >
-                        <i data-lucide="{{ $sectionIcon }}" class="w-3 h-3"></i>
-                        {{ $sectionLabel }}
-                    </button>
-                @endforeach
+    <form
+        id="sigap-laporan-form"
+        method="POST"
+        action="{{ route('masyarakat.laporan.store') }}"
+        enctype="multipart/form-data"
+        class="max-w-5xl mx-auto space-y-4 pb-24 sm:pb-6"
+        data-gsap="fade-up"
+    >
+        @csrf
+
+        {{-- Strip Progres Ringkas --}}
+        <div class="rounded-2xl bg-white/95 ring-1 ring-primary/[0.06] shadow-soft px-4 py-3 flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <p class="text-xs font-semibold text-ink">Kelengkapan Laporan</p>
+                <p class="text-[11px] text-ink-soft">Isi detail masalah, minimal 1 foto bukti, dan titik lokasi RT.</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="w-24 sm:w-32 h-2 rounded-full bg-primary-softer overflow-hidden ring-1 ring-primary/10">
+                    <div id="progressBar" class="progress-fill h-full bg-gradient-to-r from-primary to-primary-mid rounded-full" style="width: 0%"></div>
+                </div>
+                <button
+                    type="button"
+                    onclick="saveDraft()"
+                    class="h-8 px-3 rounded-full bg-primary-softer text-primary text-xs font-semibold hover:bg-primary-light transition cursor-pointer inline-flex items-center gap-1"
+                    title="Simpan sementara di perangkat"
+                >
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Draft</span>
+                </button>
             </div>
         </div>
 
-        <x-card title="Formulir Laporan Masalah" subtitle="Lengkapi detail kejadian, titik lokasi pada peta, dan foto bukti">
-            <form
-                id="sigap-laporan-form"
-                method="POST"
-                action="{{ route('masyarakat.laporan.store') }}"
-                enctype="multipart/form-data"
-                class="space-y-5"
-                x-data="{ submitting: false }"
-                @submit="submitting = true"
-            >
-                @csrf
+        {{-- Alert Validasi --}}
+        <div id="validationAlert" class="hidden items-center gap-2.5 rounded-2xl bg-danger/10 px-4 py-3 ring-1 ring-danger/20">
+            <i data-lucide="alert-circle" class="h-4 w-4 text-danger shrink-0"></i>
+            <p id="validationText" class="text-xs font-medium text-danger"></p>
+        </div>
 
-                <div id="bagian-detail" class="scroll-mt-36">
-                    <x-input label="Judul Laporan" name="judul" :value="old('judul')" placeholder="Contoh: Jalan berlubang di depan balai RT" required />
-                </div>
+        {{-- Grid Utama: 2 Kolom di Desktop (Kiri: Detail & Foto, Kanan: Peta & RT), Rapi 1 Kolom di Mobile --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
 
-                <div>
-                    <x-textarea label="Deskripsi" name="deskripsi" rows="4" :value="old('deskripsi')" maxlength="5000" placeholder="Jelaskan kondisi masalah, dampak, dan patokan lokasi agar mudah ditindaklanjuti..." required />
-                    <div class="mt-1.5 flex justify-end">
-                        <p id="sigap-deskripsi-count" class="text-[10.5px] text-ink-muted tabular-nums">0/5000</p>
+            {{-- Kolom Kiri (7 cols): Detail Masalah + Foto Bukti --}}
+            <div class="lg:col-span-7 space-y-4 sm:space-y-5">
+
+                {{-- 1. Detail Masalah --}}
+                <section class="rounded-2xl bg-white/95 shadow-soft ring-1 ring-black/[0.04] p-4 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-primary/[0.06]">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-primary text-white text-xs font-bold flex items-center justify-center">1</span>
+                            <h2 class="font-heading text-sm sm:text-base font-bold text-ink">Detail Masalah</h2>
+                        </div>
+                        <span class="text-[11px] font-medium text-ink-muted">Wajib diisi</span>
                     </div>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <x-select label="Kategori Laporan" name="kategori_id" required>
-                        <option value="">Pilih Kategori...</option>
-                        @foreach ($kategoriList as $kategori)
-                            <option value="{{ $kategori->id }}" @selected((string) old('kategori_id') === (string) $kategori->id)>{{ $kategori->nama }}</option>
-                        @endforeach
-                    </x-select>
-                </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="judul" class="text-xs font-semibold text-ink">
+                                Judul Laporan <span class="text-danger">*</span>
+                            </label>
+                            <span id="judulCount" class="font-mono text-[11px] text-ink-muted tabular-nums">0/100</span>
+                        </div>
+                        <input
+                            id="judul"
+                            name="judul"
+                            type="text"
+                            maxlength="100"
+                            value="{{ old('judul') }}"
+                            placeholder="Contoh: Jalan berlubang di depan Balai RT 03"
+                            required
+                            class="h-10 w-full rounded-full border border-primary/15 bg-white px-4 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                        @error('judul')
+                            <p class="mt-1 text-xs text-danger font-medium">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                {{-- FR-LAP-05: Unggah Bukti Foto (maks. 5, <= 5 MB, kompres otomatis di klien) --}}
-                <div id="bagian-foto" class="scroll-mt-36 space-y-2.5">
-                    <div class="flex flex-wrap items-end justify-between gap-2.5">
-                        <label for="foto" class="block text-xs font-semibold text-ink">
-                            Bukti Foto <span class="text-danger">*</span>
-                            <span class="font-normal text-ink-soft">(minimal 1, maksimal 5 file, JPG/PNG, maks. 5 MB/file)</span>
+                    <div>
+                        <label for="kategori_id" class="block text-xs font-semibold text-ink mb-1.5">
+                            Kategori Masalah <span class="text-danger">*</span>
                         </label>
+                        <div class="relative">
+                            <select
+                                id="kategori_id"
+                                name="kategori_id"
+                                required
+                                class="h-10 w-full appearance-none rounded-full border border-primary/15 bg-white pl-4 pr-10 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            >
+                                <option value="">Pilih kategori…</option>
+                                @foreach ($kategoriList as $kategori)
+                                    <option value="{{ $kategori->id }}" @selected((string) old('kategori_id') === (string) $kategori->id)>{{ $kategori->nama }}</option>
+                                @endforeach
+                            </select>
+                            <i data-lucide="chevron-down" class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"></i>
+                        </div>
+                        @error('kategori_id')
+                            <p class="mt-1 text-xs text-danger font-medium">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="deskripsi" class="text-xs font-semibold text-ink">
+                                Deskripsi Kejadian <span class="text-danger">*</span>
+                            </label>
+                            <span id="deskripsiCount" class="font-mono text-[11px] text-ink-muted tabular-nums">0/5000</span>
+                        </div>
+                        <textarea
+                            id="deskripsi"
+                            name="deskripsi"
+                            rows="4"
+                            maxlength="5000"
+                            placeholder="Ceritakan kondisi masalah dan patokan lokasi..."
+                            required
+                            class="w-full resize-none rounded-2xl border border-primary/15 bg-white px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >{{ old('deskripsi') }}</textarea>
+                        @error('deskripsi')
+                            <p class="mt-1 text-xs text-danger font-medium">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </section>
+
+                {{-- 2. Foto Bukti (Tombol Galeri & Kamera 2-Side di Mobile) --}}
+                <section id="section-foto" class="rounded-2xl bg-white/95 shadow-soft ring-1 ring-black/[0.04] p-4 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-primary/[0.06]">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-primary text-white text-xs font-bold flex items-center justify-center">2</span>
+                            <h2 class="font-heading text-sm sm:text-base font-bold text-ink">Foto Bukti</h2>
+                        </div>
+                        <span class="rounded-full bg-primary-light px-2.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">
+                            <span id="photoCount">0</span>/5 foto
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                         <button
                             type="button"
-                            id="sigap-btn-camera"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary-light/80 text-xs font-semibold text-primary ring-1 ring-primary/20 hover:bg-primary-light shadow-soft cursor-pointer transition-colors"
+                            onclick="document.getElementById('galleryInput').click()"
+                            class="rounded-2xl bg-primary-softer/70 ring-1 ring-primary/15 px-3.5 py-3 text-left flex items-center gap-2.5 hover:bg-primary-light/60 active:scale-[0.98] transition cursor-pointer"
                         >
-                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                            <span>Ambil dari Kamera</span>
+                            <span class="w-9 h-9 rounded-xl bg-white text-primary ring-1 ring-primary/10 flex items-center justify-center shrink-0">
+                                <i data-lucide="image-plus" class="h-4 w-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-heading text-xs sm:text-sm font-bold text-ink truncate">Galeri</p>
+                                <p class="text-[10.5px] text-ink-soft truncate">Pilih foto HP</p>
+                            </div>
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="openCamera()"
+                            class="rounded-2xl bg-gradient-to-br from-primary-mid to-primary-dark text-white px-3.5 py-3 text-left flex items-center gap-2.5 shadow-green hover:brightness-105 active:scale-[0.98] transition cursor-pointer"
+                        >
+                            <span class="w-9 h-9 rounded-xl bg-white/15 ring-1 ring-white/20 flex items-center justify-center shrink-0">
+                                <i data-lucide="camera" class="h-4 w-4 text-white"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-heading text-xs sm:text-sm font-bold truncate">Kamera</p>
+                                <p class="text-[10.5px] text-white/75 truncate">Ambil langsung</p>
+                            </div>
                         </button>
                     </div>
 
-                    <div
-                        id="sigap-foto-dropzone"
-                        class="rounded-2xl border-2 border-dashed border-primary/20 bg-primary-softer/40 p-4 transition-all duration-200"
-                    >
-                        <div class="flex items-start gap-3">
-                            <span class="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-white text-primary ring-1 ring-primary/10 shrink-0">
-                                <i data-lucide="image-plus" class="w-5 h-5"></i>
-                            </span>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-semibold text-ink">Tarik &amp; lepas foto ke sini</p>
-                                <p class="text-[11px] text-ink-soft">atau ketuk kolom di bawah untuk memilih dari galeri.</p>
-                                <input
-                                    id="foto"
-                                    name="foto[]"
-                                    type="file"
-                                    multiple
-                                    accept="image/jpeg,image/png"
-                                    required
-                                    class="mt-2.5 block w-full text-xs text-ink file:mr-3 file:rounded-full file:border-0 file:bg-primary-light/80 file:px-3.5 file:py-2 file:text-[11px] file:font-semibold file:text-primary hover:file:bg-primary-light"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <p id="sigap-foto-info" class="text-[11px] text-ink-soft"></p>
-                    <div id="sigap-foto-preview" class="hidden grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1"></div>
-
-                    <p class="text-[11px] text-ink-soft leading-relaxed">
-                        <i data-lucide="map-pin" class="inline w-3 h-3 -mt-0.5"></i>
-                        Saat kamera aktif, GPS otomatis mendeteksi posisi RT Anda berdasarkan batas wilayah pada
-                        <a href="{{ route('publik.peta') }}" target="_blank" rel="noopener" class="font-semibold text-primary hover:underline">Peta Desa</a>.
-                    </p>
+                    <input type="file" id="galleryInput" name="foto[]" accept="image/jpeg,image/png" multiple class="hidden" />
+                    <div id="photoGrid" class="grid grid-cols-3 gap-2.5 sm:grid-cols-5"></div>
 
                     @error('foto')
                         <p class="text-xs text-danger font-medium">{{ $message }}</p>
@@ -118,1047 +209,716 @@
                     @error('foto.*')
                         <p class="text-xs text-danger font-medium">{{ $message }}</p>
                     @enderror
-                </div>
+                </section>
+            </div>
 
-                {{-- FR-LAP-03: Peta Interaktif + GPS + Reverse Geocoding --}}
-                <div id="bagian-lokasi" class="scroll-mt-36 space-y-3 p-4 rounded-2xl bg-primary-softer/60 ring-1 ring-primary/[0.08]">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <p class="text-xs font-semibold text-ink">Titik Lokasi pada Peta <span class="text-danger">*</span></p>
-                            <p class="text-[11px] text-ink-soft">Klik peta atau geser pin untuk menentukan lokasi tepat kejadian. Batas RT dari Peta Desa ditampilkan pada peta.</p>
+            {{-- Kolom Kanan (5 cols): Lokasi Peta & RT --}}
+            <div class="lg:col-span-5 space-y-4 sm:space-y-5">
+                <section id="section-lokasi" class="rounded-2xl bg-white/95 shadow-soft ring-1 ring-black/[0.04] p-4 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-primary/[0.06]">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-primary text-white text-xs font-bold flex items-center justify-center">3</span>
+                            <h2 class="font-heading text-sm sm:text-base font-bold text-ink">Lokasi Kejadian</h2>
                         </div>
                         <button
                             type="button"
                             id="sigap-btn-gps"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-xs font-semibold text-primary ring-1 ring-primary/20 hover:bg-primary-light/60 shadow-soft cursor-pointer transition-colors"
+                            class="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary-light/70 px-3 text-xs font-semibold text-primary ring-1 ring-primary/15 hover:bg-primary-light transition cursor-pointer"
                         >
-                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
-                            <span>Gunakan Lokasi Saya</span>
+                            <i data-lucide="locate-fixed" class="h-3.5 w-3.5"></i>
+                            GPS Saya
                         </button>
                     </div>
 
-                    <div id="sigap-gps-status" class="hidden text-[11px] font-medium text-ink-soft"></div>
-
-                    {{-- isolate: cegah pane/kontrol Leaflet (z-index internal 400-1000) menimpa modal kamera & lightbox --}}
-                    <div id="sigap-laporan-picker-map" class="isolate w-full h-56 rounded-2xl overflow-hidden ring-1 ring-primary/[0.12] bg-white"></div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <x-input id="latitude" label="Latitude" name="latitude" type="number" step="any" :value="old('latitude', pengaturan('koordinat_lat', -7.150975))" required />
-                        <x-input id="longitude" label="Longitude" name="longitude" type="number" step="any" :value="old('longitude', pengaturan('koordinat_lng', 110.140259))" required />
+                    <div class="overflow-hidden rounded-2xl ring-1 ring-primary/[0.08]">
+                        <div id="sigap-laporan-picker-map" class="h-[240px] w-full sm:h-[260px]"></div>
                     </div>
-                </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <x-select label="Wilayah RT Tujuan" name="rt_id" required>
-                        <option value="">Pilih RT...</option>
-                        @foreach ($rtList as $rt)
-                            <option value="{{ $rt->id }}" @selected((string) $defaultRtId === (string) $rt->id)>{{ $rt->nama }}</option>
-                        @endforeach
-                    </x-select>
-                    <x-input id="alamat_lokasi" label="Alamat Lokasi" name="alamat_lokasi" :value="old('alamat_lokasi')" placeholder="Otomatis terisi dari pin peta atau ketik manual" />
-                </div>
+                    <div class="flex items-center gap-2 rounded-full bg-primary-softer px-3.5 py-2 ring-1 ring-primary/[0.06]">
+                        <i data-lucide="map-pin" class="h-3.5 w-3.5 shrink-0 text-primary"></i>
+                        <span id="coordsDisplay" class="font-mono text-[11px] text-ink-soft truncate">Ketuk peta untuk menandai titik lokasi</span>
+                    </div>
 
-                <div id="bagian-kirim" class="scroll-mt-36 flex flex-col sm:flex-row sm:justify-end gap-3 pt-4 border-t border-primary/[0.06]">
-                    <x-button :href="route('masyarakat.dashboard')" :navigate="true" variant="outline" size="md" class="w-full sm:w-auto">Batal</x-button>
-                    <x-button type="submit" variant="primary" size="md" icon="send" class="w-full sm:w-auto" x-bind:disabled="submitting">
-                        <span x-show="!submitting">Kirim Laporan</span>
-                        <span x-show="submitting" x-cloak>Mengirim Laporan...</span>
-                    </x-button>
-                </div>
-            </form>
-        </x-card>
-    </div>
+                    <input type="hidden" id="latitude" name="latitude" value="{{ old('latitude') }}" required />
+                    <input type="hidden" id="longitude" name="longitude" value="{{ old('longitude') }}" required />
 
-    {{-- Kamera Lapangan + Deteksi RT via GPS (referensi batas wilayah dari Peta Desa) --}}
-    <div id="sigap-camera-modal" class="hidden fixed inset-0 z-[120] items-stretch sm:items-center justify-center bg-ink/70 backdrop-blur-sm p-0 sm:p-4" aria-hidden="true">
-        <div class="w-full max-w-xl h-[100dvh] sm:h-auto max-h-none sm:max-h-[92dvh] overflow-y-auto overscroll-contain bg-white rounded-none sm:rounded-3xl shadow-lift ring-1 ring-primary/[0.08]">
-            <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-primary/[0.06]">
-                <div>
-                    <h3 class="font-heading text-base font-bold tracking-tightest text-ink">Ambil Foto dari Kamera</h3>
-                    <p class="text-[11px] text-ink-soft mt-0.5">GPS aktif selama kamera menyala untuk mendeteksi wilayah RT Anda.</p>
+                    <div>
+                        <label for="rt_id" class="block text-xs font-semibold text-ink mb-1.5">
+                            Wilayah RT Tujuan <span class="text-danger">*</span>
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="rt_id"
+                                name="rt_id"
+                                required
+                                class="h-10 w-full appearance-none rounded-full border border-primary/15 bg-white pl-4 pr-10 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            >
+                                <option value="">Pilih RT…</option>
+                                @foreach ($rtList as $rt)
+                                    <option value="{{ $rt->id }}" @selected((string) old('rt_id', $defaultRtId ?? auth()->user()?->warga?->rt_id ?? auth()->user()?->rt_id) === (string) $rt->id)>{{ $rt->nama }}</option>
+                                @endforeach
+                            </select>
+                            <i data-lucide="chevron-down" class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"></i>
+                        </div>
+                        @error('rt_id')
+                            <p class="mt-1 text-xs text-danger font-medium">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="alamat_lokasi" class="text-xs font-semibold text-ink">
+                                Patokan / Alamat <span class="text-ink-muted font-normal">(opsional)</span>
+                            </label>
+                            <button
+                                type="button"
+                                id="sigap-btn-alamat-peta"
+                                class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                            >
+                                Isi dari Peta
+                            </button>
+                        </div>
+                        <input
+                            id="alamat_lokasi"
+                            name="alamat_lokasi"
+                            type="text"
+                            value="{{ old('alamat_lokasi') }}"
+                            placeholder="Nama jalan, gang, atau patokan sekitar"
+                            class="h-10 w-full rounded-full border border-primary/15 bg-white px-4 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                    </div>
+
+                    {{-- Aksi Desktop di dalam Kolom Kanan --}}
+                    <div class="hidden sm:flex items-center gap-2.5 pt-2 border-t border-primary/[0.06]">
+                        <x-button :href="route('masyarakat.laporan-saya.index')" :navigate="true" variant="outline" size="md">
+                            Batal
+                        </x-button>
+                        <button
+                            type="submit"
+                            id="submitBtnDesktop"
+                            class="flex-1 h-10 px-5 rounded-full bg-gradient-to-r from-primary to-primary-mid text-white text-sm font-semibold shadow-green hover:opacity-95 active:scale-[0.98] transition cursor-pointer inline-flex items-center justify-center gap-2"
+                        >
+                            <span>Kirim Laporan</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        {{-- Footer Mobile Sticky Clean --}}
+        <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/85 backdrop-blur-xl border-t border-primary/[0.08] px-4 py-3 flex items-center gap-2.5">
+            <a
+                href="{{ route('masyarakat.laporan-saya.index') }}"
+                wire:navigate
+                class="h-11 px-5 rounded-full bg-white text-ink-soft ring-1 ring-primary/15 text-sm font-semibold inline-flex items-center justify-center"
+            >
+                Batal
+            </a>
+            <button
+                type="submit"
+                id="submitBtn"
+                class="flex-1 h-11 rounded-full bg-gradient-to-r from-primary to-primary-mid text-white text-sm font-semibold shadow-green active:scale-[0.98] transition inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <span id="submitLabel">Kirim Laporan</span>
+                <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </button>
+        </div>
+    </form>
+
+    {{-- CAMERA MODAL --}}
+    <div id="cameraModal" class="fixed inset-0 z-[100] hidden bg-black">
+        <div class="relative flex h-full w-full flex-col">
+
+            <div class="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent px-4 py-3 backdrop-blur-sm">
+                <button
+                    type="button"
+                    onclick="closeCamera()"
+                    class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
+                    aria-label="Tutup kamera"
+                >
+                    <i data-lucide="x" class="h-5 w-5"></i>
+                </button>
+                <div class="text-center">
+                    <p class="text-[13px] font-semibold text-white">Ambil Foto Bukti</p>
+                    <p id="cameraCounter" class="text-[10.5px] text-white/70">0/5 foto</p>
                 </div>
                 <button
                     type="button"
-                    id="sigap-camera-close"
-                    class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-softer text-ink-soft hover:text-danger hover:bg-danger/10 cursor-pointer transition-colors"
-                    aria-label="Tutup kamera"
+                    onclick="switchCamera()"
+                    class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
+                    aria-label="Ganti kamera"
                 >
-                    <i data-lucide="x" class="w-4 h-4"></i>
+                    <i data-lucide="camera" class="h-5 w-5"></i>
                 </button>
             </div>
 
-            <div class="p-4 sm:p-5 space-y-3">
-                <div class="relative rounded-2xl overflow-hidden bg-ink aspect-[3/4] sm:aspect-[4/3] ring-1 ring-primary/10">
-                    <video id="sigap-camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <video id="cameraVideo" autoplay playsinline muted class="h-full w-full bg-black object-cover"></video>
 
-                    <div id="sigap-camera-gps-badge" class="hidden absolute left-3 right-3 bottom-3 items-start gap-2 rounded-xl bg-white/90 backdrop-blur-md px-3 py-2 text-[11px] text-ink shadow-lift ring-1 ring-primary/[0.08]">
-                        <i data-lucide="map-pin" class="w-4 h-4 text-primary shrink-0 mt-0.5"></i>
-                        <div class="min-w-0">
-                            <p id="sigap-camera-gps-text" class="font-semibold leading-snug">Mendeteksi lokasi GPS...</p>
-                            <p id="sigap-camera-gps-coord" class="text-ink-soft font-mono tabular-nums"></p>
-                        </div>
-                    </div>
-
-                    <div id="sigap-camera-permission" class="hidden absolute inset-0 flex-col items-center justify-center gap-2 bg-ink/90 p-5 text-center">
-                        <i data-lucide="camera-off" class="w-7 h-7 text-white/70"></i>
-                        <p id="sigap-camera-permission-text" class="text-xs font-medium text-white/90 leading-relaxed">
-                            Kamera belum dapat diakses. Izinkan akses kamera pada peramban Anda.
-                        </p>
-                    </div>
+            <div id="cameraError" class="hidden absolute inset-0 flex-col items-center justify-center gap-3 bg-black/95 p-6 text-center">
+                <div class="flex h-14 w-14 items-center justify-center rounded-full bg-danger/20 ring-1 ring-danger/30">
+                    <i data-lucide="camera-off" class="h-6 w-6 text-danger"></i>
                 </div>
-
-                <p id="sigap-camera-status" class="hidden rounded-xl bg-warning/10 ring-1 ring-warning/25 px-3 py-2 text-[11px] font-medium text-ink"></p>
-
-                <div class="flex items-center justify-between gap-2.5">
-                    <button
-                        type="button"
-                        id="sigap-camera-switch"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-xs font-semibold text-ink ring-1 ring-primary/15 hover:bg-primary-softer cursor-pointer transition-colors"
-                    >
-                        <i data-lucide="switch-camera" class="w-3.5 h-3.5"></i>
-                        <span>Balik Kamera</span>
-                    </button>
-                    <button
-                        type="button"
-                        id="sigap-camera-capture"
-                        class="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary to-primary-mid text-xs font-semibold text-white shadow-button hover:from-primary-mid hover:to-primary-dark disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all"
-                    >
-                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                        <span>Ambil Foto</span>
-                    </button>
-                </div>
-
-                <p class="text-[11px] text-ink-soft leading-relaxed">
-                    Foto hasil kamera otomatis dikompres dan ditambahkan ke Bukti Foto. Maksimal 5 foto per laporan.
+                <p id="cameraErrorText" class="max-w-xs text-[13px] leading-relaxed text-white/90">
+                    Kamera tidak dapat diakses.
                 </p>
+                <button
+                    type="button"
+                    onclick="closeCamera()"
+                    class="mt-2 rounded-full bg-white/15 px-5 py-2 text-[12.5px] font-semibold text-white backdrop-blur ring-1 ring-white/20"
+                >
+                    Kembali
+                </button>
+            </div>
+
+            <div class="absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-8 pt-16 backdrop-blur-sm">
+                <p class="text-[11.5px] text-white/70">Ketuk tombol untuk mengambil foto</p>
+                <button
+                    type="button"
+                    onclick="capturePhoto()"
+                    class="flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white/90 bg-white/20 backdrop-blur transition active:scale-95"
+                    aria-label="Ambil foto"
+                >
+                    <span class="block h-[56px] w-[56px] rounded-full bg-white shadow-md"></span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    {{-- LIGHTBOX --}}
+    <div id="lightbox" class="fixed inset-0 z-[110] hidden bg-black/95 backdrop-blur-sm">
+        <div class="flex h-full flex-col">
+            <div class="flex items-center justify-between px-4 py-3">
+                <button
+                    type="button"
+                    onclick="closeLightbox()"
+                    class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
+                    aria-label="Tutup"
+                >
+                    <i data-lucide="x" class="h-5 w-5"></i>
+                </button>
+                <button
+                    type="button"
+                    onclick="deleteCurrentPhoto()"
+                    class="flex h-10 items-center gap-1.5 rounded-full bg-danger/20 px-4 text-[12.5px] font-semibold text-danger backdrop-blur ring-1 ring-danger/30 transition hover:bg-danger/30"
+                >
+                    <i data-lucide="trash-2" class="h-4 w-4"></i>
+                    Hapus
+                </button>
+            </div>
+            <div class="flex flex-1 items-center justify-center p-4">
+                <img id="lightboxImage" src="" alt="Preview foto" class="max-h-full max-w-full rounded-2xl object-contain shadow-lift" />
             </div>
         </div>
     </div>
 
-    {{-- Lightbox pratinjau foto --}}
-    <div id="sigap-foto-lightbox" class="hidden fixed inset-0 z-[130] items-center justify-center bg-ink/90 backdrop-blur-sm p-4" aria-hidden="true">
-        <button
-            type="button"
-            id="sigap-foto-lightbox-close"
-            class="absolute right-4 top-4 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/15 text-white hover:bg-danger transition-colors cursor-pointer"
-            aria-label="Tutup pratinjau foto"
-        >
-            <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-        <img id="sigap-foto-lightbox-img" alt="Pratinjau foto bukti" class="max-h-[85dvh] max-w-full rounded-2xl object-contain shadow-lift">
+    {{-- TOAST --}}
+    <div id="toast" class="pointer-events-none fixed bottom-24 left-1/2 z-[120] hidden -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-[13px] font-semibold text-white shadow-lift">
+        <span id="toastMsg"></span>
     </div>
+
 @endsection
 
 @push('scripts')
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
-        @php
-            $petaLat = (float) pengaturan('koordinat_lat', -7.150975);
-            $petaLng = (float) pengaturan('koordinat_lng', 110.140259);
-            $oldLat = old('latitude');
-            $oldLng = old('longitude');
-            $hasCustomOldCoordinates = $oldLat !== null && $oldLng !== null
-                && (abs((float) $oldLat - $petaLat) > 0.0000001 || abs((float) $oldLng - $petaLng) > 0.0000001);
-        @endphp
+        if (window.lucide) window.lucide.createIcons();
 
-        {{-- Batas wilayah RT dari Peta Desa, dipakai untuk mendeteksi RT berdasarkan GPS --}}
-        var SIGAP_RT_AREAS = @json($rtGeoJson ?? []);
+        // ==================== STATE ====================
+        const state = {
+            photos: [],
+            lat: null,
+            lng: null,
+            cameraStream: null,
+            facingMode: 'environment',
+            previewPhotoId: null,
+            lokasiValid: true,
+        };
+        const MAX_PHOTOS = 5;
 
-        if (!window.__sigapLaporanBound) {
-            window.__sigapLaporanBound = true;
-            document.addEventListener('DOMContentLoaded', () => initMasyarakatCreateLaporan());
-            document.addEventListener('livewire:navigated', () => initMasyarakatCreateLaporan());
-            document.addEventListener('livewire:navigating', () => {
-                if (typeof window.__sigapStopCamera === 'function') window.__sigapStopCamera();
+        // ==================== INPUT COUNTERS ====================
+        document.getElementById('judul').addEventListener('input', (e) => {
+            document.getElementById('judulCount').textContent = `${e.target.value.length}/100`;
+            updateProgress();
+        });
+
+        document.getElementById('deskripsi').addEventListener('input', (e) => {
+            document.getElementById('deskripsiCount').textContent = `${e.target.value.length}/5000`;
+            updateProgress();
+        });
+
+        document.getElementById('kategori_id').addEventListener('change', updateProgress);
+        document.getElementById('rt_id').addEventListener('change', updateProgress);
+
+        // ==================== PROGRESS ====================
+        function updateProgress() {
+            const judul = document.getElementById('judul').value.trim();
+            const kategori = document.getElementById('kategori_id').value;
+            const deskripsi = document.getElementById('deskripsi').value.trim();
+            const detailDone = judul.length >= 10 && kategori && deskripsi.length >= 20;
+
+            const fotoDone = state.photos.length > 0;
+            const lokasiDone = state.lat && state.lng && document.getElementById('rt_id').value;
+
+            const total = 3;
+            const done = [detailDone, fotoDone, lokasiDone].filter(Boolean).length;
+            const percent = Math.round((done / total) * 100);
+
+            document.getElementById('progressBar').style.width = `${percent}%`;
+        }
+
+        // ==================== PHOTO GRID ====================
+        function renderPhotoGrid() {
+            document.getElementById('photoCount').textContent = state.photos.length;
+
+            const grid = document.getElementById('photoGrid');
+            const slots = [];
+
+            for (let i = 0; i < MAX_PHOTOS; i++) {
+                if (state.photos[i]) {
+                    const photo = state.photos[i];
+                    slots.push(`
+                        <div class="group relative aspect-square overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-primary/[0.06]">
+                            <img
+                                src="${photo.dataUrl}"
+                                alt="Foto ${i + 1}"
+                                class="h-full w-full cursor-zoom-in object-cover transition group-hover:scale-105"
+                                onclick="openLightbox(${photo.id})"
+                            />
+                            <button
+                                type="button"
+                                onclick="event.stopPropagation(); removePhoto(${photo.id})"
+                                class="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-ink shadow-soft ring-1 ring-primary/[0.06] backdrop-blur transition hover:bg-danger hover:text-white"
+                                aria-label="Hapus foto"
+                            >
+                                <i data-lucide="x" class="h-3.5 w-3.5"></i>
+                            </button>
+                            <span class="absolute bottom-1.5 left-1.5 rounded-full bg-white/95 px-2 py-0.5 text-[9.5px] font-bold text-primary shadow-soft ring-1 ring-primary/[0.06] backdrop-blur">
+                                ${i + 1}
+                            </span>
+                        </div>
+                    `);
+                } else if (i === state.photos.length) {
+                    slots.push(`
+                        <button
+                            type="button"
+                            onclick="openCamera()"
+                            class="flex aspect-square items-center justify-center rounded-2xl border-2 border-dashed border-primary/20 bg-primary-softer/40 transition hover:border-primary/40 hover:bg-primary-light/40"
+                            aria-label="Tambah foto"
+                        >
+                            <i data-lucide="plus" class="h-5 w-5 text-primary"></i>
+                        </button>
+                    `);
+                } else {
+                    slots.push(`<div class="aspect-square rounded-2xl border-2 border-dashed border-primary/[0.08] bg-primary-softer/20"></div>`);
+                }
+            }
+
+            grid.innerHTML = slots.join('');
+            lucide.createIcons();
+            updateProgress();
+        }
+
+        // ==================== GALLERY ====================
+        document.getElementById('galleryInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            for (const file of files) {
+                if (state.photos.length >= MAX_PHOTOS) {
+                    showToast(`Maksimal ${MAX_PHOTOS} foto`);
+                    break;
+                }
+                if (!file.type.startsWith('image/')) continue;
+                try {
+                    const dataUrl = await compressImage(file);
+                    state.photos.push({ id: Date.now() + Math.random(), dataUrl });
+                } catch (err) {
+                    showToast('Gagal memproses foto');
+                }
+            }
+            renderPhotoGrid();
+            e.target.value = '';
+        });
+
+        function compressImage(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 1200;
+                        let { width, height } = img;
+                        if (width > maxDim || height > maxDim) {
+                            const scale = Math.min(maxDim / width, maxDim / height);
+                            width = Math.round(width * scale);
+                            height = Math.round(height * scale);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
             });
         }
 
-        // Halaman bisa dimuat lewat wire:navigate, saat DOMContentLoaded tidak lagi dipicu.
-        if (document.readyState !== 'loading') {
-            window.setTimeout(() => initMasyarakatCreateLaporan(), 0);
+        function removePhoto(id) {
+            state.photos = state.photos.filter(p => p.id !== id);
+            renderPhotoGrid();
+            closeLightbox();
+            showToast('Foto dihapus');
         }
 
-        function initMasyarakatCreateLaporan() {
-            initLaporanMapPicker();
-            initLaporanFotoHelper();
-            initLaporanDeskripsiCounter();
-        }
-
-        function initLaporanDeskripsiCounter() {
-            const deskripsi = document.getElementById('deskripsi');
-            const counter = document.getElementById('sigap-deskripsi-count');
-            if (!deskripsi || !counter || deskripsi.dataset.counterBound) return;
-            deskripsi.dataset.counterBound = '1';
-
-            const max = Number(deskripsi.getAttribute('maxlength')) || 5000;
-            const update = () => {
-                const length = deskripsi.value.length;
-                counter.textContent = `${length}/${max}`;
-                counter.classList.toggle('text-danger', length >= max);
-                counter.classList.toggle('text-ink-muted', length < max);
-            };
-
-            deskripsi.addEventListener('input', update);
-            update();
-        }
-
-        /** Ray-casting: cek apakah [lng, lat] berada di dalam ring GeoJSON. */
-        function sigapPointInRing(lng, lat, ring) {
-            let inside = false;
-            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-                const xi = Number(ring[i][0]);
-                const yi = Number(ring[i][1]);
-                const xj = Number(ring[j][0]);
-                const yj = Number(ring[j][1]);
-                if (((yi > lat) !== (yj > lat)) && (lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi)) {
-                    inside = !inside;
-                }
-            }
-            return inside;
-        }
-
-        /** Normalisasi GeoJSON Polygon/MultiPolygon menjadi daftar polygon (array ring). */
-        function sigapRtPolygons(geojson) {
-            if (!geojson || typeof geojson !== 'object') return [];
-
-            let geometry = geojson;
-            if (geojson.type === 'Feature') geometry = geojson.geometry;
-            if (geojson.type === 'FeatureCollection') {
-                return (geojson.features || []).flatMap((feature) => sigapRtPolygons(feature?.geometry));
-            }
-            if (!geometry) return [];
-            if (geometry.type === 'Polygon') return [geometry.coordinates];
-            if (geometry.type === 'MultiPolygon') return geometry.coordinates;
-            return [];
-        }
-
-        function sigapRingCenter(ring) {
-            if (!ring || ring.length === 0) return null;
-            let lng = 0;
-            let lat = 0;
-            ring.forEach((point) => {
-                lng += Number(point[0]);
-                lat += Number(point[1]);
-            });
-            return [lng / ring.length, lat / ring.length];
-        }
-
-        function sigapDistanceMeters(lat1, lng1, lat2, lng2) {
-            const toRad = (deg) => (deg * Math.PI) / 180;
-            const earth = 6371000;
-            const dLat = toRad(lat2 - lat1);
-            const dLng = toRad(lng2 - lng1);
-            const a = Math.sin(dLat / 2) ** 2
-                + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-            return earth * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        }
-
-        /** Deteksi RT dari koordinat GPS memakai batas wilayah Peta Desa. */
-        function sigapDetectRt(lat, lng) {
-            let nearest = null;
-            let nearestDistance = Infinity;
-
-            for (const area of SIGAP_RT_AREAS || []) {
-                const polygons = sigapRtPolygons(area.geojson);
-                let contains = false;
-                let minDistance = Infinity;
-
-                for (const polygon of polygons) {
-                    if (!polygon || polygon.length === 0) continue;
-                    const outer = polygon[0];
-                    const holes = polygon.slice(1);
-
-                    if (
-                        sigapPointInRing(lng, lat, outer)
-                        && !holes.some((hole) => sigapPointInRing(lng, lat, hole))
-                    ) {
-                        contains = true;
-                    }
-
-                    const center = sigapRingCenter(outer);
-                    if (center) {
-                        const distance = sigapDistanceMeters(lat, lng, center[1], center[0]);
-                        if (distance < minDistance) minDistance = distance;
-                    }
-                }
-
-                if (contains) {
-                    return { area, exact: true, distance: 0 };
-                }
-
-                if (minDistance < nearestDistance) {
-                    nearestDistance = minDistance;
-                    nearest = area;
-                }
+        // ==================== CAMERA ====================
+        async function openCamera() {
+            if (state.photos.length >= MAX_PHOTOS) {
+                showToast(`Maksimal ${MAX_PHOTOS} foto`);
+                return;
             }
 
-            if (nearest && nearestDistance <= 500) {
-                return { area: nearest, exact: false, distance: nearestDistance };
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            const errorBox = document.getElementById('cameraError');
+            const errorText = document.getElementById('cameraErrorText');
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            errorBox.classList.add('hidden');
+            errorBox.classList.remove('flex');
+            lucide.createIcons();
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                errorBox.classList.remove('hidden');
+                errorBox.classList.add('flex');
+                errorText.textContent = 'Browser tidak mendukung akses kamera. Gunakan tombol Galeri untuk upload foto.';
+                return;
             }
 
-            return null;
+            try {
+                state.cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: state.facingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                    },
+                    audio: false,
+                });
+                video.srcObject = state.cameraStream;
+                await video.play();
+            } catch (err) {
+                console.warn('Camera error:', err);
+                errorBox.classList.remove('hidden');
+                errorBox.classList.add('flex');
+                if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
+                    errorText.textContent = 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan browser, lalu coba lagi.';
+                } else if (err.name === 'NotFoundError') {
+                    errorText.textContent = 'Kamera tidak ditemukan di perangkat ini.';
+                } else {
+                    errorText.textContent = 'Kamera tidak dapat diakses. Gunakan tombol Galeri untuk upload foto.';
+                }
+            }
         }
 
-        function initLaporanMapPicker() {
-            const container = document.getElementById('sigap-laporan-picker-map');
-            const latInput = document.getElementById('latitude');
-            const lngInput = document.getElementById('longitude');
-            const alamatInput = document.getElementById('alamat_lokasi');
-            const gpsBtn = document.getElementById('sigap-btn-gps');
-            const gpsStatus = document.getElementById('sigap-gps-status');
-            const rtSelect = document.getElementById('rt_id');
+        function closeCamera() {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(t => t.stop());
+                state.cameraStream = null;
+            }
+            document.getElementById('cameraVideo').srcObject = null;
+            document.getElementById('cameraModal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
 
-            if (!container || !latInput || !lngInput || typeof L === 'undefined') return;
-            if (container._leafletMap) return;
+        async function switchCamera() {
+            state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(t => t.stop());
+            }
+            closeCamera();
+            openCamera();
+        }
 
-            const defaultLat = parseFloat(latInput.value) || {{ (float) pengaturan('koordinat_lat', -7.150975) }};
-            const defaultLng = parseFloat(lngInput.value) || {{ (float) pengaturan('koordinat_lng', 110.140259) }};
-            const defaultZoom = {{ (int) pengaturan('zoom_default', 15) }};
+        async function capturePhoto() {
+            if (state.photos.length >= MAX_PHOTOS) {
+                showToast(`Maksimal ${MAX_PHOTOS} foto`);
+                return;
+            }
 
-            const map = L.map(container).setView([defaultLat, defaultLng], defaultZoom);
-            container._leafletMap = map;
+            const video = document.getElementById('cameraVideo');
+            if (!video.videoWidth) return;
+
+            const maxDim = 1200;
+            let { videoWidth: width, videoHeight: height } = video;
+            if (width > maxDim || height > maxDim) {
+                const scale = Math.min(maxDim / width, maxDim / height);
+                width = Math.round(width * scale);
+                height = Math.round(height * scale);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+            state.photos.push({ id: Date.now() + Math.random(), dataUrl });
+            renderPhotoGrid();
+
+            const flash = document.createElement('div');
+            flash.style.cssText = 'position:fixed;inset:0;background:white;opacity:0.9;z-index:200;pointer-events:none;transition:opacity 0.25s';
+            document.body.appendChild(flash);
+            requestAnimationFrame(() => { flash.style.opacity = '0'; });
+            setTimeout(() => flash.remove(), 300);
+
+            closeCamera();
+            showToast(`Foto diambil (${state.photos.length}/${MAX_PHOTOS})`);
+        }
+
+        // ==================== LIGHTBOX ====================
+        function openLightbox(id) {
+            const photo = state.photos.find(p => p.id === id);
+            if (!photo) return;
+            state.previewPhotoId = id;
+            document.getElementById('lightboxImage').src = photo.dataUrl;
+            document.getElementById('lightbox').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.add('hidden');
+            document.body.style.overflow = '';
+            state.previewPhotoId = null;
+        }
+
+        function deleteCurrentPhoto() {
+            if (state.previewPhotoId) {
+                removePhoto(state.previewPhotoId);
+            }
+        }
+
+        // ==================== MAP ====================
+        let map, marker;
+
+        function initMap() {
+            if (map) return;
+
+            const defaultLat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
+            const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
+
+            map = L.map('sigap-laporan-picker-map', { zoomControl: true }).setView([defaultLat, defaultLng], 15);
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
+                attribution: '© OpenStreetMap',
+                maxZoom: 19,
             }).addTo(map);
 
-            const marker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(map);
-            const accuracyCircle = L.circle([defaultLat, defaultLng], {
-                radius: 0,
-                color: '#2563EB',
-                weight: 1.5,
-                fillColor: '#2563EB',
-                fillOpacity: 0.08,
-                interactive: false,
+            map.on('click', (e) => {
+                setMarker(e.latlng.lat, e.latlng.lng);
             });
 
-            let userMovedPin = false;
-            let lastGeocodeKey = '';
-            let lastGeocodeAt = 0;
+            setTimeout(() => map.invalidateSize(), 200);
+        }
 
-            // FR-11 — Tampilkan batas wilayah RT dari data Peta Desa pada peta formulir.
-            const RT_BASE_STYLE = {
-                color: '#1B5E3B', weight: 1.2, opacity: 0.32,
-                fillColor: '#1B5E3B', fillOpacity: 0.04, dashArray: '4 5', interactive: false,
-            };
-            const RT_ACTIVE_STYLE = {
-                color: '#1B5E3B', weight: 2.5, opacity: 0.9,
-                fillColor: '#2E7D32', fillOpacity: 0.12, dashArray: null, interactive: false,
-            };
-            const rtAreaLayers = new Map();
-
-            (SIGAP_RT_AREAS || []).forEach((area) => {
-                if (!area || !area.geojson) return;
-                const layer = L.geoJSON(area.geojson, {
-                    style: RT_BASE_STYLE,
-                    interactive: false,
-                }).addTo(map);
-                rtAreaLayers.set(String(area.id), { area, layer });
+        function setMarker(lat, lng) {
+            const customIcon = L.divIcon({
+                className: 'custom-marker',
+                html: '<div class="sigap-pin"></div>',
+                iconSize: [28, 28],
+                iconAnchor: [14, 28],
             });
 
-            const highlightRtArea = (id, fit = false) => {
-                rtAreaLayers.forEach(({ layer }) => layer.setStyle(RT_BASE_STYLE));
-                const entry = rtAreaLayers.get(String(id ?? ''));
-                if (!entry) return;
-
-                entry.layer.setStyle(RT_ACTIVE_STYLE);
-                entry.layer.bringToFront();
-
-                if (fit) {
-                    map.fitBounds(entry.layer.getBounds(), { padding: [24, 24], maxZoom: 16 });
-                }
-            };
-
-            const pointInsideArea = (area, lat, lng) => {
-                return sigapRtPolygons(area.geojson).some((polygon) => {
-                    if (!polygon || polygon.length === 0) return false;
-                    return sigapPointInRing(lng, lat, polygon[0])
-                        && !polygon.slice(1).some((hole) => sigapPointInRing(lng, lat, hole));
-                });
-            };
-
-            const evaluateRtWarning = (lat, lng) => {
-                const entry = rtAreaLayers.get(String(rtSelect?.value ?? ''));
-                if (!entry) return true;
-
-                if (!pointInsideArea(entry.area, lat, lng)) {
-                    showStatus(
-                        `Peringatan: titik lokasi berada di luar batas ${entry.area.nama}. Geser pin ke dalam wilayah atau pilih RT lain.`,
-                        'warning'
-                    );
-                    return false;
-                }
-
-                return true;
-            };
-
-            const autoDetectRtFromPoint = (lat, lng) => {
-                if (!rtSelect || rtSelect.dataset.manual === '1') return;
-                const detection = sigapDetectRt(lat, lng);
-                if (!detection) return;
-                rtSelect.value = String(detection.area.id);
-                highlightRtArea(detection.area.id, false);
-            };
-
-            const showStatus = (msg, tone = 'info') => {
-                if (!gpsStatus) return;
-                gpsStatus.textContent = msg;
-                gpsStatus.classList.remove('hidden', 'text-ink-soft', 'text-danger');
-                gpsStatus.classList.add(tone === 'warning' ? 'text-danger' : 'text-ink-soft');
-            };
-
-            const reverseGeocode = async (lat, lng) => {
-                if (!alamatInput) return;
-                const key = `${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
-                const now = Date.now();
-                if (key === lastGeocodeKey || now - lastGeocodeAt < 8000) return;
-                lastGeocodeKey = key;
-                lastGeocodeAt = now;
-                try {
-                    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
-                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    if (data && data.display_name && !alamatInput.dataset.userEdited) {
-                        alamatInput.value = data.display_name.slice(0, 255);
-                    }
-                } catch (_) {
-                    // Abaikan bila offline atau layanan reverse geocoding tidak terjangkau
-                }
-            };
-
-            const updatePosition = (lat, lng, options = {}) => {
-                const shouldCenter = options.center === true;
-                const fixedLat = Number(lat).toFixed(7);
-                const fixedLng = Number(lng).toFixed(7);
-                latInput.value = fixedLat;
-                lngInput.value = fixedLng;
+            if (marker) {
                 marker.setLatLng([lat, lng]);
-
-                if (shouldCenter) {
-                    map.setView([lat, lng], Math.max(map.getZoom(), 17));
-                }
-
-                if (Number.isFinite(options.accuracy) && options.accuracy > 0) {
-                    accuracyCircle.setLatLng([lat, lng]).setRadius(options.accuracy);
-                    if (!map.hasLayer(accuracyCircle)) accuracyCircle.addTo(map);
-                }
-
-                autoDetectRtFromPoint(lat, lng);
-                evaluateRtWarning(lat, lng);
-                reverseGeocode(fixedLat, fixedLng);
-            };
-
-            const applyDetectedRt = (detection) => {
-                if (!rtSelect || !detection) return;
-                if (rtSelect.dataset.manual === '1') return;
-                rtSelect.value = String(detection.area.id);
-            };
-
-            if (rtSelect) {
-                rtSelect.addEventListener('change', () => {
-                    rtSelect.dataset.manual = '1';
-                    highlightRtArea(rtSelect.value, true);
-
-                    const lat = parseFloat(latInput.value);
-                    const lng = parseFloat(lngInput.value);
-                    if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-                        evaluateRtWarning(lat, lng);
-                    }
+            } else {
+                marker = L.marker([lat, lng], { draggable: true, icon: customIcon }).addTo(map);
+                marker.on('dragend', () => {
+                    const pos = marker.getLatLng();
+                    updateCoords(pos.lat, pos.lng);
                 });
             }
+            map.setView([lat, lng], Math.max(map.getZoom(), 17));
+            updateCoords(lat, lng);
+        }
 
-            if (alamatInput) {
-                alamatInput.addEventListener('input', () => {
-                    alamatInput.dataset.userEdited = alamatInput.value.trim() !== '' ? '1' : '';
-                });
+        function updateCoords(lat, lng) {
+            state.lat = lat;
+            state.lng = lng;
+            document.getElementById('coordsDisplay').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            document.getElementById('coordsDisplay').classList.remove('text-ink-soft');
+            document.getElementById('coordsDisplay').classList.add('text-primary', 'font-semibold');
+            document.getElementById('latitude').value = lat.toFixed(7);
+            document.getElementById('longitude').value = lng.toFixed(7);
+            window.__sigapLokasiValid = true;
+            updateProgress();
+        }
+
+        function detectLocation() {
+            if (!navigator.geolocation) {
+                showToast('GPS tidak didukung browser');
+                return;
+            }
+            showToast('Mendeteksi lokasi…');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    setMarker(pos.coords.latitude, pos.coords.longitude);
+                    showToast('Lokasi terdeteksi');
+                },
+                (err) => {
+                    const msg = err.code === 1
+                        ? 'Izin lokasi ditolak. Aktifkan GPS di browser.'
+                        : 'Gagal mendeteksi lokasi. Klik peta manual.';
+                    showToast(msg);
+                },
+                { enableHighAccuracy: true, timeout: 12000 }
+            );
+        }
+
+        // ==================== VALIDATION & SUBMIT ====================
+        function validate() {
+            const judul = document.getElementById('judul').value.trim();
+            const kategori = document.getElementById('kategori_id').value;
+            const deskripsi = document.getElementById('deskripsi').value.trim();
+            const rt = document.getElementById('rt_id').value;
+
+            if (!judul || judul.length < 10) return { ok: false, msg: 'Judul laporan minimal 10 karakter' };
+            if (!kategori) return { ok: false, msg: 'Pilih kategori masalah' };
+            if (!deskripsi || deskripsi.length < 20) return { ok: false, msg: 'Deskripsi minimal 20 karakter' };
+            if (state.photos.length === 0) return { ok: false, msg: 'Tambahkan minimal 1 foto bukti' };
+            if (!state.lat || !state.lng) return { ok: false, msg: 'Tandai lokasi kejadian di peta' };
+            if (!rt) return { ok: false, msg: 'Pilih RT/RW tujuan' };
+            if (window.__sigapLokasiValid === false) return { ok: false, msg: 'Lokasi harus berada di dalam batas RT yang ditentukan' };
+            return { ok: true };
+        }
+
+        document.getElementById('sigap-laporan-form').addEventListener('submit', function(e) {
+            const result = validate();
+            const alertBox = document.getElementById('validationAlert');
+            const alertText = document.getElementById('validationText');
+
+            if (!result.ok) {
+                e.preventDefault();
+                alertText.textContent = result.msg;
+                alertBox.classList.remove('hidden');
+                alertBox.classList.add('flex');
+                alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
             }
 
-            marker.on('dragend', (event) => {
-                userMovedPin = true;
-                const pos = event.target.getLatLng();
-                updatePosition(pos.lat, pos.lng, { center: false });
-            });
+            alertBox.classList.add('hidden');
+            alertBox.classList.remove('flex');
 
-            map.on('click', (event) => {
-                userMovedPin = true;
-                updatePosition(event.latlng.lat, event.latlng.lng, { center: false });
+            // Konversi data URL ke File secara sinkron agar seluruh foto pasti ikut terkirim saat form submit
+            const fotoInput = document.querySelector('input[name="foto[]"]');
+            const dataTransfer = new DataTransfer();
+            state.photos.forEach((photo, index) => {
+                const parts = String(photo.dataUrl || '').split(',');
+                if (parts.length < 2) return;
+                const mimeMatch = parts[0].match(/:(.*?);/);
+                const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+                const byteString = atob(parts[1]);
+                const ab = new ArrayBuffer(byteString.length);
+                const ia = new Uint8Array(ab);
+                for (let i = 0; i < byteString.length; i++) {
+                    ia[i] = byteString.charCodeAt(i);
+                }
+                const blob = new Blob([ab], { type: mime });
+                dataTransfer.items.add(new File([blob], `foto_${index + 1}.jpg`, { type: mime }));
             });
+            fotoInput.files = dataTransfer.files;
 
-            const syncFromInputs = () => {
-                const lat = parseFloat(latInput.value);
-                const lng = parseFloat(lngInput.value);
+            ['submitBtn', 'submitBtnDesktop'].forEach((id) => {
+                const b = document.getElementById(id);
+                if (b) {
+                    b.disabled = true;
+                    b.innerHTML = '<i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i><span>Mengirim…</span>';
+                }
+            });
+            if (window.lucide) window.lucide.createIcons();
+        });
+
+        // ==================== DRAFT & TOAST ====================
+        function saveDraft() {
+            const draft = {
+                judul: document.getElementById('judul').value,
+                kategori: document.getElementById('kategori_id').value,
+                deskripsi: document.getElementById('deskripsi').value,
+                rt: document.getElementById('rt_id').value,
+                alamat: document.getElementById('alamat_lokasi').value,
+                lat: state.lat,
+                lng: state.lng,
+                photosCount: state.photos.length,
+            };
+            localStorage.setItem('sigap_laporan_draft', JSON.stringify(draft));
+            showToast('Draft tersimpan');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+        }
+
+        // ==================== AMBIL ALAMAT DARI PETA ====================
+        const alamatPetaBtn = document.getElementById('sigap-btn-alamat-peta');
+        if (alamatPetaBtn) {
+            alamatPetaBtn.addEventListener('click', () => {
+                const lat = parseFloat(document.getElementById('latitude').value);
+                const lng = parseFloat(document.getElementById('longitude').value);
+                const alamatInput = document.getElementById('alamat_lokasi');
                 if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-                    userMovedPin = true;
-                    marker.setLatLng([lat, lng]);
-                    map.panTo([lat, lng]);
-                }
-            };
-
-            latInput.addEventListener('change', syncFromInputs);
-            lngInput.addEventListener('change', syncFromInputs);
-
-            const applyGpsPosition = (coords, options = {}) => {
-                const latitude = coords.latitude;
-                const longitude = coords.longitude;
-                const accuracy = coords.accuracy;
-
-                if (!userMovedPin || options.force === true) {
-                    updatePosition(latitude, longitude, {
-                        center: options.center === true,
-                        accuracy,
-                    });
-                }
-
-                const detection = sigapDetectRt(latitude, longitude);
-                const accuracyText = Number.isFinite(accuracy) ? ` · akurasi ±${Math.round(accuracy)} m` : '';
-
-                if (detection) {
-                    applyDetectedRt(detection);
-                    showStatus(
-                        `Peta tersinkron dengan lokasi Anda: ${detection.area.nama}`
-                        + (detection.exact ? '' : ' (wilayah terdekat)')
-                        + accuracyText + '.'
-                    );
+                    alamatInput.dataset.userEdited = '';
+                    // Reverse geocode via Nominatim
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`, {
+                        headers: { 'Accept': 'application/json' }
+                    })
+                    .then(res => res.ok ? res.json() : null)
+                    .then(data => {
+                        if (data && data.display_name) {
+                            alamatInput.value = data.display_name.slice(0, 255);
+                            showToast('Alamat berhasil diambil dari peta');
+                        } else {
+                            showToast('Alamat tidak ditemukan');
+                        }
+                    })
+                    .catch(() => showToast('Gagal mengambil alamat'));
                 } else {
-                    showStatus(`Lokasi GPS ditemukan${accuracyText}, namun belum masuk batas RT mana pun. Silakan pilih RT tujuan manual.`);
+                    showToast('Silakan pilih lokasi di peta terlebih dahulu');
                 }
-
-                if (!userMovedPin || options.force === true) {
-                    evaluateRtWarning(latitude, longitude);
-                }
-
-                return detection;
-            };
-
-            const locate = (options = {}) => {
-                if (!navigator.geolocation) {
-                    showStatus('Peramban tidak mendukung GPS. Silakan klik peta atau geser pin secara manual.');
-                    return;
-                }
-
-                showStatus('Menyinkronkan peta dengan lokasi GPS Anda saat ini...');
-                navigator.geolocation.getCurrentPosition(
-                    (position) => applyGpsPosition(position.coords, { center: true, force: options.force === true }),
-                    (error) => {
-                        const message = error && error.code === 1
-                            ? 'Izin lokasi ditolak. Aktifkan izin lokasi peramban, atau klik peta dan geser pin secara manual.'
-                            : 'Lokasi GPS gagal diambil. Silakan klik peta atau geser pin secara manual.';
-                        showStatus(message);
-                    },
-                    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-                );
-            };
-
-            if (gpsBtn && !gpsBtn.dataset.bound) {
-                gpsBtn.dataset.bound = '1';
-                gpsBtn.addEventListener('click', () => locate({ force: true }));
-            }
-
-            window.__sigapLaporanMapApi = {
-                updatePosition,
-                applyGpsPosition,
-                detectRt: sigapDetectRt,
-                showStatus,
-                // Dipakai setelah modal kamera ditutup agar ukuran peta (viewport berubah) disegarkan.
-                invalidateSize: () => map.invalidateSize(),
-            };
-
-            if (rtSelect?.value) {
-                highlightRtArea(rtSelect.value, false);
-            }
-
-            const hasCustomOldCoordinates = {{ $hasCustomOldCoordinates ? 'true' : 'false' }};
-            if (!hasCustomOldCoordinates) {
-                window.setTimeout(() => locate({ force: false }), 350);
-            }
+            });
         }
 
-        function initLaporanFotoHelper() {
-            const input = document.getElementById('foto');
-            const preview = document.getElementById('sigap-foto-preview');
-            const info = document.getElementById('sigap-foto-info');
-            if (!input || input.dataset.bound) return;
-            input.dataset.bound = '1';
+        // ==================== INIT ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            renderPhotoGrid();
+            updateProgress();
 
-            let cameraFiles = [];
-            let pickerFiles = [];
+            // GPS button
+            document.getElementById('sigap-btn-gps')?.addEventListener('click', detectLocation);
 
-            const compressImage = (file) => new Promise((resolve) => {
-                if (!file.type.startsWith('image/') || file.size <= 1024 * 1024) {
-                    resolve(file);
-                    return;
-                }
-                const img = new Image();
-                const objectUrl = URL.createObjectURL(file);
-                img.onload = () => {
-                    URL.revokeObjectURL(objectUrl);
-                    const maxDim = 1600;
-                    let { width, height } = img;
-                    if (width > maxDim || height > maxDim) {
-                        const scale = Math.min(maxDim / width, maxDim / height);
-                        width = Math.round(width * scale);
-                        height = Math.round(height * scale);
-                    }
-                    const canvas = document.createElement('canvas');
-                    canvas.width = width;
-                    canvas.height = height;
-                    const ctx = canvas.getContext('2d');
-                    if (!ctx) {
-                        resolve(file);
-                        return;
-                    }
-                    ctx.drawImage(img, 0, 0, width, height);
-                    canvas.toBlob((blob) => {
-                        if (!blob || blob.size >= file.size) {
-                            resolve(file);
-                            return;
-                        }
-                        const outName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-                        resolve(new File([blob], outName, { type: 'image/jpeg', lastModified: Date.now() }));
-                    }, 'image/jpeg', 0.82);
-                };
-                img.onerror = () => {
-                    URL.revokeObjectURL(objectUrl);
-                    resolve(file);
-                };
-                img.src = objectUrl;
-            });
+            // Map click handler via Leaflet is set in initMap
+        });
 
-            const combinedFiles = () => [...cameraFiles, ...pickerFiles].slice(0, 5);
-
-            const lightbox = document.getElementById('sigap-foto-lightbox');
-            const lightboxImg = document.getElementById('sigap-foto-lightbox-img');
-            const lightboxClose = document.getElementById('sigap-foto-lightbox-close');
-            let lightboxUrl = null;
-
-            const openLightbox = (file) => {
-                if (!lightbox || !lightboxImg) return;
-                if (lightboxUrl) URL.revokeObjectURL(lightboxUrl);
-                lightboxUrl = URL.createObjectURL(file);
-                lightboxImg.src = lightboxUrl;
-                lightbox.classList.remove('hidden');
-                lightbox.classList.add('flex');
-                lightbox.setAttribute('aria-hidden', 'false');
-            };
-
-            const closeLightbox = () => {
-                if (!lightbox) return;
-                lightbox.classList.add('hidden');
-                lightbox.classList.remove('flex');
-                lightbox.setAttribute('aria-hidden', 'true');
-                if (lightboxUrl) {
-                    URL.revokeObjectURL(lightboxUrl);
-                    lightboxUrl = null;
-                }
-                if (lightboxImg) lightboxImg.removeAttribute('src');
-            };
-
-            if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
-            if (lightbox) {
-                lightbox.addEventListener('click', (event) => {
-                    if (event.target === lightbox) closeLightbox();
-                });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!document.getElementById('lightbox').classList.contains('hidden')) closeLightbox();
+                else if (!document.getElementById('cameraModal').classList.contains('hidden')) closeCamera();
             }
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && lightbox && !lightbox.classList.contains('hidden')) {
-                    closeLightbox();
-                }
-            });
+        });
 
-            const renderPreview = () => {
-                const files = combinedFiles();
-                if (!preview) return;
-                preview.innerHTML = '';
-                preview.classList.toggle('hidden', files.length === 0);
-
-                files.forEach((file, index) => {
-                    const wrapper = document.createElement('div');
-                    wrapper.className = 'relative group';
-
-                    const url = URL.createObjectURL(file);
-                    const img = document.createElement('img');
-                    img.src = url;
-                    img.alt = file.name;
-                    img.title = 'Klik untuk memperbesar';
-                    img.className = 'w-full h-24 object-cover rounded-xl ring-1 ring-primary/[0.12] cursor-zoom-in transition-transform duration-200 hover:scale-[1.02]';
-                    img.onload = () => URL.revokeObjectURL(url);
-                    img.addEventListener('click', () => openLightbox(file));
-
-                    const removeBtn = document.createElement('button');
-                    removeBtn.type = 'button';
-                    removeBtn.setAttribute('aria-label', 'Hapus foto');
-                    removeBtn.className = 'absolute top-1.5 right-1.5 inline-flex items-center justify-center w-6 h-6 rounded-full bg-ink/70 text-white hover:bg-danger transition-colors cursor-pointer';
-                    removeBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="w-3 h-3"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-                    removeBtn.addEventListener('click', () => {
-                        if (index < cameraFiles.length) {
-                            cameraFiles.splice(index, 1);
-                        } else {
-                            pickerFiles.splice(index - cameraFiles.length, 1);
-                        }
-                        syncFiles();
-                    });
-
-                    wrapper.appendChild(img);
-                    wrapper.appendChild(removeBtn);
-                    preview.appendChild(wrapper);
-                });
-
-                if (info) {
-                    if (files.length === 0) {
-                        info.textContent = '';
-                    } else {
-                        const totalKb = Math.round(files.reduce((acc, file) => acc + file.size, 0) / 1024);
-                        info.textContent = `${files.length} dari 5 foto siap diunggah (total ${totalKb} KB).`;
-                    }
-                }
-            };
-
-            const syncFiles = () => {
-                const files = combinedFiles();
-                if (typeof DataTransfer !== 'undefined') {
-                    const dt = new DataTransfer();
-                    files.forEach((file) => dt.items.add(file));
-                    input.files = dt.files;
-                }
-                renderPreview();
-            };
-
-            input.addEventListener('change', async () => {
-                const selected = Array.from(input.files || []);
-                if (selected.length === 0) return;
-
-                const slots = Math.max(0, 5 - cameraFiles.length);
-                const accepted = selected.slice(0, slots);
-                pickerFiles = await Promise.all(accepted.map(compressImage));
-
-                if (selected.length > slots && info) {
-                    info.textContent = `Maksimal 5 foto. Hanya ${accepted.length} foto dari galeri yang ditambahkan.`;
-                }
-
-                syncFiles();
-            });
-
-            const dropzone = document.getElementById('sigap-foto-dropzone');
-            if (dropzone && !dropzone.dataset.bound) {
-                dropzone.dataset.bound = '1';
-                let dragDepth = 0;
-
-                const setDragActive = (active) => {
-                    dropzone.classList.toggle('border-primary/50', active);
-                    dropzone.classList.toggle('bg-primary-light/30', active);
-                    dropzone.classList.toggle('scale-[1.01]', active);
-                };
-
-                ['dragenter', 'dragover'].forEach((eventName) => {
-                    dropzone.addEventListener(eventName, (event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        if (eventName === 'dragenter') dragDepth += 1;
-                        setDragActive(true);
-                    });
-                });
-
-                ['dragleave', 'dragend'].forEach((eventName) => {
-                    dropzone.addEventListener(eventName, (event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        dragDepth = Math.max(0, dragDepth - 1);
-                        if (dragDepth === 0) setDragActive(false);
-                    });
-                });
-
-                dropzone.addEventListener('drop', (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    dragDepth = 0;
-                    setDragActive(false);
-
-                    if (combinedFiles().length >= 5) {
-                        if (info) info.textContent = 'Maksimal 5 foto per laporan. Hapus salah satu foto terlebih dahulu.';
-                        return;
-                    }
-
-                    const dropped = Array.from(event.dataTransfer?.files || []).filter(
-                        (file) => file.type === 'image/jpeg' || file.type === 'image/png'
-                    );
-
-                    if (dropped.length === 0) {
-                        if (info) info.textContent = 'Hanya file JPG atau PNG yang dapat diunggah.';
-                        return;
-                    }
-
-                    const slots = Math.max(0, 5 - cameraFiles.length);
-                    const merged = [...pickerFiles, ...dropped].slice(0, slots);
-
-                    try {
-                        const transfer = new DataTransfer();
-                        merged.forEach((file) => transfer.items.add(file));
-                        input.files = transfer.files;
-                        input.dispatchEvent(new Event('change', { bubbles: true }));
-                    } catch (_) {
-                        if (info) info.textContent = 'Peramban tidak mendukung unggah lewat tarik & lepas. Gunakan tombol pilih file.';
-                    }
-                });
+        window.addEventListener('beforeunload', () => {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach(t => t.stop());
             }
-
-            const modal = document.getElementById('sigap-camera-modal');
-            const video = document.getElementById('sigap-camera-video');
-            const openBtn = document.getElementById('sigap-btn-camera');
-            const closeBtn = document.getElementById('sigap-camera-close');
-            const captureBtn = document.getElementById('sigap-camera-capture');
-            const switchBtn = document.getElementById('sigap-camera-switch');
-            const permissionBox = document.getElementById('sigap-camera-permission');
-            const permissionText = document.getElementById('sigap-camera-permission-text');
-            const cameraStatus = document.getElementById('sigap-camera-status');
-            const gpsBadge = document.getElementById('sigap-camera-gps-badge');
-            const gpsText = document.getElementById('sigap-camera-gps-text');
-            const gpsCoord = document.getElementById('sigap-camera-gps-coord');
-
-            let stream = null;
-            let watchId = null;
-            let facingMode = 'environment';
-
-            const showCameraStatus = (message, isError = false) => {
-                if (!cameraStatus) return;
-                cameraStatus.textContent = message;
-                cameraStatus.classList.remove('hidden', 'bg-warning/10', 'ring-warning/25', 'bg-danger/10', 'ring-danger/25');
-                cameraStatus.classList.add(...(isError ? ['bg-danger/10', 'ring-danger/25'] : ['bg-warning/10', 'ring-warning/25']));
-            };
-
-            const hideCameraStatus = () => {
-                if (cameraStatus) cameraStatus.classList.add('hidden');
-            };
-
-            const showPermission = (message) => {
-                if (permissionBox) {
-                    permissionBox.classList.remove('hidden');
-                    permissionBox.classList.add('flex');
-                }
-                if (permissionText && message) permissionText.textContent = message;
-            };
-
-            const hidePermission = () => {
-                if (permissionBox) {
-                    permissionBox.classList.add('hidden');
-                    permissionBox.classList.remove('flex');
-                }
-            };
-
-            const stopStream = () => {
-                if (stream) {
-                    stream.getTracks().forEach((track) => track.stop());
-                    stream = null;
-                }
-                if (video) video.srcObject = null;
-            };
-
-            const stopGpsWatch = () => {
-                if (watchId !== null && navigator.geolocation) {
-                    navigator.geolocation.clearWatch(watchId);
-                }
-                watchId = null;
-            };
-
-            const updateGpsBadge = (message, coordinate = '') => {
-                if (gpsText) gpsText.textContent = message;
-                if (gpsCoord) gpsCoord.textContent = coordinate;
-                if (gpsBadge) {
-                    gpsBadge.classList.remove('hidden');
-                    gpsBadge.classList.add('flex');
-                }
-            };
-
-            const startGpsWatch = () => {
-                if (!navigator.geolocation) {
-                    updateGpsBadge('Peramban tidak mendukung GPS.');
-                    return;
-                }
-
-                updateGpsBadge('Mendeteksi lokasi GPS dan wilayah RT Anda...');
-                stopGpsWatch();
-
-                watchId = navigator.geolocation.watchPosition(
-                    (position) => {
-                        const latitude = position.coords.latitude;
-                        const longitude = position.coords.longitude;
-                        const accuracy = position.coords.accuracy;
-                        const detection = sigapDetectRt(latitude, longitude);
-                        const accuracyText = Number.isFinite(accuracy) ? `±${Math.round(accuracy)} m` : '';
-
-                        if (detection) {
-                            updateGpsBadge(
-                                `Anda terdeteksi di ${detection.area.nama}` + (detection.exact ? '' : ' (wilayah terdekat)'),
-                                `${latitude.toFixed(6)}, ${longitude.toFixed(6)}${accuracyText ? ' · ' + accuracyText : ''}`
-                            );
-
-                            const rtSelect = document.getElementById('rt_id');
-                            if (rtSelect && rtSelect.dataset.manual !== '1') {
-                                rtSelect.value = String(detection.area.id);
-                            }
-
-                            if (window.__sigapLaporanMapApi) {
-                                // force: false — jangan geser pin yang sudah dipilih manual ketika kamera dibuka;
-                                // GPS di sini hanya untuk mendeteksi wilayah RT.
-                                window.__sigapLaporanMapApi.applyGpsPosition(
-                                    { latitude, longitude, accuracy },
-                                    { force: false, center: false }
-                                );
-                            }
-                        } else {
-                            updateGpsBadge(
-                                'Lokasi GPS aktif, tetapi belum masuk batas RT mana pun.',
-                                `${latitude.toFixed(6)}, ${longitude.toFixed(6)}${accuracyText ? ' · ' + accuracyText : ''}`
-                            );
-                        }
-                    },
-                    (error) => {
-                        updateGpsBadge(
-                            error && error.code === 1
-                                ? 'Izin lokasi ditolak. Aktifkan izin lokasi agar RT terdeteksi otomatis.'
-                                : 'GPS tidak aktif. Pastikan lokasi perangkat menyala.'
-                        );
-                    },
-                    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
-                );
-            };
-
-            const startCamera = async () => {
-                hidePermission();
-                hideCameraStatus();
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    showPermission('Peramban ini tidak mendukung akses kamera. Gunakan tombol pilih file untuk mengunggah foto.');
-                    if (captureBtn) captureBtn.disabled = true;
-                    return;
-                }
-
-                stopStream();
-                if (captureBtn) captureBtn.disabled = true;
-
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: {
-                            facingMode: { ideal: facingMode },
-                            width: { ideal: 1920 },
-                            height: { ideal: 1080 },
-                        },
-                        audio: false,
-                    });
-
-                    if (video) {
-                        video.srcObject = stream;
-                        await video.play().catch(() => {});
-                    }
-                    if (captureBtn) captureBtn.disabled = false;
-                } catch (error) {
-                    const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-                    showPermission(
-                        denied
-                            ? 'Izin kamera ditolak. Aktifkan izin kamera pada peramban, lalu buka kembali kamera.'
-                            : 'Kamera tidak dapat diakses. Pastikan kamera tidak sedang dipakai aplikasi lain.'
-                    );
-                }
-            };
-
-            const stopCamera = () => {
-                stopStream();
-                stopGpsWatch();
-            };
-
-            const openCamera = () => {
-                if (!modal) return;
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                modal.setAttribute('aria-hidden', 'false');
-                if (gpsBadge) {
-                    gpsBadge.classList.add('hidden');
-                    gpsBadge.classList.remove('flex');
-                }
-                startCamera();
-                startGpsWatch();
-            };
-
-            const closeCamera = () => {
-                stopCamera();
-                if (!modal) return;
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                modal.setAttribute('aria-hidden', 'true');
-                // Viewport mobile berubah saat kamera aktif; segarkan peta agar tile tidak terpotong.
-                window.setTimeout(() => {
-                    if (window.__sigapLaporanMapApi) window.__sigapLaporanMapApi.invalidateSize();
-                }, 250);
-            };
-
-            const capturePhoto = () => {
-                if (!video || !video.videoWidth) {
-                    showCameraStatus('Kamera belum siap. Tunggu sebentar lalu coba lagi.', true);
-                    return;
-                }
-                if (combinedFiles().length >= 5) {
-                    showCameraStatus('Maksimal 5 foto per laporan. Hapus salah satu foto terlebih dahulu.', true);
-                    return;
-                }
-
-                const maxDim = 1600;
-                let width = video.videoWidth;
-                let height = video.videoHeight;
-                if (width > maxDim || height > maxDim) {
-                    const scale = Math.min(maxDim / width, maxDim / height);
-                    width = Math.round(width * scale);
-                    height = Math.round(height * scale);
-                }
-
-                const canvas = document.createElement('canvas');
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) {
-                    showCameraStatus('Gagal memproses foto dari kamera.', true);
-                    return;
-                }
-                ctx.drawImage(video, 0, 0, width, height);
-
-                canvas.toBlob((blob) => {
-                    if (!blob) {
-                        showCameraStatus('Gagal menyimpan foto dari kamera.', true);
-                        return;
-                    }
-                    const file = new File([blob], `kamera-${Date.now()}.jpg`, {
-                        type: 'image/jpeg',
-                        lastModified: Date.now(),
-                    });
-                    cameraFiles.push(file);
-                    syncFiles();
-                    showCameraStatus(`Foto berhasil diambil. ${combinedFiles().length} dari 5 foto siap diunggah.`);
-                }, 'image/jpeg', 0.85);
-            };
-
-            if (openBtn) openBtn.addEventListener('click', openCamera);
-            if (closeBtn) closeBtn.addEventListener('click', closeCamera);
-            if (captureBtn) captureBtn.addEventListener('click', capturePhoto);
-            if (switchBtn) {
-                switchBtn.addEventListener('click', () => {
-                    facingMode = facingMode === 'environment' ? 'user' : 'environment';
-                    startCamera();
-                });
-            }
-            if (modal) {
-                modal.addEventListener('click', (event) => {
-                    if (event.target === modal) closeCamera();
-                });
-            }
-            document.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-                    closeCamera();
-                }
-            });
-
-            window.__sigapStopCamera = closeCamera;
-
-            if (preview) {
-                preview.addEventListener('click', (event) => event.stopPropagation());
-            }
-        }
+        });
     </script>
 @endpush
