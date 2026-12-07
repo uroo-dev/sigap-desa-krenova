@@ -19,10 +19,6 @@
 @section('page-title', "Detail Laporan: {$laporan->nomor_laporan}")
 @section('page-subtitle', 'Ringkasan aduan warga, lokasi peta, riwayat, dan tindakan RT')
 
-@push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-@endpush
-
 @section('content')
     <div
         x-data="{
@@ -401,7 +397,6 @@
 @endsection
 
 @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
         (function () {
@@ -414,9 +409,7 @@
                 const lng = {{ (float) $laporan->longitude }};
                 const map = L.map(container).setView([lat, lng], 17);
                 container._leafletMap = map;
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(map);
+                window.SigapMap?.addBaseLayer(map);
 
                 window.SigapGisBoundaries?.render(map, {
                     highlightRtId: @json($laporan->rt_id),
@@ -424,11 +417,17 @@
                 });
 
                 L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan)).openPopup();
-                setTimeout(() => map.invalidateSize(), 200);
+                setTimeout(() => map.invalidateSize(), 120);
             }
 
-            document.addEventListener('DOMContentLoaded', initRtDetailMap);
-            document.addEventListener('livewire:navigated', initRtDetailMap);
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.rtDetailMap) {
+                window.__sigapHooks.rtDetailMap = initRtDetailMap;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.rtDetailMap?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.rtDetailMap?.());
+            } else {
+                window.__sigapHooks.rtDetailMap = initRtDetailMap;
+            }
         })();
     </script>
 @endpush

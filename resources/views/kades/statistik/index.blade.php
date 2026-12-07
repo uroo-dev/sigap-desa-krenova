@@ -134,45 +134,53 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => initKadesStatistikChart());
-        document.addEventListener('livewire:navigated', () => initKadesStatistikChart());
+        (function () {
+            function initKadesStatistikChart() {
+                const canvas = document.getElementById('kades-statistik-tren');
+                if (!canvas || typeof Chart === 'undefined') return;
+                if (canvas._chartInstance) canvas._chartInstance.destroy();
 
-        function initKadesStatistikChart() {
-            const canvas = document.getElementById('kades-statistik-tren');
-            if (!canvas || typeof Chart === 'undefined') return;
-            if (canvas._chartInstance) canvas._chartInstance.destroy();
+                canvas._chartInstance = new Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: @json($trendLabels),
+                        datasets: [
+                            {
+                                label: 'Laporan Warga',
+                                data: @json($trendLaporan),
+                                borderColor: '#1B5E3B',
+                                backgroundColor: 'rgba(27, 94, 59, 0.12)',
+                                fill: true,
+                                tension: 0.35,
+                            },
+                            {
+                                label: 'Pengajuan Surat',
+                                data: @json($trendSurat),
+                                borderColor: '#A7C957',
+                                backgroundColor: 'rgba(167, 201, 87, 0.15)',
+                                fill: true,
+                                tension: 0.35,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+                window.SigapMap?.observeChart(canvas, canvas._chartInstance);
+            }
 
-            canvas._chartInstance = new Chart(canvas, {
-                type: 'line',
-                data: {
-                    labels: @json($trendLabels),
-                    datasets: [
-                        {
-                            label: 'Laporan Warga',
-                            data: @json($trendLaporan),
-                            borderColor: '#1B5E3B',
-                            backgroundColor: 'rgba(27, 94, 59, 0.12)',
-                            fill: true,
-                            tension: 0.35,
-                        },
-                        {
-                            label: 'Pengajuan Surat',
-                            data: @json($trendSurat),
-                            borderColor: '#A7C957',
-                            backgroundColor: 'rgba(167, 201, 87, 0.15)',
-                            fill: true,
-                            tension: 0.35,
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-                }
-            });
-        }
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.kadesStatistik) {
+                window.__sigapHooks.kadesStatistik = initKadesStatistikChart;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.kadesStatistik?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.kadesStatistik?.());
+            } else {
+                window.__sigapHooks.kadesStatistik = initKadesStatistikChart;
+            }
+        })();
     </script>
 @endpush

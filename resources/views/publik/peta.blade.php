@@ -2,10 +2,6 @@
 
 @section('title', 'Peta Wilayah Desa — SIGAP')
 
-@push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-@endpush
-
 @section('content')
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4" data-gsap="fade-up">
@@ -91,7 +87,6 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const container = document.getElementById('sigap-public-map');
@@ -107,9 +102,7 @@
             const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
             const defaultZoom = {{ (int) pengaturan('zoom_default', 14) }};
             const map = L.map(container).setView([defaultLat, defaultLng], defaultZoom);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+            window.SigapMap?.addBaseLayer(map);
 
             const dusunData = @json($dusun ?? []);
             const rwData = @json($rw ?? []);

@@ -16,7 +16,6 @@
 @endphp
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="">
 @endpush
 
@@ -51,8 +50,7 @@
 @endsection
 
 @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
+    <script defer src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
     <script>
         window.SigapWilayahEditor = {
             map: null,
@@ -72,9 +70,7 @@
                 }
 
                 this.map = L.map(el).setView([this.defaultLat, this.defaultLng], this.defaultZoom);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(this.map);
+                window.SigapMap?.addBaseLayer(this.map);
 
                 this.drawnItems = new L.FeatureGroup().addTo(this.map);
 
@@ -205,10 +201,7 @@
                 }
 
                 this.map = L.map(el).setView([this.defaultLat, this.defaultLng], this.defaultZoom);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 20,
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(this.map);
+                window.SigapMap?.addBaseLayer(this.map);
 
                 const group = new L.FeatureGroup().addTo(this.map);
                 const palette = {

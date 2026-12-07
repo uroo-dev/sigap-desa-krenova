@@ -4,12 +4,6 @@
 @section('page-title', $viewMode === 'map' ? 'Peta Laporan Desa' : 'Pengajuan & Monitoring Laporan')
 @section('page-subtitle', 'Tinjau laporan dari RT, berikan instruksi penanganan, pantau progres, atau validasi penyelesaian')
 
-@if ($viewMode === 'map')
-    @push('styles')
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-    @endpush
-@endif
-
 @section('content')
     <div class="space-y-5" data-gsap="fade-up">
         {{-- Bar Tabs & Switch Mode Peta / Tabel --}}
@@ -200,55 +194,60 @@
 
 @if ($viewMode === 'map')
     @push('scripts')
-        <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
         <x-gis-boundaries />
         <script>
-            document.addEventListener('DOMContentLoaded', () => initKadesLaporanMap());
-            document.addEventListener('livewire:navigated', () => initKadesLaporanMap());
+            (function () {
+                function initKadesLaporanMap() {
+                    const container = document.getElementById('kades-laporan-map');
+                    if (!container || typeof L === 'undefined') return;
+                    if (container._leafletMap) container._leafletMap.remove();
 
-            function initKadesLaporanMap() {
-                const container = document.getElementById('kades-laporan-map');
-                if (!container || typeof L === 'undefined') return;
-                if (container._leafletMap) container._leafletMap.remove();
+                    const lat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
+                    const lng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
+                    const zoom = {{ (int) pengaturan('zoom_default', 14) }};
 
-                const lat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
-                const lng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
-                const zoom = {{ (int) pengaturan('zoom_default', 14) }};
+                    const map = L.map(container).setView([lat, lng], zoom);
+                    container._leafletMap = map;
 
-                const map = L.map(container).setView([lat, lng], zoom);
-                container._leafletMap = map;
+                    window.SigapMap?.addBaseLayer(map);
 
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(map);
+                    const points = @json($mapPoints);
+                    window.SigapGisBoundaries?.render(map, {
+                        highlightRtId: @json(request('rt_id')),
+                        interactive: true,
+                        fitIfEmpty: points.length === 0,
+                    });
 
-                const points = @json($mapPoints);
-                window.SigapGisBoundaries?.render(map, {
-                    highlightRtId: @json(request('rt_id')),
-                    interactive: true,
-                    fitIfEmpty: points.length === 0,
-                });
+                    const group = L.featureGroup();
 
-                const group = L.featureGroup();
+                    points.forEach((p) => {
+                        if (!p.latitude || !p.longitude) return;
+                        const marker = L.marker([p.latitude, p.longitude]).bindPopup(
+                            `<div style="min-width:190px;font-family:sans-serif;font-size:12px;">
+                                <strong>${p.nomor}</strong><br>
+                                <span>${p.judul}</span><br>
+                                <small>${p.kategori} · ${p.rt} · ${p.status}</small><br>
+                                <a href="${p.url}" style="color:#1B5E3B;font-weight:600;">Buka Detail &rarr;</a>
+                            </div>`
+                        );
+                        marker.addTo(group);
+                    });
 
-                points.forEach((p) => {
-                    if (!p.latitude || !p.longitude) return;
-                    const marker = L.marker([p.latitude, p.longitude]).bindPopup(
-                        `<div style="min-width:190px;font-family:sans-serif;font-size:12px;">
-                            <strong>${p.nomor}</strong><br>
-                            <span>${p.judul}</span><br>
-                            <small>${p.kategori} · ${p.rt} · ${p.status}</small><br>
-                            <a href="${p.url}" style="color:#1B5E3B;font-weight:600;">Buka Detail &rarr;</a>
-                        </div>`
-                    );
-                    marker.addTo(group);
-                });
-
-                if (group.getLayers().length > 0) {
-                    group.addTo(map);
-                    map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 16 });
+                    if (group.getLayers().length > 0) {
+                        group.addTo(map);
+                        map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 16 });
+                    }
                 }
-            }
+
+                window.__sigapHooks = window.__sigapHooks || {};
+                if (!window.__sigapHooks.kadesLaporanMap) {
+                    window.__sigapHooks.kadesLaporanMap = initKadesLaporanMap;
+                    document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.kadesLaporanMap?.());
+                    document.addEventListener('livewire:navigated', () => window.__sigapHooks.kadesLaporanMap?.());
+                } else {
+                    window.__sigapHooks.kadesLaporanMap = initKadesLaporanMap;
+                }
+            })();
         </script>
     @endpush
 @endif

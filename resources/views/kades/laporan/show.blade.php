@@ -4,10 +4,6 @@
 @section('page-title', 'Detail Laporan: ' . $laporan->nomor_laporan)
 @section('page-subtitle', $laporan->judul)
 
-@push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-@endpush
-
 @section('content')
     @php
         use App\Enums\LaporanStatus;
@@ -171,33 +167,38 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
-        document.addEventListener('DOMContentLoaded', () => initKadesDetailMap());
-        document.addEventListener('livewire:navigated', () => initKadesDetailMap());
+        (function () {
+            function initKadesDetailMap() {
+                const container = document.getElementById('kades-detail-map');
+                if (!container || typeof L === 'undefined') return;
+                if (container._leafletMap) container._leafletMap.remove();
 
-        function initKadesDetailMap() {
-            const container = document.getElementById('kades-detail-map');
-            if (!container || typeof L === 'undefined') return;
-            if (container._leafletMap) container._leafletMap.remove();
+                const lat = {{ (float) $laporan->latitude }};
+                const lng = {{ (float) $laporan->longitude }};
 
-            const lat = {{ (float) $laporan->latitude }};
-            const lng = {{ (float) $laporan->longitude }};
+                const map = L.map(container).setView([lat, lng], 16);
+                container._leafletMap = map;
 
-            const map = L.map(container).setView([lat, lng], 16);
-            container._leafletMap = map;
+                window.SigapMap?.addBaseLayer(map);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+                window.SigapGisBoundaries?.render(map, {
+                    highlightRtId: @json($laporan->rt_id),
+                    interactive: true,
+                });
 
-            window.SigapGisBoundaries?.render(map, {
-                highlightRtId: @json($laporan->rt_id),
-                interactive: true,
-            });
+                L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul));
+            }
 
-            L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul));
-        }
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.kadesDetailMap) {
+                window.__sigapHooks.kadesDetailMap = initKadesDetailMap;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.kadesDetailMap?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.kadesDetailMap?.());
+            } else {
+                window.__sigapHooks.kadesDetailMap = initKadesDetailMap;
+            }
+        })();
     </script>
 @endpush

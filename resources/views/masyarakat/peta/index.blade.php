@@ -9,9 +9,6 @@
 @section('page-subtitle', 'Sebaran lokasi laporan lingkungan desa dengan warna status dan klaster. Batas wilayah RT ditandai pada peta.')
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="">
     <style>
         #masyarakat-peta-laporan:fullscreen {
             width: 100vw;
@@ -162,28 +159,22 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
-        document.addEventListener('DOMContentLoaded', () => initMasyarakatPetaLaporan());
-        document.addEventListener('livewire:navigated', () => initMasyarakatPetaLaporan());
+        (function () {
+            function initMasyarakatPetaLaporan() {
+                const container = document.getElementById('masyarakat-peta-laporan');
+                if (!container || typeof L === 'undefined') return;
+                if (container._leafletMap) container._leafletMap.remove();
 
-        function initMasyarakatPetaLaporan() {
-            const container = document.getElementById('masyarakat-peta-laporan');
-            if (!container || typeof L === 'undefined') return;
-            if (container._leafletMap) container._leafletMap.remove();
+                const defaultLat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
+                const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
+                const defaultZoom = {{ (int) pengaturan('zoom_default', 14) }};
 
-            const defaultLat = {{ (float) pengaturan('koordinat_lat', -7.150975) }};
-            const defaultLng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
-            const defaultZoom = {{ (int) pengaturan('zoom_default', 14) }};
+                const map = L.map(container).setView([defaultLat, defaultLng], defaultZoom);
+                container._leafletMap = map;
 
-            const map = L.map(container).setView([defaultLat, defaultLng], defaultZoom);
-            container._leafletMap = map;
-
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+                window.SigapMap?.addBaseLayer(map);
 
             const escapeHtml = (str) => String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -366,7 +357,17 @@
                 });
             }
 
-            window.setTimeout(() => map.invalidateSize(), 250);
+            window.setTimeout(() => map.invalidateSize(), 120);
         }
+
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.masyarakatPeta) {
+                window.__sigapHooks.masyarakatPeta = initMasyarakatPetaLaporan;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.masyarakatPeta?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.masyarakatPeta?.());
+            } else {
+                window.__sigapHooks.masyarakatPeta = initMasyarakatPetaLaporan;
+            }
+        })();
     </script>
 @endpush

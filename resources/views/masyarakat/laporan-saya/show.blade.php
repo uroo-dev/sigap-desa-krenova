@@ -8,10 +8,6 @@
 @section('page-title', 'Detail Laporan: ' . $laporan->nomor_laporan)
 @section('page-subtitle', 'Ringkasan laporan, progres penanganan, dan lokasi')
 
-@push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-@endpush
-
 @php
     use Illuminate\Support\Facades\Storage;
 @endphp
@@ -251,33 +247,38 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
-        document.addEventListener('DOMContentLoaded', () => initMasyarakatDetailMap());
-        document.addEventListener('livewire:navigated', () => initMasyarakatDetailMap());
+        (function () {
+            function initMasyarakatDetailMap() {
+                const container = document.getElementById('masyarakat-laporan-map');
+                if (!container || typeof L === 'undefined') return;
+                if (container._leafletMap) container._leafletMap.remove();
 
-        function initMasyarakatDetailMap() {
-            const container = document.getElementById('masyarakat-laporan-map');
-            if (!container || typeof L === 'undefined') return;
-            if (container._leafletMap) container._leafletMap.remove();
+                const lat = {{ (float) $laporan->latitude }};
+                const lng = {{ (float) $laporan->longitude }};
 
-            const lat = {{ (float) $laporan->latitude }};
-            const lng = {{ (float) $laporan->longitude }};
+                const map = L.map(container).setView([lat, lng], 16);
+                container._leafletMap = map;
 
-            const map = L.map(container).setView([lat, lng], 16);
-            container._leafletMap = map;
+                window.SigapMap?.addBaseLayer(map);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+                window.SigapGisBoundaries?.render(map, {
+                    highlightRtId: @json($laporan->rt_id),
+                    interactive: true,
+                });
 
-            window.SigapGisBoundaries?.render(map, {
-                highlightRtId: @json($laporan->rt_id),
-                interactive: true,
-            });
+                L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul)).openPopup();
+            }
 
-            L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul)).openPopup();
-        }
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.masyarakatDetailMap) {
+                window.__sigapHooks.masyarakatDetailMap = initMasyarakatDetailMap;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.masyarakatDetailMap?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.masyarakatDetailMap?.());
+            } else {
+                window.__sigapHooks.masyarakatDetailMap = initMasyarakatDetailMap;
+            }
+        })();
     </script>
 @endpush

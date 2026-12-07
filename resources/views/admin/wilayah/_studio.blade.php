@@ -25,7 +25,6 @@
 @endphp
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" crossorigin="">
     <style>
         .wilayah-label-tooltip {
@@ -509,9 +508,8 @@
 </div>
 
 @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
-    <script src="https://unpkg.com/@turf/turf@7/turf.min.js" crossorigin=""></script>
+    <script defer src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js" crossorigin=""></script>
+    <script defer src="https://unpkg.com/@turf/turf@7/turf.min.js" crossorigin=""></script>
     <script>
         window.SigapWilayahStudioConfig = @json($studioConfig);
 
@@ -555,10 +553,7 @@
 
                 this.map = L.map(el, { zoomControl: true }).setView([lat, lng], zoom);
 
-                this.osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 20,
-                    attribution: '&copy; OpenStreetMap contributors'
-                }).addTo(this.map);
+                this.osmLayer = window.SigapMap?.addBaseLayer(this.map, { maxZoom: 20 });
 
                 this.satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 20,

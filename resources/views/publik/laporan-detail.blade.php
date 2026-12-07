@@ -2,10 +2,6 @@
 
 @section('title', $laporan->judul.' — Laporan Publik SIGAP')
 
-@push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-@endpush
-
 @section('content')
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-5" data-gsap="fade-up">
@@ -80,7 +76,6 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -90,9 +85,7 @@
             const lat = {{ $laporan->latitude }};
             const lng = {{ $laporan->longitude }};
             const map = L.map(el).setView([lat, lng], 16);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+            window.SigapMap?.addBaseLayer(map);
             window.SigapGisBoundaries?.render(map, {
                 highlightRtId: @json($laporan->rt_id),
                 interactive: true,

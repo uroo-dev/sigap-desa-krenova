@@ -4,10 +4,6 @@
 @section('page-title', "Dashboard Ketua {$rtName}")
 @section('page-subtitle', 'Pantau aduan warga, verifikasi lapangan, penanganan RT, dan pengantar surat dalam satu layar')
 
-@push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-@endpush
-
 @section('content')
     <div
         x-data="{
@@ -268,8 +264,6 @@
 @endsection
 
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
         (function () {
@@ -299,6 +293,7 @@
                             scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
                         }
                     });
+                    window.SigapMap?.observeChart(canvas, canvas._chart);
                 }
 
                 const mapEl = document.getElementById('rt-dashboard-map');
@@ -308,9 +303,7 @@
                     const lng = {{ (float) pengaturan('koordinat_lng', 110.140259) }};
                     const map = L.map(mapEl).setView([lat, lng], 15);
                     mapEl._leafletMap = map;
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '&copy; OpenStreetMap contributors'
-                    }).addTo(map);
+                    window.SigapMap?.addBaseLayer(map);
 
                     const gisOverlay = window.SigapGisBoundaries?.render(map, {
                         highlightRtId: @json($rtUser->rt_id),
@@ -342,12 +335,18 @@
                     } else if (gisOverlay?.group?.getBounds?.().isValid()) {
                         map.fitBounds(gisOverlay.group.getBounds(), { padding: [24, 24], maxZoom: 16 });
                     }
-                    setTimeout(() => map.invalidateSize(), 200);
+                    setTimeout(() => map.invalidateSize(), 120);
                 }
             }
 
-            document.addEventListener('DOMContentLoaded', initRtDashboard);
-            document.addEventListener('livewire:navigated', initRtDashboard);
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.rtDashboard) {
+                window.__sigapHooks.rtDashboard = initRtDashboard;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.rtDashboard?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.rtDashboard?.());
+            } else {
+                window.__sigapHooks.rtDashboard = initRtDashboard;
+            }
         })();
     </script>
 @endpush

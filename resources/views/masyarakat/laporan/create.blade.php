@@ -9,7 +9,6 @@
 @section('page-subtitle', 'Laporkan masalah lingkungan ke RT / pengelola')
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         .leaflet-container { font-family: 'Inter', sans-serif; background: #e8eede; }
         .leaflet-bar { border: none !important; box-shadow: 0 4px 12px rgba(16,24,40,0.12) !important; border-radius: 12px !important; overflow: hidden; }
@@ -402,7 +401,6 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <x-gis-boundaries />
     <script>
         if (window.lucide) window.lucide.createIcons();
@@ -695,10 +693,7 @@
 
             map = L.map('sigap-laporan-picker-map', { zoomControl: true }).setView([defaultLat, defaultLng], 15);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap',
-                maxZoom: 19,
-            }).addTo(map);
+            window.SigapMap?.addBaseLayer(map);
 
             const rtSelect = document.getElementById('rt_id');
             gisOverlay = window.SigapGisBoundaries?.render(map, {
@@ -905,16 +900,16 @@
         }
 
         // ==================== INIT ====================
-        document.addEventListener('DOMContentLoaded', () => {
+        const initCreateLaporan = () => {
+            if (!document.getElementById('sigap-laporan-picker-map')) return;
             initMap();
             renderPhotoGrid();
             updateProgress();
-
-            // GPS button
             document.getElementById('sigap-btn-gps')?.addEventListener('click', detectLocation);
+        };
 
-            // Map click handler via Leaflet is set in initMap
-        });
+        document.addEventListener('DOMContentLoaded', initCreateLaporan);
+        document.addEventListener('livewire:navigated', initCreateLaporan);
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {

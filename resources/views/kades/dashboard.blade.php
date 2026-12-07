@@ -230,36 +230,44 @@
 @endsection
 
 @push('scripts')
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => initKadesDashboardChart());
-        document.addEventListener('livewire:navigated', () => initKadesDashboardChart());
+        (function () {
+            function initKadesDashboardChart() {
+                const canvas = document.getElementById('kades-kategori-chart');
+                if (!canvas || typeof Chart === 'undefined') return;
+                if (canvas._chartInstance) canvas._chartInstance.destroy();
 
-        function initKadesDashboardChart() {
-            const canvas = document.getElementById('kades-kategori-chart');
-            if (!canvas || typeof Chart === 'undefined') return;
-            if (canvas._chartInstance) canvas._chartInstance.destroy();
+                const labels = @json($chartKategori->map(fn ($r) => $r->kategori?->nama ?? 'Lainnya')->values());
+                const totals = @json($chartKategori->map(fn ($r) => (int) $r->total)->values());
+                if (!labels.length) return;
 
-            const labels = @json($chartKategori->map(fn ($r) => $r->kategori?->nama ?? 'Lainnya')->values());
-            const totals = @json($chartKategori->map(fn ($r) => (int) $r->total)->values());
-            if (!labels.length) return;
+                canvas._chartInstance = new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels,
+                        datasets: [{
+                            data: totals,
+                            backgroundColor: ['#1B5E3B', '#2C7A52', '#3D9668', '#A7C957', '#0F3D26'],
+                            borderWidth: 0,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        cutout: '64%',
+                        plugins: { legend: { display: false } }
+                    }
+                });
+                window.SigapMap?.observeChart(canvas, canvas._chartInstance);
+            }
 
-            canvas._chartInstance = new Chart(canvas, {
-                type: 'doughnut',
-                data: {
-                    labels,
-                    datasets: [{
-                        data: totals,
-                        backgroundColor: ['#1B5E3B', '#2C7A52', '#3D9668', '#A7C957', '#0F3D26'],
-                        borderWidth: 0,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    cutout: '64%',
-                    plugins: { legend: { display: false } }
-                }
-            });
-        }
+            window.__sigapHooks = window.__sigapHooks || {};
+            if (!window.__sigapHooks.kadesDashboard) {
+                window.__sigapHooks.kadesDashboard = initKadesDashboardChart;
+                document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.kadesDashboard?.());
+                document.addEventListener('livewire:navigated', () => window.__sigapHooks.kadesDashboard?.());
+            } else {
+                window.__sigapHooks.kadesDashboard = initKadesDashboardChart;
+            }
+        })();
     </script>
 @endpush
