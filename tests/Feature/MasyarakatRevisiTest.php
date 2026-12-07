@@ -37,6 +37,25 @@ class MasyarakatRevisiTest extends TestCase
         $this->kategori = KategoriLaporan::where('slug', 'jalan-rusak')->firstOrFail();
     }
 
+    public function test_all_profil_sections_render_cleanly_with_section_navigation(): void
+    {
+        foreach ([
+            route('masyarakat.profil.index') => 'Identitas Kependudukan',
+            route('masyarakat.profil.keluarga') => 'Kartu Keluarga',
+            route('masyarakat.profil.alamat') => 'Alamat & Wilayah RT/RW',
+            route('masyarakat.profil.password') => 'Keamanan & Kata Sandi',
+        ] as $url => $expectedHeading) {
+            $this->actingAs($this->warga)
+                ->get($url)
+                ->assertOk()
+                ->assertSee($expectedHeading)
+                ->assertSee('Data Diri')
+                ->assertSee('Keluarga')
+                ->assertSee('Alamat &amp; RT', false)
+                ->assertSee('Kata Sandi');
+        }
+    }
+
     public function test_nomor_telepon_disimpan_dalam_format_internasional(): void
     {
         $this->actingAs($this->warga)
@@ -108,18 +127,18 @@ class MasyarakatRevisiTest extends TestCase
             ->assertJsonMissing(['nama' => 'Nama Rahasia']);
     }
 
-    public function test_marker_hijau_hilang_dari_peta_setelah_48_jam_tanpa_menghapus_laporan(): void
+    public function test_marker_selesai_tetap_muncul_di_peta_tanpa_batas_waktu(): void
     {
         $laporan = Laporan::create([
-            'nomor_laporan' => 'LAP-48J-001',
+            'nomor_laporan' => 'LAP-SEL-001',
             'user_id' => $this->warga->id,
             'kategori_id' => $this->kategori->id,
             'rt_id' => $this->rt->id,
-            'judul' => 'Laporan Terverifikasi',
-            'deskripsi' => 'Sudah diverifikasi RT.',
+            'judul' => 'Laporan Selesai',
+            'deskripsi' => 'Sudah selesai ditangani.',
             'latitude' => -7.1502,
             'longitude' => 110.1394,
-            'status' => LaporanStatus::DIVERIFIKASI_RT->value,
+            'status' => LaporanStatus::SELESAI_RT->value,
         ]);
 
         $this->actingAs($this->warga)
@@ -127,12 +146,13 @@ class MasyarakatRevisiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data');
 
-        $laporan->forceFill(['created_at' => now()->subHours(49)])->saveQuietly();
+        // Laporan selesai tetap muncul di peta meski melebihi 48 jam
+        $laporan->forceFill(['created_at' => now()->subDays(10)])->saveQuietly();
 
         $this->actingAs($this->warga)
             ->getJson(route('masyarakat.peta.data', ['scope' => 'publik']))
             ->assertOk()
-            ->assertJsonCount(0, 'data');
+            ->assertJsonCount(1, 'data');
 
         $this->assertDatabaseHas('laporan', ['id' => $laporan->id]);
     }
