@@ -23,7 +23,9 @@ Route::prefix('masyarakat')
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Modul 6 — Notifikasi (FR-NOT-01 s.d. FR-NOT-05)
-        Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+        Route::get('/pengumuman', [PengumumanDesaController::class, 'indexMasyarakat'])->name('pengumuman.index');
+
+Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
         Route::get('/notifikasi/{notifikasi}', [NotifikasiController::class, 'show'])->name('notifikasi.show');
         Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
         Route::delete('/notifikasi/{notifikasi}', [NotifikasiController::class, 'destroy'])->name('notifikasi.destroy');
@@ -31,6 +33,13 @@ Route::prefix('masyarakat')
         // Modul 7 — Profil (FR-PRO-01 s.d. FR-PRO-04)
         Route::get('/profil', [ProfilController::class, 'index'])->name('profil.index');
         Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
+        Route::post('/profil/avatar', [ProfilController::class, 'updateAvatar'])->name('profil.avatar');
+        Route::post('/profil/deactivate', [ProfilController::class, 'deactivate'])->name('profil.deactivate');
+
+        Route::get('/profil/ttd', [ProfilController::class, 'ttd'])->name('profil.ttd');
+        Route::put('/profil/ttd', [ProfilController::class, 'updateTtd'])->name('profil.ttd.update');
+
+        Route::get('/profil/aktivitas', [ProfilController::class, 'aktivitas'])->name('profil.aktivitas');
 
         Route::get('/profil/keluarga', [KeluargaController::class, 'index'])->name('profil.keluarga');
         Route::post('/profil/keluarga', [KeluargaController::class, 'store'])->name('profil.keluarga.store');
@@ -42,6 +51,7 @@ Route::prefix('masyarakat')
 
         Route::get('/profil/password', [PasswordController::class, 'edit'])->name('profil.password');
         Route::put('/profil/password', [PasswordController::class, 'update'])->name('profil.password.update');
+        Route::delete('/profil/sessions/{sessionId?}', [PasswordController::class, 'destroySession'])->name('profil.sessions.destroy');
 
         // Pelaporan Masalah
         Route::get('/laporan/create', [LaporanController::class, 'create'])->name('laporan.create');

@@ -13,6 +13,7 @@ use App\Models\Warga;
 use App\Models\Wilayah;
 use Database\Seeders\MasyarakatTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -44,16 +45,51 @@ class MasyarakatRevisiTest extends TestCase
             route('masyarakat.profil.keluarga') => 'Kartu Keluarga',
             route('masyarakat.profil.alamat') => 'Alamat & Wilayah RT/RW',
             route('masyarakat.profil.password') => 'Keamanan & Kata Sandi',
+            route('masyarakat.profil.ttd') => 'Spesimen Tanda Tangan',
+            route('masyarakat.profil.aktivitas') => 'Aktivitas Terbaru',
         ] as $url => $expectedHeading) {
             $this->actingAs($this->warga)
                 ->get($url)
                 ->assertOk()
                 ->assertSee($expectedHeading)
-                ->assertSee('Data Diri')
+                ->assertSee('Data Pribadi')
                 ->assertSee('Keluarga')
                 ->assertSee('Alamat &amp; RT', false)
-                ->assertSee('Kata Sandi');
+                ->assertSee('Keamanan')
+                ->assertSee('Tanda Tangan')
+                ->assertSee('Aktivitas');
         }
+    }
+
+    public function test_warga_can_upload_avatar_and_ttd_and_deactivate_account(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->warga)
+            ->post(route('masyarakat.profil.avatar'), [
+                'avatar' => UploadedFile::fake()->image('avatar.png', 200, 200),
+            ])
+            ->assertRedirect();
+
+        $this->assertNotNull($this->warga->fresh()->avatar);
+        Storage::disk('public')->assertExists((string) $this->warga->fresh()->avatar);
+
+        $this->actingAs($this->warga)
+            ->put(route('masyarakat.profil.ttd.update'), [
+                'ttd' => UploadedFile::fake()->image('ttd.png', 400, 400),
+            ])
+            ->assertRedirect(route('masyarakat.profil.ttd'));
+
+        $this->assertNotNull($this->warga->fresh()->ttd_path);
+        Storage::disk('public')->assertExists((string) $this->warga->fresh()->ttd_path);
+
+        $this->actingAs($this->warga)
+            ->post(route('masyarakat.profil.deactivate'), [
+                'confirm_deactivate' => '1',
+            ])
+            ->assertRedirect(route('login'));
+
+        $this->assertFalse((bool) $this->warga->fresh()->is_active);
     }
 
     public function test_nomor_telepon_disimpan_dalam_format_internasional(): void
