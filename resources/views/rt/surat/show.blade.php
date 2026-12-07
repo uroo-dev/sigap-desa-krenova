@@ -40,17 +40,22 @@
         class="space-y-4"
         data-gsap="fade-up"
     >
-        {{-- Top Bar: Kembali + Status --}}
-        <div class="flex items-center justify-between gap-3">
+        {{-- Top Bar: Kembali + Preview PDF + Status --}}
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
             <x-button :href="route('rt.surat.index')" :navigate="true" variant="outline" size="sm" icon="arrow-left">
                 Kembali
             </x-button>
 
-            <x-badge :status="$surat->status" />
+            <div class="flex items-center gap-2">
+                <x-button :href="route('rt.surat.preview', $surat)" target="_blank" variant="ghost" size="sm" icon="file-text" class="hidden sm:inline-flex">
+                    Preview PDF
+                </x-button>
+                <x-badge :status="$surat->status" />
+            </div>
         </div>
 
         {{-- Segmented Tab Switcher Mobile/Tablet (< lg) --}}
-        <div class="grid lg:hidden {{ $isPendingRt ? 'grid-cols-3' : 'grid-cols-2' }} gap-1 p-1 rounded-full bg-white/85 ring-1 ring-primary/[0.08] shadow-soft text-xs font-semibold">
+        <div class="grid lg:hidden {{ $isPendingRt ? 'grid-cols-4' : 'grid-cols-3' }} gap-1 p-1 rounded-full bg-white/85 ring-1 ring-primary/[0.08] shadow-soft text-xs font-semibold">
             <button
                 type="button"
                 @click="mobileTab = 'detail'"
@@ -59,6 +64,14 @@
             >
                 Detail
             </button>
+            <button
+                type="button"
+                @click="mobileTab = 'pdf'"
+                :class="mobileTab === 'pdf' ? 'bg-primary text-white shadow-sm' : 'text-ink-soft'"
+                class="py-2 rounded-full transition cursor-pointer"
+            >
+                PDF
+            </button>
             @if ($isPendingRt)
                 <button
                     type="button"
@@ -66,7 +79,7 @@
                     :class="mobileTab === 'aksi' ? 'bg-primary text-white shadow-sm' : 'text-ink-soft'"
                     class="py-2 rounded-full transition cursor-pointer"
                 >
-                    Tindakan RT
+                    Tindakan
                 </button>
             @endif
             <button
@@ -195,6 +208,25 @@
                                     </div>
                                 </div>
                             @endif
+                        </div>
+                    </x-card>
+                </div>
+
+                {{-- Pratinjau Dokumen PDF --}}
+                <div x-show="isDesktop || mobileTab === 'pdf'" x-cloak>
+                    <x-card title="Pratinjau Dokumen PDF">
+                        <x-slot:actions>
+                            <x-button :href="route('rt.surat.preview', $surat)" target="_blank" variant="outline" size="sm" icon="external-link">
+                                Tab Baru
+                            </x-button>
+                        </x-slot:actions>
+
+                        <div class="rounded-xl overflow-hidden ring-1 ring-primary/[0.12] bg-primary-softer">
+                            <iframe
+                                :src="(isDesktop || mobileTab === 'pdf') ? '{{ route('rt.surat.preview', $surat) }}' : null"
+                                title="Pratinjau PDF Surat #{{ $surat->id }}"
+                                class="w-full h-[520px] sm:h-[640px] bg-white"
+                            ></iframe>
                         </div>
                     </x-card>
                 </div>

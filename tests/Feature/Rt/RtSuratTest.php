@@ -76,6 +76,7 @@ class RtSuratTest extends TestCase
             ->firstOrFail();
 
         $this->actingAs($this->rt1)->get(route('rt.surat.show', $rt2Surat))->assertNotFound();
+        $this->actingAs($this->rt1)->get(route('rt.surat.preview', $rt2Surat))->assertNotFound();
         $this->actingAs($this->rt1)->post(route('rt.surat.approve', $rt2Surat))->assertNotFound();
         $this->actingAs($this->rt1)->post(route('rt.surat.reject', $rt2Surat), [
             'catatan_rt' => 'Percobaan lintas RT wajib 404.',
@@ -89,7 +90,13 @@ class RtSuratTest extends TestCase
             ->get(route('rt.surat.show', $ownSurat))
             ->assertOk()
             ->assertSee('Keputusan Pengantar RT')
+            ->assertSee('Pratinjau Dokumen PDF')
             ->assertSee('Setujui');
+
+        $this->actingAs($this->rt1)
+            ->get(route('rt.surat.preview', $ownSurat))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
 
         $this->actingAs($this->rt1)
             ->post(route('rt.surat.reject', $ownSurat), ['catatan_rt' => 'Pendek'])

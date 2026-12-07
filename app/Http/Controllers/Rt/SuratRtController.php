@@ -8,8 +8,10 @@ use App\Http\Controllers\Rt\Concerns\InteractsWithRtScope;
 use App\Models\JenisSurat;
 use App\Models\Notifikasi;
 use App\Models\Surat;
+use App\Services\SuratService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
@@ -17,6 +19,10 @@ use Spatie\Activitylog\Models\Activity;
 class SuratRtController extends Controller
 {
     use InteractsWithRtScope;
+
+    public function __construct(
+        private readonly SuratService $suratService,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -70,6 +76,14 @@ class SuratRtController extends Controller
             'surat' => $surat,
             'logs' => $logs,
         ]);
+    }
+
+    public function preview(Surat $surat): Response
+    {
+        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->authorize('view', $surat);
+
+        return $this->suratService->renderPreview($surat);
     }
 
     public function approve(Request $request, Surat $surat): RedirectResponse
