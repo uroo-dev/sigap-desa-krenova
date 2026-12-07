@@ -15,46 +15,43 @@
         class="space-y-4"
         data-gsap="fade-up"
     >
-        {{-- Bar Tabs 1 Baris Horizontal Scroll + Tombol Filter --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div class="overflow-x-auto max-w-full">
-                <div class="inline-flex items-center p-1 rounded-full bg-white/80 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
-                    @php
-                        $tabs = [
-                            'baru' => 'Baru',
-                            'diverifikasi' => 'Diverifikasi',
-                            'dalam_proses' => 'Dalam Proses',
-                            'ajukan' => 'Ajukan Kades',
-                            'selesai' => 'Selesai',
-                            'semua' => 'Semua',
-                        ];
-                    @endphp
-                    @foreach ($tabs as $tKey => $tLabel)
-                        <a
-                            href="{{ route('rt.laporan.index', ['tab' => $tKey]) }}"
-                            wire:navigate
-                            @class([
-                                'px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-all',
-                                'bg-gradient-to-r from-primary to-primary-mid text-white shadow-green' => $activeTab === $tKey,
-                                'text-ink-soft hover:text-primary hover:bg-primary-light/60' => $activeTab !== $tKey,
-                            ])
-                        >
-                            {{ $tLabel }}
-                        </a>
-                    @endforeach
-                </div>
-            </div>
+        {{-- Bar Pilihan Status + Tombol Filter Sejajar --}}
+        @php
+            $tabs = [
+                'baru' => 'Baru',
+                'diverifikasi' => 'Diverifikasi',
+                'dalam_proses' => 'Dalam Proses',
+                'ajukan' => 'Ajukan Kades',
+                'selesai' => 'Selesai',
+                'semua' => 'Semua',
+            ];
+        @endphp
 
-            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                <p class="sm:hidden text-xs text-ink-soft tabular-nums">
-                    <strong class="text-ink">{{ $laporan->total() }}</strong> laporan
-                </p>
+        <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+                <div class="relative flex-1 sm:w-56 min-w-0">
+                    <select
+                        aria-label="Pilih status laporan"
+                        onchange="const u = this.value; if (window.Livewire?.navigate) { window.Livewire.navigate(u); } else { window.location.href = u; }"
+                        class="w-full h-10 pl-4 pr-9 rounded-full bg-white/95 ring-1 ring-primary/[0.12] shadow-soft text-xs sm:text-sm font-semibold text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+                    >
+                        @foreach ($tabs as $tKey => $tLabel)
+                            <option
+                                value="{{ route('rt.laporan.index', array_filter(['tab' => $tKey, 'kategori_id' => request('kategori_id'), 'tanggal_dari' => request('tanggal_dari'), 'tanggal_sampai' => request('tanggal_sampai')])) }}"
+                                @selected($activeTab === $tKey)
+                            >
+                                Status: {{ $tLabel }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-ink-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
 
                 <button
                     type="button"
                     @click="showFilters = !showFilters"
                     :class="showFilters || {{ $hasFilter ? 'true' : 'false' }} ? 'bg-primary-light text-primary ring-primary/25' : 'bg-white/95 text-ink-soft ring-primary/[0.12]'"
-                    class="h-9 px-3.5 rounded-full ring-1 shadow-soft text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+                    class="h-10 px-3.5 rounded-full ring-1 shadow-soft text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition"
                 >
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                     <span>Filter</span>
@@ -63,6 +60,10 @@
                     @endif
                 </button>
             </div>
+
+            <p class="hidden sm:block text-xs text-ink-soft tabular-nums shrink-0">
+                <strong class="text-ink">{{ $laporan->total() }}</strong> laporan
+            </p>
         </div>
 
         {{-- Filter Kategori & Tanggal (Collapsible agar mobile lega) --}}
