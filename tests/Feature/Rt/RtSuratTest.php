@@ -86,6 +86,12 @@ class RtSuratTest extends TestCase
             ->firstOrFail();
 
         $this->actingAs($this->rt1)
+            ->get(route('rt.surat.show', $ownSurat))
+            ->assertOk()
+            ->assertSee('Keputusan Pengantar RT')
+            ->assertSee('Setujui');
+
+        $this->actingAs($this->rt1)
             ->post(route('rt.surat.reject', $ownSurat), ['catatan_rt' => 'Pendek'])
             ->assertSessionHasErrors('catatan_rt');
     }

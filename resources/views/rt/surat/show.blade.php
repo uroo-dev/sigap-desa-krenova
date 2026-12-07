@@ -2,134 +2,322 @@
 
 @php
     use App\Enums\SuratStatus;
-    $pemohonWarga = $surat->user?->warga;
+    use Illuminate\Support\Facades\Storage;
+
+    $isPendingRt = $surat->status === SuratStatus::DIAJUKAN;
+
+    $warga = $surat->user?->warga;
+    $pemohonArr = is_array($surat->data_isian['_pemohon'] ?? null) ? $surat->data_isian['_pemohon'] : [];
+    $berkasList = is_array($surat->data_isian['_berkas'] ?? null) ? $surat->data_isian['_berkas'] : [];
+    $extraIsian = collect($surat->data_isian ?? [])
+        ->reject(fn ($v, $k) => str_starts_with((string) $k, '_'));
+
+    $fieldLabels = collect($surat->jenis?->effectiveFormFields() ?? [])
+        ->pluck('label', 'key')
+        ->all();
+
+    $pemohonNama = $pemohonArr['nama'] ?? $warga?->nama_lengkap ?? $surat->user?->name ?? '-';
+    $maskedNik = $warga?->masked_nik ?? (! empty($pemohonArr['nik'])
+        ? substr((string) $pemohonArr['nik'], 0, 4) . '••••••••' . substr((string) $pemohonArr['nik'], -4)
+        : '-');
+    $pemohonAlamat = $pemohonArr['alamat'] ?? $warga?->alamat ?? null;
+
+    $defaultDecisionTab = ($errors->has('catatan_rt') && old('_action_mode') === 'tolak')
+        ? 'tolak'
+        : 'setujui';
 @endphp
 
-@section('title', "Review Surat #{$surat->id} — Ketua RT")
-@section('page-title', $surat->jenis?->nama ?? 'Review Pengantar Surat')
-@section('page-subtitle', 'Verifikasi data pemohon dan beri persetujuan pengantar tingkat RT')
+@section('title', 'Review Pengantar Surat #' . $surat->id . ' — SIGAP')
+@section('page-title', 'Review Pengantar Surat Warga')
+@section('page-subtitle', ($surat->jenis?->nama ?? 'Pengajuan Surat') . ' · ' . $pemohonNama)
 
 @section('content')
-    <div class="space-y-5 pb-16 md:pb-0" data-gsap="fade-up">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <x-button :href="route('rt.surat.index')" :navigate="true" variant="ghost" size="sm" icon="arrow-left" class="min-h-[44px]">
-                Kembali ke Pengantar Surat
+    <div
+        x-data="{
+            mobileTab: '{{ ($errors->any() && $isPendingRt) ? 'aksi' : 'detail' }}',
+            isDesktop: window.innerWidth >= 1024
+        }"
+        @resize.window="isDesktop = window.innerWidth >= 1024"
+        class="space-y-4"
+        data-gsap="fade-up"
+    >
+        {{-- Top Bar: Kembali + Status --}}
+        <div class="flex items-center justify-between gap-3">
+            <x-button :href="route('rt.surat.index')" :navigate="true" variant="outline" size="sm" icon="arrow-left">
+                Kembali
             </x-button>
+
             <x-badge :status="$surat->status" />
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div class="lg:col-span-7 space-y-5">
-                <x-card title="Ringkasan Pemohon &amp; Isian Surat" subtitle="Tanggal pengajuan: {{ ($surat->tanggal_pengajuan ?? $surat->created_at)?->format('d M Y H:i') }}">
-                    <div class="space-y-4 text-sm">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-primary-softer/70">
-                            <div>
-                                <p class="text-[10.5px] uppercase font-bold text-primary/60">Nama Pemohon</p>
-                                <p class="font-semibold text-ink mt-0.5">{{ $surat->user?->name ?? ($surat->data_isian['nama_pemohon'] ?? '-') }}</p>
-                            </div>
-                            <div>
-                                <p class="text-[10.5px] uppercase font-bold text-primary/60">NIK (Tersamar)</p>
-                                <p class="font-mono text-ink mt-0.5">{{ $pemohonWarga?->masked_nik ?? 'Belum terhubung ke data warga' }}</p>
-                            </div>
-                            <div>
-                                <p class="text-[10.5px] uppercase font-bold text-primary/60">Wilayah RT</p>
-                                <p class="font-medium text-ink mt-0.5">{{ $surat->rt?->nama ?? '-' }}</p>
-                            </div>
-                            <div>
-                                <p class="text-[10.5px] uppercase font-bold text-primary/60">Nomor Surat</p>
-                                <p class="font-mono text-ink mt-0.5">{{ $surat->nomor_surat ?? 'Diterbitkan setelah Kades setuju' }}</p>
-                            </div>
-                        </div>
+        {{-- Segmented Tab Switcher Mobile/Tablet (< lg) --}}
+        <div class="grid lg:hidden {{ $isPendingRt ? 'grid-cols-3' : 'grid-cols-2' }} gap-1 p-1 rounded-full bg-white/85 ring-1 ring-primary/[0.08] shadow-soft text-xs font-semibold">
+            <button
+                type="button"
+                @click="mobileTab = 'detail'"
+                :class="mobileTab === 'detail' ? 'bg-primary text-white shadow-sm' : 'text-ink-soft'"
+                class="py-2 rounded-full transition cursor-pointer"
+            >
+                Detail
+            </button>
+            @if ($isPendingRt)
+                <button
+                    type="button"
+                    @click="mobileTab = 'aksi'"
+                    :class="mobileTab === 'aksi' ? 'bg-primary text-white shadow-sm' : 'text-ink-soft'"
+                    class="py-2 rounded-full transition cursor-pointer"
+                >
+                    Tindakan RT
+                </button>
+            @endif
+            <button
+                type="button"
+                @click="mobileTab = 'riwayat'"
+                :class="mobileTab === 'riwayat' ? 'bg-primary text-white shadow-sm' : 'text-ink-soft'"
+                class="py-2 rounded-full transition cursor-pointer"
+            >
+                Riwayat
+            </button>
+        </div>
 
-                        @if ($pemohonWarga)
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+            {{-- Kolom Kiri (Desktop): Detail Pengajuan & Riwayat --}}
+            <div class="lg:col-span-7 space-y-4">
+                {{-- Ringkasan Pengajuan --}}
+                <div x-show="isDesktop || mobileTab === 'detail'" class="space-y-4">
+                    <x-card>
+                        <div class="space-y-4">
                             <div>
-                                <x-button :href="route('rt.warga.show', $pemohonWarga)" :navigate="true" variant="secondary" size="sm" icon="user-check" class="min-h-[44px] w-full sm:w-auto">
-                                    Lihat Data Lengkap Warga
-                                </x-button>
-                            </div>
-                        @endif
-
-                        @if (is_array($surat->data_isian) && count($surat->data_isian) > 0)
-                            <div class="space-y-2">
-                                <p class="text-[10.5px] uppercase font-bold tracking-[0.08em] text-primary/60">Data Isian Permohonan</p>
-                                <div class="divide-y divide-primary/[0.06] rounded-2xl ring-1 ring-primary/[0.08] overflow-hidden">
-                                    @foreach ($surat->data_isian as $key => $val)
-                                        @php
-                                            $displayVal = is_array($val) ? json_encode($val) : (string) $val;
-                                            if (str_contains(strtolower((string) $key), 'nik') && strlen($displayVal) >= 12) {
-                                                $displayVal = substr($displayVal, 0, 6).'******'.substr($displayVal, -4);
-                                            }
-                                        @endphp
-                                        <div class="px-4 py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1 bg-white/75 text-xs">
-                                            <span class="font-semibold text-ink-soft uppercase">{{ str_replace('_', ' ', $key) }}</span>
-                                            <span class="text-ink font-medium">{{ $displayVal }}</span>
-                                        </div>
-                                    @endforeach
+                                <h3 class="font-heading text-lg sm:text-xl font-extrabold text-ink leading-snug">
+                                    {{ $surat->jenis?->nama ?? 'Pengajuan Surat Warga' }}
+                                </h3>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft tabular-nums">
+                                    <span>{{ $surat->rt?->nama ?? 'RT' }}</span>
+                                    <span aria-hidden="true" class="text-primary/25">&bull;</span>
+                                    <span>{{ ($surat->tanggal_pengajuan ?? $surat->created_at)?->format('d M Y, H:i') }}</span>
+                                    <span aria-hidden="true" class="text-primary/25">&bull;</span>
+                                    <span class="font-mono font-medium text-primary">{{ $surat->nomor_surat ?? ('#' . $surat->id) }}</span>
                                 </div>
                             </div>
-                        @endif
 
-                        @if (is_array($surat->jenis?->persyaratan) && count($surat->jenis->persyaratan) > 0)
-                            <div class="space-y-1.5">
-                                <p class="text-[10.5px] uppercase font-bold tracking-[0.08em] text-primary/60">Checklist Persyaratan</p>
-                                <ul class="space-y-1.5 text-xs text-ink">
-                                    @foreach ($surat->jenis->persyaratan as $syarat)
-                                        <li class="flex items-center gap-2">
-                                            <i data-lucide="check-square" class="w-4 h-4 text-primary shrink-0"></i>
-                                            <span>{{ $syarat }}</span>
-                                        </li>
-                                    @endforeach
-                                </ul>
+                            {{-- Identitas Pemohon --}}
+                            <div class="pt-3 border-t border-primary/[0.06] space-y-2">
+                                <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary/60">Identitas Pemohon</p>
+                                <dl class="divide-y divide-primary/[0.06] text-xs sm:text-sm">
+                                    <div class="py-2 flex items-center justify-between gap-4">
+                                        <dt class="text-ink-soft">Nama Lengkap</dt>
+                                        <dd class="font-semibold text-ink text-right">{{ $pemohonNama }}</dd>
+                                    </div>
+                                    <div class="py-2 flex items-center justify-between gap-4">
+                                        <dt class="text-ink-soft">NIK (Tersamar)</dt>
+                                        <dd class="font-mono text-ink text-right">{{ $maskedNik }}</dd>
+                                    </div>
+                                    @if ($pemohonAlamat)
+                                        <div class="py-2 flex items-start justify-between gap-4">
+                                            <dt class="text-ink-soft shrink-0">Alamat</dt>
+                                            <dd class="text-ink text-right">{{ $pemohonAlamat }}</dd>
+                                        </div>
+                                    @endif
+                                </dl>
+                            </div>
+
+                            {{-- Data Isian Permohonan --}}
+                            @if ($extraIsian->isNotEmpty())
+                                <div class="pt-3 border-t border-primary/[0.06] space-y-2">
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary/60">Data Isian Permohonan</p>
+                                    <dl class="divide-y divide-primary/[0.06] rounded-xl bg-primary-softer/50 ring-1 ring-primary/[0.06] px-3.5 text-xs">
+                                        @foreach ($extraIsian as $k => $v)
+                                            @php
+                                                $label = $fieldLabels[$k] ?? ucwords(str_replace('_', ' ', (string) $k));
+                                                $displayVal = is_bool($v)
+                                                    ? ($v ? 'Ya' : 'Tidak')
+                                                    : (is_scalar($v) && trim((string) $v) !== '' ? (string) $v : (is_array($v) ? collect($v)->filter()->implode(', ') : '-'));
+                                            @endphp
+                                            <div class="py-2.5 flex items-start justify-between gap-4">
+                                                <dt class="text-ink-soft">{{ $label }}</dt>
+                                                <dd class="font-semibold text-ink text-right break-words max-w-[60%]">{{ $displayVal ?: '-' }}</dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                </div>
+                            @endif
+
+                            {{-- Lampiran / Berkas Pendukung --}}
+                            @if (count($berkasList) > 0)
+                                <div class="pt-3 border-t border-primary/[0.06] space-y-2.5">
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary/60">Lampiran Berkas</p>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                        @foreach ($berkasList as $bKey => $bPath)
+                                            @if (is_string($bPath) && $bPath !== '')
+                                                @php
+                                                    $bUrl = str_starts_with($bPath, 'http') ? $bPath : Storage::url($bPath);
+                                                    $bLabel = ucwords(str_replace('_', ' ', (string) $bKey));
+                                                    $isImage = preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $bPath) === 1;
+                                                @endphp
+                                                @if ($isImage)
+                                                    <a
+                                                        href="{{ $bUrl }}"
+                                                        data-lightbox="berkas-surat-{{ $surat->id }}"
+                                                        data-lightbox-title="{{ $bLabel }}"
+                                                        class="group relative aspect-[4/3] rounded-xl overflow-hidden ring-1 ring-primary/10 bg-primary-softer"
+                                                    >
+                                                        <img src="{{ $bUrl }}" alt="{{ $bLabel }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                                        <span class="absolute inset-x-0 bottom-0 px-2 py-1 bg-ink/70 text-[10px] font-medium text-white truncate">
+                                                            {{ $bLabel }}
+                                                        </span>
+                                                    </a>
+                                                @else
+                                                    <a
+                                                        href="{{ $bUrl }}"
+                                                        target="_blank"
+                                                        rel="noopener"
+                                                        class="flex items-center gap-2 rounded-xl bg-primary-softer/70 ring-1 ring-primary/10 px-3 py-2.5 text-xs font-semibold text-primary hover:bg-primary-light/60 transition"
+                                                    >
+                                                        <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+                                                        <span class="truncate">{{ $bLabel }}</span>
+                                                    </a>
+                                                @endif
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- Checklist Persyaratan --}}
+                            @if (count($surat->jenis?->persyaratan ?? []) > 0)
+                                <div class="pt-3 border-t border-primary/[0.06] space-y-2">
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-primary/60">Checklist Persyaratan</p>
+                                    <ul class="space-y-1.5 text-xs text-ink">
+                                        @foreach ($surat->jenis->persyaratan as $syarat)
+                                            <li class="flex items-start gap-2">
+                                                <i data-lucide="check-square" class="w-3.5 h-3.5 text-primary shrink-0 mt-0.5"></i>
+                                                <span>{{ $syarat }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            {{-- Status & Catatan RT untuk mobile ketika sudah diproses --}}
+                            @if (! $isPendingRt)
+                                <div class="lg:hidden pt-3 border-t border-primary/[0.06] space-y-2">
+                                    <div class="rounded-xl bg-primary-softer/70 ring-1 ring-primary/10 p-3 text-xs text-ink-soft space-y-1">
+                                        <p class="font-semibold text-ink">Status: {{ $surat->status->label() }}</p>
+                                        @if ($surat->catatan_rt)
+                                            <p><strong class="text-ink">Catatan RT:</strong> {{ $surat->catatan_rt }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    </x-card>
+                </div>
+
+                {{-- Timeline Aktivitas --}}
+                <div x-show="isDesktop || mobileTab === 'riwayat'" x-cloak>
+                    <x-card title="Riwayat Aktivitas">
+                        @if ($logs->isEmpty())
+                            <p class="text-xs text-ink-soft">Belum ada catatan aktivitas untuk pengajuan ini.</p>
+                        @else
+                            <div class="space-y-3 border-l-2 border-primary/15 pl-4 ml-1.5">
+                                @foreach ($logs as $log)
+                                    <div class="relative">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-white absolute -left-[22px] top-1"></span>
+                                        <p class="text-xs font-medium text-ink">{{ $log->description }}</p>
+                                        <p class="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                                            {{ $log->causer?->name ?? 'Sistem' }} &bull; {{ $log->created_at?->format('d M Y, H:i') }}
+                                        </p>
+                                    </div>
+                                @endforeach
                             </div>
                         @endif
-
-                        @if ($surat->catatan_rt)
-                            <div class="p-3.5 rounded-2xl bg-primary-light/60 text-xs">
-                                <p class="font-bold text-primary uppercase">Catatan RT</p>
-                                <p class="text-ink mt-1">{{ $surat->catatan_rt }}</p>
-                            </div>
-                        @endif
-                    </div>
-                </x-card>
-
-                <x-card title="Log Aktivitas Surat" subtitle="Catatan verifikasi dan alur penerbitan">
-                    <div class="space-y-2 text-xs">
-                        @forelse ($logs as $log)
-                            <div class="p-3 rounded-xl bg-primary-softer/60 flex justify-between gap-2">
-                                <span class="font-medium text-ink">{{ $log->description }}</span>
-                                <span class="font-mono text-ink-muted shrink-0">{{ $log->created_at?->format('d M Y H:i') }}</span>
-                            </div>
-                        @empty
-                            <p class="text-ink-soft">Belum ada aktivitas tercatat.</p>
-                        @endforelse
-                    </div>
-                </x-card>
+                    </x-card>
+                </div>
             </div>
 
-            <div class="lg:col-span-5 space-y-5" id="panel-aksi-surat">
-                @if ($surat->status === SuratStatus::DIAJUKAN)
-                    <x-card title="Keputusan Pengantar RT" subtitle="Setujui pengantar untuk diteruskan ke Kepala Desa atau tolak dengan alasan">
-                        <form method="POST" action="{{ route('rt.surat.approve', $surat) }}" class="space-y-3.5 pb-5 border-b border-primary/[0.08]">
-                            @csrf
-                            <x-textarea label="Catatan Pengantar RT (Opsional)" name="catatan_rt" rows="2" class="text-base sm:text-sm" placeholder="Contoh: Pemohon benar warga tetap RT 01, surat pengantar disetujui..." />
-                            <x-button type="submit" variant="primary" size="md" icon="check-circle" class="w-full min-h-[44px]">
-                                Setujui Pengantar &amp; Kirim ke Kades
-                            </x-button>
-                        </form>
+            {{-- Kolom Kanan (Desktop) / Tab "Tindakan RT" (Mobile): Keputusan Pengantar RT --}}
+            <div x-show="isDesktop || mobileTab === 'aksi'" x-cloak class="lg:col-span-5 space-y-4">
+                @if ($isPendingRt)
+                    <x-card title="Keputusan Pengantar RT">
+                        <div x-data="{ actionTab: '{{ $defaultDecisionTab }}' }" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-primary-softer/80 ring-1 ring-primary/[0.08] text-xs font-semibold">
+                                <button
+                                    type="button"
+                                    @click="actionTab = 'setujui'"
+                                    :class="actionTab === 'setujui' ? 'bg-primary text-white shadow-soft' : 'text-ink-soft hover:text-primary'"
+                                    class="py-2 rounded-full transition cursor-pointer"
+                                >
+                                    Setujui
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="actionTab = 'tolak'"
+                                    :class="actionTab === 'tolak' ? 'bg-danger text-white shadow-soft' : 'text-ink-soft hover:text-danger'"
+                                    class="py-2 rounded-full transition cursor-pointer"
+                                >
+                                    Tolak
+                                </button>
+                            </div>
 
-                        <form method="POST" action="{{ route('rt.surat.reject', $surat) }}" class="space-y-3 pt-4">
-                            @csrf
-                            <x-textarea label="Alasan Penolakan (min. 20 karakter)" name="catatan_rt" rows="3" class="text-base sm:text-sm" placeholder="Jelaskan kekurangan persyaratan atau data tidak sesuai..." required />
-                            <x-button type="submit" variant="danger" size="md" icon="x-circle" class="w-full min-h-[44px]">
-                                Tolak Pengajuan Surat
-                            </x-button>
-                        </form>
+                            {{-- Form Setujui Pengantar --}}
+                            <form x-show="actionTab === 'setujui'" method="POST" action="{{ route('rt.surat.approve', $surat) }}" class="space-y-3.5">
+                                @csrf
+                                <input type="hidden" name="_action_mode" value="setujui">
+
+                                <x-textarea
+                                    label="Catatan Pengantar RT (Opsional)"
+                                    name="catatan_rt"
+                                    rows="3"
+                                    placeholder="Contoh: Pemohon benar warga tetap RT 01, surat pengantar disetujui..."
+                                />
+
+                                <x-button type="submit" variant="primary" size="md" icon="check-circle" class="w-full">
+                                    Setujui &amp; Kirim ke Kades
+                                </x-button>
+                            </form>
+
+                            {{-- Form Tolak Pengajuan --}}
+                            <form x-show="actionTab === 'tolak'" x-cloak method="POST" action="{{ route('rt.surat.reject', $surat) }}" class="space-y-3.5">
+                                @csrf
+                                <input type="hidden" name="_action_mode" value="tolak">
+
+                                <div>
+                                    <label for="catatan_rt_tolak" class="block text-xs font-semibold text-ink mb-1.5">
+                                        Alasan Penolakan (min. 20 karakter) <span class="text-danger">*</span>
+                                    </label>
+                                    <textarea
+                                        id="catatan_rt_tolak"
+                                        name="catatan_rt"
+                                        rows="3"
+                                        required
+                                        placeholder="Jelaskan kekurangan persyaratan atau data yang tidak sesuai..."
+                                        class="w-full p-4 rounded-2xl bg-white/90 text-sm text-ink placeholder-ink-muted ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all {{ $errors->has('catatan_rt') ? 'ring-danger/50' : 'ring-primary/[0.12]' }}"
+                                    >{{ old('_action_mode') === 'tolak' ? old('catatan_rt') : '' }}</textarea>
+                                    @if ($errors->has('catatan_rt') && old('_action_mode') === 'tolak')
+                                        <p class="mt-1.5 text-xs text-danger font-medium">{{ $errors->first('catatan_rt') }}</p>
+                                    @endif
+                                </div>
+
+                                <x-button type="submit" variant="danger" size="md" icon="x-circle" class="w-full">
+                                    Tolak Pengajuan Surat
+                                </x-button>
+                            </form>
+                        </div>
                     </x-card>
                 @else
-                    <x-card title="Status Pengantar RT" subtitle="Ringkasan tindak lanjut">
-                        <p class="text-xs text-ink-soft leading-relaxed">
-                            Surat ini berstatus <strong>{{ $surat->status->label() }}</strong> dan tidak menunggu verifikasi awal RT lagi.
-                        </p>
+                    <x-card title="Status Keputusan RT">
+                        <div class="space-y-3 text-xs sm:text-sm text-ink-soft leading-relaxed">
+                            <p>
+                                Pengajuan surat ini saat ini berstatus
+                                <strong class="text-ink">{{ $surat->status->label() }}</strong>.
+                            </p>
+                            @if ($surat->catatan_rt)
+                                <div class="rounded-xl bg-primary-softer/70 ring-1 ring-primary/10 px-3.5 py-2.5 text-xs text-ink">
+                                    <span class="font-semibold text-primary block mb-0.5">Catatan Ketua RT</span>
+                                    {{ $surat->catatan_rt }}
+                                </div>
+                            @endif
+                        </div>
                     </x-card>
                 @endif
             </div>
