@@ -45,28 +45,16 @@
 
 <section
     x-data="{ toastMsg: '', showToast: false, triggerToast(msg) { this.toastMsg = msg; this.showToast = true; setTimeout(() => this.showToast = false, 2400); } }"
-    class="relative mt-2 overflow-hidden rounded-[22px] bg-gradient-to-br from-primary-light via-primary-softer to-white shadow-soft ring-1 ring-primary/10"
+    class="relative mt-2 overflow-hidden rounded-[22px] bg-white/95 shadow-soft ring-1 ring-primary/[0.08]"
 >
-    {{-- Decorative blobs --}}
-    <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary-soft/[0.20] blur-3xl"></div>
-    <div class="pointer-events-none absolute -bottom-20 right-1/3 h-48 w-48 rounded-full bg-secondary/[0.22] blur-3xl"></div>
-
-    {{-- Hero cover pattern --}}
-    <div class="absolute inset-x-0 top-0 h-[100px] bg-gradient-to-r from-primary via-primary-mid to-primary-dark opacity-95">
-        <div
-            class="absolute inset-0 opacity-20"
-            style="background-image: radial-gradient(circle at 20% 40%, white 1px, transparent 1px), radial-gradient(circle at 60% 70%, white 1px, transparent 1px); background-size: 32px 32px;"
-        ></div>
-    </div>
-
-    <div class="relative px-5 pb-5 pt-[52px] sm:px-6 sm:pt-[60px] lg:px-8">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
+    <div class="relative p-5 sm:p-7 lg:p-8">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
             {{-- Avatar + Form Upload Foto --}}
             <form
                 method="POST"
                 action="{{ $avatarRoute }}"
                 enctype="multipart/form-data"
-                class="relative -mt-[52px] shrink-0 self-center sm:mt-0 sm:self-auto"
+                class="relative shrink-0 self-center sm:self-auto"
             >
                 @csrf
                 <div class="avatar-ring relative flex h-[100px] w-[100px] items-center justify-center rounded-full bg-white p-1 shadow-lift ring-1 ring-primary/10">
