@@ -34,11 +34,27 @@ class PetaController extends Controller
 
         $scope = $request->query('scope') === 'saya' ? 'saya' : 'publik';
 
+        $rtAreas = Wilayah::rt()
+            ->whereNotNull('geojson')
+            ->orderBy('nama')
+            ->get()
+            ->map(fn (Wilayah $rt): array => [
+                'id' => $rt->id,
+                'nama' => $rt->nama,
+                'kode' => $rt->kode,
+                'geojson' => $rt->geojson,
+            ])
+            ->values();
+
+        $desa = Wilayah::where('tipe', 'desa')->first();
+
         return view('masyarakat.peta.index', [
             'scope' => $scope,
             'markers' => $this->buildMarkers($request),
             'kategoriList' => KategoriLaporan::query()->where('aktif', true)->orderBy('nama')->get(),
             'rtList' => Wilayah::rt()->orderBy('nama')->get(),
+            'rtGeoJson' => $rtAreas,
+            'desaNama' => $desa?->nama ?? 'Desa',
             'statuses' => LaporanStatus::cases(),
             'legendItems' => [
                 ['label' => 'Menunggu / Ditinjau Ulang', 'color' => '#E08A1E'],
@@ -76,10 +92,10 @@ class PetaController extends Controller
             ->with(['kategori', 'rt'])
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            // FR-13 — marker hijau kedaluwarsa dari peta setelah 48 jam (data laporan tetap tersimpan).
-            ->where(function ($greenQuery): void {
-                $greenQuery->whereNotIn('status', self::GREEN_MARKER_STATUSES)
-                    ->orWhere('created_at', '>', now()->subHours(48));
+            // Laporan selesai/divalidasi/diarsipkan tetap ditampilkan di peta tanpa batas waktu.
+            ->where(function ($query): void {
+                $query->whereNotIn('status', self::GREEN_MARKER_STATUSES)
+                    ->orWhereIn('status', self::GREEN_MARKER_STATUSES);
             });
 
         if ($scope === 'saya') {
@@ -128,8 +144,9 @@ class PetaController extends Controller
                     'lokasi_umum' => $item->alamat_lokasi ?: ($item->rt?->nama ?? '-'),
                     'status' => $statusEnum->value,
                     'status_label' => $statusEnum->label(),
-                    'warna' => $this->resolveStatusColor($statusEnum),
+                    'warna' => $statusEnum->mapColor(),
                     'tanggal' => $item->created_at?->format('d M Y') ?? '-',
+                    'foto_url' => $item->resolvedFotoUrl(),
                     'latitude' => (float) $item->latitude,
                     'longitude' => (float) $item->longitude,
                     'is_mine' => $isMine,
@@ -140,16 +157,5 @@ class PetaController extends Controller
             })
             ->values()
             ->all();
-    }
-
-    private function resolveStatusColor(LaporanStatus $status): string
-    {
-        return match ($status) {
-            LaporanStatus::BARU, LaporanStatus::DITINJAU_ULANG => '#E08A1E',
-            LaporanStatus::DIVERIFIKASI_RT, LaporanStatus::SELESAI_RT, LaporanStatus::DIVALIDASI_KADES => '#16A34A',
-            LaporanStatus::DITOLAK_RT, LaporanStatus::DITOLAK_KADES => '#DC2626',
-            LaporanStatus::DIAJUKAN_KE_KADES, LaporanStatus::DIINSTRUKSIKAN, LaporanStatus::DALAM_PROSES => '#2563EB',
-            LaporanStatus::ARSIP => '#5B6670',
-        };
     }
 }

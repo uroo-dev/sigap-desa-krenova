@@ -76,11 +76,11 @@ class PengaturanDesaTest extends TestCase
     {
         Storage::fake('public');
 
-        // Saat logo null, sidebar menampilkan fallback SVG monogram S
+        // Semua halaman dashboard menggunakan logo resmi SIGAP
         $this->actingAs($this->admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('viewBox="0 0 40 40"', false);
+            ->assertSee('images/logo/sigap.png', false);
 
         $logo1 = UploadedFile::fake()->image('logo-awal.png', 200, 200);
 
@@ -98,11 +98,12 @@ class PengaturanDesaTest extends TestCase
         $this->assertStringStartsWith('pengaturan/logo-', $storedLogo1);
         Storage::disk('public')->assertExists($storedLogo1);
 
-        // Sidebar harus menampilkan file logo yang diunggah
+        // Halaman Pengaturan menampilkan pratinjau logo instansi desa sementara sidebar tetap memakai logo SIGAP
         $this->actingAs($this->admin)
-            ->get(route('admin.dashboard'))
+            ->get(route('admin.pengaturan.edit'))
             ->assertOk()
-            ->assertSee($storedLogo1, false);
+            ->assertSee($storedLogo1, false)
+            ->assertSee('images/logo/sigap.png', false);
 
         // Upload ulang mengganti dan menghapus file lama
         $logo2 = UploadedFile::fake()->image('logo-baru.png', 200, 200);

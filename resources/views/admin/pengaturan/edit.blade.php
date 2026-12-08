@@ -108,11 +108,150 @@
                         <option value="esri_sat" @selected($curProvider === 'esri_sat')>Esri Citra Satelit (Tanpa API Key)</option>
                     </x-select>
                 </div>
+            </x-card>
 
-                <div class="flex justify-end pt-5 mt-5 border-t border-primary/[0.06]">
-                    <x-button type="submit" variant="primary" size="md" icon="save">
-                        Simpan Pengaturan &amp; Kop Surat
-                    </x-button>
+            {{-- Konfigurasi Real AI API (Gemini / OpenAI / Groq / Custom OpenAI-Compatible) --}}
+            <x-card
+                title="Layanan Pintar SIGAP (API Nyata &amp; Batasan Peran)"
+                subtitle="Hubungkan API LLM nyata (OpenRouter, Google Gemini, OpenAI, Groq, atau endpoint OpenAI-Compatible) agar SIGAP menjawab seluruh pertanyaan dengan guardrail privasi &amp; hak akses."
+                x-data="{
+                    testing: false,
+                    testResult: null,
+                    provider: @js(old('ai_provider', $pengaturan['ai_provider'] ?? 'auto')),
+                    async runAiTest() {
+                        this.testing = true;
+                        this.testResult = null;
+                        try {
+                            const form = this.$el.closest('form');
+                            const res = await fetch(@js(route('admin.pengaturan.test-ai')), {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+                                },
+                                body: JSON.stringify({
+                                    ai_provider: form.querySelector('[name=ai_provider]')?.value || 'auto',
+                                    ai_model: form.querySelector('[name=ai_model]')?.value || '',
+                                    ai_base_url: form.querySelector('[name=ai_base_url]')?.value || '',
+                                    ai_api_key: form.querySelector('[name=ai_api_key]')?.value || '',
+                                }),
+                            });
+                            this.testResult = await res.json();
+                        } catch (_) {
+                            this.testResult = { ok: false, message: 'Gagal menghubungi server pengujian.' };
+                        } finally {
+                            this.testing = false;
+                        }
+                    }
+                }"
+            >
+                <x-slot:actions>
+                    @if (($aiStatus['configured'] ?? false) && ($aiStatus['enabled'] ?? false))
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/15 text-success text-xs font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>
+                            Aktif: {{ $aiStatus['label'] }} ({{ $aiStatus['model'] }})
+                        </span>
+                    @elseif (! ($aiStatus['enabled'] ?? true))
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 text-warning text-xs font-semibold">
+                            Dinonaktifkan (Mode Panduan Lokal)
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-softer text-ink-soft text-xs font-semibold">
+                            API Key Belum Diisi
+                        </span>
+                    @endif
+                </x-slot:actions>
+
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08]">
+                        <div>
+                            <p class="text-xs font-bold text-ink">Aktifkan API AI Nyata pada SIGAP</p>
+                            <p class="text-[11px] text-ink-soft">API key di database dienkripsi AES-256 dan tetap dapat diisi via berkas <code>.env</code> (<code>GEMINI_API_KEY</code> / <code>OPENAI_API_KEY</code> / <code>GROQ_API_KEY</code>).</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                            <input type="hidden" name="ai_enabled" value="0">
+                            <input
+                                type="checkbox"
+                                name="ai_enabled"
+                                value="1"
+                                @checked(old('ai_enabled', ($pengaturan['ai_enabled'] ?? '1') !== '0'))
+                                class="w-4 h-4 rounded border-primary/30 text-primary focus:ring-primary"
+                            >
+                            <span>Aktifkan LLM API</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div>
+                            <x-select label="Penyedia AI (Provider)" name="ai_provider" x-on:change="provider = $event.target.value">
+                                @php $curAiProv = old('ai_provider', $pengaturan['ai_provider'] ?? 'auto'); @endphp
+                                <option value="auto" @selected($curAiProv === 'auto')>Otomatis (Deteksi Key)</option>
+                                <option value="openrouter" @selected($curAiProv === 'openrouter')>OpenRouter (Multi-Model / sk-or-...)</option>
+                                <option value="gemini" @selected($curAiProv === 'gemini')>Google Gemini</option>
+                                <option value="openai" @selected($curAiProv === 'openai')>OpenAI (GPT)</option>
+                                <option value="groq" @selected($curAiProv === 'groq')>Groq (Llama Cepat &amp; Gratis)</option>
+                                <option value="custom" @selected($curAiProv === 'custom')>Custom OpenAI-Compatible</option>
+                            </x-select>
+                        </div>
+
+                        <x-input
+                            label="Nama Model AI (Opsional)"
+                            name="ai_model"
+                            :value="old('ai_model', $pengaturan['ai_model'] ?? '')"
+                            placeholder="Kosong = default (gemini-2.0-flash / gpt-4o-mini)"
+                        />
+
+                        <div>
+                            <x-input
+                                label="API Key ({{ $aiHasSavedKey ? 'Tersimpan Terenkripsi' : 'Isi untuk Menyetel' }})"
+                                name="ai_api_key"
+                                type="password"
+                                autocomplete="new-password"
+                                placeholder="{{ $aiHasSavedKey ? '•••••••••••• (kosongkan jika tidak ubah)' : 'AIza... / sk-... / gsk_...' }}"
+                            />
+                            @if ($aiHasSavedKey)
+                                <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-danger cursor-pointer">
+                                    <input type="checkbox" name="ai_clear_key" value="1" class="rounded border-danger/40 text-danger">
+                                    <span>Hapus API key tersimpan dari database</span>
+                                </label>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div x-show="provider === 'custom'" x-cloak>
+                        <x-input
+                            label="Custom Base URL (Khusus OpenAI-Compatible)"
+                            name="ai_base_url"
+                            type="url"
+                            :value="old('ai_base_url', $pengaturan['ai_base_url'] ?? '')"
+                            placeholder="Contoh: https://openrouter.ai/api/v1 atau https://api.deepseek.com/v1"
+                        />
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <button
+                            type="button"
+                            @click="runAiTest()"
+                            :disabled="testing"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white ring-1 ring-primary/20 text-xs font-semibold text-primary hover:bg-primary-light/60 disabled:opacity-50 transition cursor-pointer"
+                        >
+                            <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
+                            <span x-text="testing ? 'Menguji koneksi AI...' : 'Uji Koneksi AI API'"></span>
+                        </button>
+
+                        <x-button type="submit" variant="primary" size="md" icon="save">
+                            Simpan Pengaturan, AI &amp; Kop Surat
+                        </x-button>
+                    </div>
+
+                    <template x-if="testResult">
+                        <div
+                            :class="testResult.ok ? 'bg-success/10 ring-success/25 text-success' : 'bg-danger/10 ring-danger/25 text-danger'"
+                            class="p-3 rounded-xl ring-1 text-xs font-medium"
+                            x-text="testResult.message"
+                        ></div>
+                    </template>
                 </div>
             </x-card>
         </form>

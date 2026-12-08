@@ -146,4 +146,40 @@ class KadesLaporanTest extends TestCase
 
         $this->assertSame(LaporanStatus::DIAJUKAN_KE_KADES, $pending->fresh()->status);
     }
+
+    public function test_kades_laporan_validasi_tab_and_detail_displays_verification_and_before_after_evidence(): void
+    {
+        $selesaiRt = Laporan::where('nomor_laporan', 'LAP-KDS-004')->firstOrFail();
+
+        Storage::disk('public')->put('laporan/verifikasi-rt.jpg', 'dummy-verif');
+        Storage::disk('public')->put('laporan/sebelum.jpg', 'dummy-before');
+        Storage::disk('public')->put('laporan/sesudah.jpg', 'dummy-after');
+
+        $selesaiRt->update([
+            'foto_verifikasi' => ['laporan/verifikasi-rt.jpg'],
+            'foto_sebelum' => 'laporan/sebelum.jpg',
+            'foto_sesudah' => 'laporan/sesudah.jpg',
+            'catatan_penyelesaian' => 'Gorong-gorong telah dikeruk dan dicor ulang.',
+            'rekomendasi_kades' => 'Perlu pengawasan rutin saat musim hujan.',
+        ]);
+
+        $selesaiRt->progress()->create([
+            'user_id' => $this->kades->id,
+            'catatan' => 'Pembersihan material sedimen mencapai 80 persen.',
+        ]);
+
+        $this->actingAs($this->kades)
+            ->get(route('kades.laporan.index', ['tab' => 'validasi']))
+            ->assertOk()
+            ->assertSee('LAP-KDS-004');
+
+        $this->actingAs($this->kades)
+            ->get(route('kades.laporan.show', $selesaiRt))
+            ->assertOk()
+            ->assertSee('Galeri Bukti Verifikasi RT')
+            ->assertSee('Dokumentasi Penanganan')
+            ->assertSee('Gorong-gorong telah dikeruk dan dicor ulang.')
+            ->assertSee('Pembersihan material sedimen mencapai 80 persen.')
+            ->assertSee('Validasi Penyelesaian');
+    }
 }

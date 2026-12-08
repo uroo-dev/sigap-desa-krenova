@@ -31,6 +31,27 @@ class InformasiDesaController extends Controller
     {
         $berita = Berita::published()->with('user:id,name')->where('slug', $slug)->firstOrFail();
 
-        return view('publik.informasi-detail', compact('berita'));
+        $beritaTerkait = Berita::published()
+            ->where('id', '!=', $berita->id)
+            ->orderByRaw('CASE WHEN tipe = ? THEN 0 ELSE 1 END', [$berita->tipe])
+            ->latest('published_at')
+            ->take(4)
+            ->get();
+
+        $pengumuman = Berita::published()
+            ->where('id', '!=', $berita->id)
+            ->where('tipe', 'pengumuman')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        $agenda = Berita::published()
+            ->where('id', '!=', $berita->id)
+            ->where('tipe', 'agenda')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        return view('publik.informasi-detail', compact('berita', 'beritaTerkait', 'pengumuman', 'agenda'));
     }
 }

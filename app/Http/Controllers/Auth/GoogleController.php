@@ -86,6 +86,6 @@ class GoogleController extends Controller
             ? 'Akun berhasil didaftarkan dan masuk menggunakan Google.'
             : 'Berhasil masuk dengan akun Google Anda.';
 
-        return redirect()->intended(route('dashboard'))->with('success', $message);
+        return redirect()->route($user->dashboardRoute())->with('success', $message);
     }
 }

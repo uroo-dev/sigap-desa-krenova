@@ -63,10 +63,18 @@ return [
     ],
 
     'ai' => [
+        'provider' => env('AI_PROVIDER', 'auto'),
         'gemini_key' => env('GEMINI_API_KEY'),
         'gemini_model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
         'openai_key' => env('OPENAI_API_KEY'),
         'openai_model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'groq_key' => env('GROQ_API_KEY'),
+        'groq_model' => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+        'openrouter_key' => env('OPENROUTER_API_KEY'),
+        'openrouter_model' => env('OPENROUTER_MODEL', 'openrouter/free'),
+        'custom_key' => env('AI_API_KEY'),
+        'custom_base_url' => env('AI_BASE_URL'),
+        'custom_model' => env('AI_MODEL'),
     ],
 
 ];

@@ -31,23 +31,32 @@
             @endforeach
         </div>
 
-        <form method="GET" action="{{ route('kades.surat.index') }}" class="flex flex-wrap items-center gap-2.5">
+        <form method="GET" action="{{ route('kades.surat.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
             <input type="hidden" name="tab" value="{{ $activeTab }}">
 
-            <select name="jenis_surat_id" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">
-                <option value="">Semua Jenis Surat</option>
-                @foreach ($jenisList as $jenis)
-                    <option value="{{ $jenis->id }}" @selected((string) request('jenis_surat_id') === (string) $jenis->id)>{{ $jenis->nama }}</option>
-                @endforeach
-            </select>
+            <div class="lg:col-span-4">
+                <x-select name="jenis_surat_id" placeholder="Cari jenis surat...">
+                    <option value="">Semua Jenis Surat</option>
+                    @foreach ($jenisList as $jenis)
+                        <option value="{{ $jenis->id }}" @selected((string) request('jenis_surat_id') === (string) $jenis->id)>{{ $jenis->nama }}</option>
+                    @endforeach
+                </x-select>
+            </div>
 
-            <input type="date" name="tanggal_dari" value="{{ request('tanggal_dari') }}" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Tanggal mulai">
-            <input type="date" name="tanggal_sampai" value="{{ request('tanggal_sampai') }}" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Tanggal selesai">
+            <div class="lg:col-span-3">
+                <input type="date" name="tanggal_dari" value="{{ request('tanggal_dari') }}" class="w-full h-11 px-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Tanggal mulai">
+            </div>
 
-            <x-button type="submit" variant="secondary" size="md" icon="filter" class="w-full sm:w-auto">Filter</x-button>
-            @if (request()->hasAny(['jenis_surat_id', 'tanggal_dari', 'tanggal_sampai']))
-                <x-button :href="route('kades.surat.index', ['tab' => $activeTab])" :navigate="true" variant="ghost" size="md" class="w-full sm:w-auto">Reset</x-button>
-            @endif
+            <div class="lg:col-span-3">
+                <input type="date" name="tanggal_sampai" value="{{ request('tanggal_sampai') }}" class="w-full h-11 px-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Tanggal selesai">
+            </div>
+
+            <div class="lg:col-span-2 flex items-center gap-2">
+                <x-button type="submit" variant="secondary" size="md" icon="filter" class="flex-1">Filter</x-button>
+                @if (request()->hasAny(['jenis_surat_id', 'tanggal_dari', 'tanggal_sampai']))
+                    <x-button :href="route('kades.surat.index', ['tab' => $activeTab])" :navigate="true" variant="ghost" size="md">Reset</x-button>
+                @endif
+            </div>
         </form>
 
         <x-card :flush="true">

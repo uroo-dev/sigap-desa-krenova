@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -94,5 +95,33 @@ class Laporan extends Model
     public function rt(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'rt_id');
+    }
+
+    /**
+     * URL foto laporan utama (atau foto progres/verifikasi pertama) di storage publik.
+     */
+    public function resolvedFotoUrl(): ?string
+    {
+        $candidates = [$this->foto];
+        if (is_array($this->foto_verifikasi) && count($this->foto_verifikasi) > 0) {
+            $candidates[] = $this->foto_verifikasi[0];
+        }
+        $candidates[] = $this->foto_sebelum;
+        $candidates[] = $this->foto_sesudah;
+
+        foreach ($candidates as $path) {
+            if (! is_string($path) || trim($path) === '') {
+                continue;
+            }
+            $normalized = ltrim($path, '/');
+            if (Storage::disk('public')->exists($normalized)) {
+                return Storage::disk('public')->url($normalized);
+            }
+            if (str_starts_with($normalized, 'images/') && is_file(public_path($normalized))) {
+                return asset($normalized);
+            }
+        }
+
+        return null;
     }
 }

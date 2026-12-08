@@ -82,7 +82,7 @@ class RegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')
+        return redirect()->route($user->dashboardRoute())
             ->with('success', 'Pendaftaran berhasil! Selamat datang di SIGAP.');
     }
 }

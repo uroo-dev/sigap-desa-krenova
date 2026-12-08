@@ -1,0 +1,136 @@
+/*
+ * SIGAP — Modern Scroll-Driven Animations
+ * ------------------------------------------------------------------
+ * Teknik: IntersectionObserver (JS) + transisi CSS `transform`/`opacity`.
+ * Tidak mengubah desain final: elemen kembali ke state semula setelah
+ * animasi selesai. Konten tetap terlihat bila JS tidak jalan
+ * (class `.sigap-reveal` hanya ditambahkan oleh JS saat `html.anim-ready`).
+ *
+ * Easing diseragamkan: cubic-bezier(0.22, 1, 0.36, 1)
+ *   Fade-up        : 450–700ms  -> 560ms
+ *   Fade-in        : 400–600ms  -> 500ms
+ *   Scale reveal   : 450–650ms  -> 560ms
+ *   Slide L / R    : 450–700ms  -> 560ms
+ *   Stagger delay  : 80–120ms   -> 100ms per item (dikelola JS, ada batas atas)
+ *   Counter        : 1000–1800ms-> 1400ms (dikelola JS)
+ */
+
+:root {
+    --sigap-reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Jarak gerak (subtle). Mobile diperkecil. */
+    --sigap-reveal-distance: 24px;      /* fade-up translateY 20–35px */
+    --sigap-reveal-slide: 32px;         /* slide kiri/kanan */
+    --sigap-reveal-scale: 0.94;         /* scale reveal sedikit lebih kecil */
+
+    /* Durasi per varian. */
+    --sigap-duration-up: 560ms;
+    --sigap-duration-fade: 500ms;
+    --sigap-duration-scale: 560ms;
+    --sigap-duration-left: 560ms;
+    --sigap-duration-right: 560ms;
+
+    /* Per-item stagger. */
+    --sigap-reveal-delay: 0ms;
+}
+
+/* Cegah overflow horizontal sementara selama animasi slide. */
+html {
+    overflow-x: clip;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reveal base                                                         */
+/* ------------------------------------------------------------------ */
+html.anim-ready .sigap-reveal {
+    opacity: 0;
+    /* `will-change` dilepas lagi saat class dibuang JS. */
+    will-change: opacity, transform;
+    /* PENTING: tidak ada `transition` di sini agar menambahkan class
+       menyembunyikan elemen TANPA animasi (anti-flicker). */
+}
+
+/* Varian awal (tanpa transition; hanya state awal). */
+html.anim-ready .sigap-reveal.sigap-reveal-up {
+    transform: translate3d(0, var(--sigap-reveal-distance), 0);
+}
+html.anim-ready .sigap-reveal.sigap-reveal-fade {
+    /* fade-in murni, tanpa gerak; transform dibiarkan apa adanya */
+}
+html.anim-ready .sigap-reveal.sigap-reveal-left {
+    transform: translate3d(calc(var(--sigap-reveal-slide) * -1), 0, 0);
+}
+html.anim-ready .sigap-reveal.sigap-reveal-right {
+    transform: translate3d(var(--sigap-reveal-slide), 0, 0);
+}
+html.anim-ready .sigap-reveal.sigap-reveal-scale {
+    transform: scale(var(--sigap-reveal-scale));
+}
+
+/* State akhir: transition hanya berlaku saat masuk `.is-visible`. */
+html.anim-ready .sigap-reveal.is-visible {
+    opacity: 1;
+    /* Hanya membatalkan transform MILIK animasi; `translate`/`scale`
+       milik Tailwind/elemen tetap utuh. */
+    transform: none;
+
+    transition-property: opacity, transform;
+    transition-duration: var(--sigap-duration-up);
+    transition-timing-function: var(--sigap-reveal-ease);
+    transition-delay: var(--sigap-reveal-delay, 0ms);
+}
+html.anim-ready .sigap-reveal.sigap-reveal-up.is-visible { transition-duration: var(--sigap-duration-up); }
+html.anim-ready .sigap-reveal.sigap-reveal-fade.is-visible { transition-duration: var(--sigap-duration-fade); }
+html.anim-ready .sigap-reveal.sigap-reveal-left.is-visible { transition-duration: var(--sigap-duration-left); }
+html.anim-ready .sigap-reveal.sigap-reveal-right.is-visible { transition-duration: var(--sigap-duration-right); }
+html.anim-ready .sigap-reveal.sigap-reveal-scale.is-visible { transition-duration: var(--sigap-duration-scale); }
+
+/* ------------------------------------------------------------------ */
+/* Parallax (subtle, GPU). Element terpisah dari elemen reveal.        */
+/* ------------------------------------------------------------------ */
+.sigap-parallax {
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    will-change: transform;
+    transition: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile: intensitas lebih rendah, tidak ada overflow.                */
+/* ------------------------------------------------------------------ */
+@media (max-width: 768px) {
+    :root {
+        --sigap-reveal-distance: 16px;
+        --sigap-reveal-slide: 18px;
+        --sigap-reveal-scale: 0.97;
+    }
+    /* Kurangi parallax di mobile. */
+    .sigap-parallax {
+        /* JS juga membatasi amplitudo; ini safety. */
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* prefers-reduced-motion: nonaktifkan animasi non-esensial.           */
+/* JS juga tidak menambahkan class; ini lapisan pengaman.             */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+    html.anim-ready .sigap-reveal,
+    html.anim-ready .sigap-reveal.is-visible {
+        opacity: 1 !important;
+        transform: none !important;
+        transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
+    }
+    .sigap-parallax {
+        transform: none !important;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Counter: jaga tabular agar angka tidak "lompat" saat menghitung.    */
+/* ------------------------------------------------------------------ */
+[data-count] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+}

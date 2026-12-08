@@ -38,4 +38,18 @@ enum LaporanStatus: string
             self::ARSIP => 'Diarsipkan',
         };
     }
+
+    /**
+     * Warna pin status untuk visualisasi peta GIS.
+     */
+    public function mapColor(): string
+    {
+        return match ($this) {
+            self::BARU, self::DITINJAU_ULANG => '#E08A1E',
+            self::DIVERIFIKASI_RT, self::SELESAI_RT, self::DIVALIDASI_KADES => '#16A34A',
+            self::DITOLAK_RT, self::DITOLAK_KADES => '#DC2626',
+            self::DIAJUKAN_KE_KADES, self::DIINSTRUKSIKAN, self::DALAM_PROSES => '#2563EB',
+            self::ARSIP => '#5B6670',
+        };
+    }
 }

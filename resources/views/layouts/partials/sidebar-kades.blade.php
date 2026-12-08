@@ -39,6 +39,7 @@
             ['label' => 'Statistik Desa', 'href' => route('kades.statistik.index'), 'match' => "currentPath.startsWith('/kades/statistik')", 'icon' => 'bar-chart-3', 'badge' => 0, 'perm' => 'kades.statistik.view'],
         ],
         'KONTEN DESA' => [
+            ['label' => 'Pengumuman Desa', 'href' => route('kades.pengumuman.index'), 'match' => "currentPath.startsWith('/kades/pengumuman')", 'icon' => 'megaphone', 'badge' => 0, 'perm' => 'kades.pengumuman.view'],
             ['label' => 'Informasi Desa', 'href' => route('kades.informasi.index'), 'match' => "currentPath.startsWith('/kades/informasi')", 'icon' => 'newspaper', 'badge' => 0, 'perm' => 'kades.informasi.view'],
             ['label' => 'Data Masyarakat', 'href' => route('kades.masyarakat.index'), 'match' => "currentPath.startsWith('/kades/masyarakat')", 'icon' => 'users', 'badge' => 0, 'perm' => 'kades.masyarakat.view'],
         ],
@@ -91,18 +92,11 @@
         {{-- Brand Header Kepala Desa --}}
         <div class="h-[76px] px-5 border-b border-primary/[0.06] flex items-center justify-between gap-2">
             <a href="{{ route('kades.dashboard') }}" wire:navigate class="flex items-center gap-2.5 overflow-hidden" aria-label="Dashboard Kepala Desa SIGAP">
-                @if ($sidebarLogoUrl)
-                    <img src="{{ $sidebarLogoUrl }}" alt="Logo {{ $sidebarNamaDesa }}" class="w-9 h-9 rounded-[12px] object-contain bg-white ring-1 ring-primary/15 shrink-0">
-                @else
-                    <span class="w-9 h-9 rounded-[12px] bg-gradient-to-br from-primary-mid to-primary-dark text-white flex items-center justify-center shadow-green shrink-0">
-                        <i data-lucide="crown" class="w-4 h-4"></i>
-                    </span>
-                @endif
+                <x-logo variant="icon" size="md" />
                 <span x-show="!sidebarCollapsed" class="flex flex-col leading-none min-w-0">
                     <span class="font-heading font-extrabold tracking-tightest text-base text-ink flex items-center gap-1.5">
                         SIGAP
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary text-[10px] font-bold">
-                            <i data-lucide="crown" class="w-2.5 h-2.5"></i>
                             Kades
                         </span>
                     </span>

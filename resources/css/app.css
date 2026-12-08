@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './scroll-animations.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -217,5 +218,110 @@
         border: 0;
         border-top: 2px solid rgba(27, 94, 59, 0.16);
         margin: 1rem 0;
+    }
+
+    /* Tooltip foto laporan saat hover pin di peta Leaflet */
+    .leaflet-tooltip.sigap-map-photo-tooltip {
+        background: #ffffff;
+        border: 1px solid rgba(27, 94, 59, 0.18);
+        border-radius: 14px;
+        padding: 0;
+        box-shadow: 0 14px 32px rgba(15, 26, 20, 0.18), 0 4px 10px rgba(15, 26, 20, 0.08);
+        color: var(--color-ink);
+        overflow: hidden;
+        white-space: normal;
+        pointer-events: none;
+        width: 224px;
+        max-width: 240px;
+    }
+
+    .leaflet-tooltip-top.sigap-map-photo-tooltip::before {
+        border-top-color: #ffffff;
+    }
+
+    .sigap-map-hover-card {
+        width: 100%;
+        font-family: var(--font-sans);
+    }
+
+    .sigap-map-hover-media {
+        position: relative;
+        width: 100%;
+        height: 112px;
+        background: #eef5f0;
+        overflow: hidden;
+    }
+
+    .sigap-map-hover-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .sigap-map-hover-empty {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        color: #5b7264;
+        font-size: 10.5px;
+        font-weight: 600;
+        background: linear-gradient(135deg, #f3f7f4 0%, #e7f0ea 100%);
+    }
+
+    .sigap-map-hover-badge {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        font-size: 10px;
+        font-weight: 700;
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 26, 20, 0.24);
+        max-width: calc(100% - 16px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sigap-map-hover-body {
+        padding: 9px 11px 10px;
+    }
+
+    .sigap-map-hover-meta {
+        font-size: 10px;
+        font-weight: 700;
+        color: #1b5e3b;
+        opacity: 0.82;
+        letter-spacing: 0.03em;
+        margin-bottom: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sigap-map-hover-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f1a14;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .sigap-map-hover-sub {
+        margin-top: 4px;
+        font-size: 10.5px;
+        color: #5b6670;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }

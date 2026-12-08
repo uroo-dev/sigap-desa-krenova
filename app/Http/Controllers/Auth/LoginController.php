@@ -41,8 +41,10 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'))
-            ->with('success', 'Selamat datang kembali, '.Auth::user()->name.'!');
+        $user = Auth::user();
+
+        return redirect()->route($user->dashboardRoute())
+            ->with('success', 'Selamat datang kembali, '.$user->name.'!');
     }
 
     public function destroy(Request $request): RedirectResponse

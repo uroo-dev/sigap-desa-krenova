@@ -316,13 +316,29 @@
                     pins.forEach((p) => {
                         if (!p.lat || !p.lng) return;
                         bounds.push([p.lat, p.lng]);
-                        L.circleMarker([p.lat, p.lng], {
+                        const pinColor = p.warna || secondaryColor;
+                        const marker = L.circleMarker([p.lat, p.lng], {
                             radius: 8,
                             color: '#FFFFFF',
                             weight: 2,
-                            fillColor: secondaryColor,
+                            fillColor: pinColor,
                             fillOpacity: 1
-                        }).addTo(map).bindPopup(`<strong>${escapeHtml(p.nomor)}</strong><br>${escapeHtml(p.judul)}<br><a href="${p.url}">Buka Detail &rarr;</a>`);
+                        }).addTo(map).bindPopup(
+                            `<div style="min-width:200px;font-family:sans-serif;font-size:12px;line-height:1.45;">
+                                ${p.foto_url ? `<div style="margin-bottom:6px;"><img src="${escapeHtml(p.foto_url)}" alt="${escapeHtml(p.judul)}" style="width:100%;height:84px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;" /></div>` : ''}
+                                <strong style="color:#0F1A14;">${escapeHtml(p.nomor)}</strong><br>
+                                <span style="color:#374151;">${escapeHtml(p.judul)}</span><br>
+                                <a href="${escapeHtml(p.url)}" style="display:inline-block;margin-top:6px;color:#1B5E3B;font-weight:600;text-decoration:none;">Buka Detail &rarr;</a>
+                            </div>`
+                        );
+                        window.SigapMap?.bindIssueTooltip(marker, {
+                            fotoUrl: p.foto_url,
+                            judul: p.judul,
+                            nomor: p.nomor,
+                            statusLabel: p.status_label || 'Baru Masuk',
+                            kategori: p.kategori,
+                            color: pinColor,
+                        });
                     });
                     if (bounds.length > 0) {
                         mapEl._leafletBounds = bounds;

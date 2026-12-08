@@ -233,6 +233,16 @@
                     icon: createColoredIcon(m.warna),
                 }).bindPopup(popupHtml);
 
+                window.SigapMap?.bindIssueTooltip(marker, {
+                    fotoUrl: m.foto_url,
+                    judul: m.judul,
+                    nomor: m.nomor_laporan,
+                    statusLabel: m.status_label,
+                    kategori: m.kategori,
+                    rt: m.rt,
+                    color: m.warna,
+                });
+
                 clusterLayer.addLayer(marker);
                 bounds.push([m.latitude, m.longitude]);
             });

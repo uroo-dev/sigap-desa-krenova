@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+        $middleware->redirectUsersTo(fn (Request $request): string => route($request->user()?->dashboardRoute() ?? 'home'));
 
         $middleware->alias([
             'role' => RoleMiddleware::class,

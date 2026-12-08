@@ -3,6 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RoleName;
+use App\Support\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Route;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Traits\HasRoles;
@@ -85,5 +88,29 @@ class User extends Authenticatable
     public function berita(): HasMany
     {
         return $this->hasMany(Berita::class);
+    }
+
+    /**
+     * Tentukan nama route dashboard tujuan sesuai role maupun izin akses pengguna.
+     */
+    public function dashboardRoute(): string
+    {
+        $targetRoute = match (true) {
+            $this->hasRole(RoleName::ADMIN->value) || PermissionCatalog::userHasPermission($this, 'admin.dashboard.view') => 'admin.dashboard',
+            $this->hasRole(RoleName::KEPALA_DESA->value) => 'kades.dashboard',
+            $this->hasRole(RoleName::KETUA_RT->value) => 'rt.dashboard',
+            $this->hasRole(RoleName::MASYARAKAT->value) => 'masyarakat.dashboard',
+            default => 'surat.layanan.index',
+        };
+
+        if (Route::has($targetRoute)) {
+            return $targetRoute;
+        }
+
+        if (Route::has('surat.layanan.index')) {
+            return 'surat.layanan.index';
+        }
+
+        return 'home';
     }
 }

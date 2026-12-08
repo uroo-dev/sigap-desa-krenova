@@ -56,6 +56,7 @@ class LaporanKadesController extends Controller
                     LaporanStatus::DIINSTRUKSIKAN->value,
                     LaporanStatus::DALAM_PROSES->value,
                 ]),
+                'validasi' => $query->where('status', LaporanStatus::SELESAI_RT->value),
                 'selesai' => $query->whereIn('status', [
                     LaporanStatus::SELESAI_RT->value,
                     LaporanStatus::DIVALIDASI_KADES->value,
@@ -63,6 +64,21 @@ class LaporanKadesController extends Controller
                 default => null,
             };
         }
+
+        $statusCounts = Laporan::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $tabCounts = [
+            'menunggu' => (int) ($statusCounts[LaporanStatus::DIAJUKAN_KE_KADES->value] ?? 0),
+            'proses' => (int) ($statusCounts[LaporanStatus::DIINSTRUKSIKAN->value] ?? 0)
+                + (int) ($statusCounts[LaporanStatus::DALAM_PROSES->value] ?? 0),
+            'validasi' => (int) ($statusCounts[LaporanStatus::SELESAI_RT->value] ?? 0),
+            'selesai' => (int) ($statusCounts[LaporanStatus::SELESAI_RT->value] ?? 0)
+                + (int) ($statusCounts[LaporanStatus::DIVALIDASI_KADES->value] ?? 0),
+            'semua' => (int) $statusCounts->sum(),
+        ];
 
         $mapPoints = $viewMode === 'map'
             ? (clone $query)->latest()->take(200)->get()->map(static fn (Laporan $item): array => [
@@ -72,6 +88,10 @@ class LaporanKadesController extends Controller
                 'kategori' => $item->kategori?->nama ?? '-',
                 'rt' => $item->rt?->nama ?? '-',
                 'status' => $item->status->label(),
+                'status_code' => $item->status->value,
+                'warna' => $item->status->mapColor(),
+                'prioritas' => ucfirst((string) ($item->prioritas ?? 'sedang')),
+                'foto_url' => $item->resolvedFotoUrl(),
                 'latitude' => $item->latitude,
                 'longitude' => $item->longitude,
                 'url' => route('kades.laporan.show', $item),
@@ -83,6 +103,7 @@ class LaporanKadesController extends Controller
         return view('kades.laporan.index', [
             'laporan' => $laporan,
             'activeTab' => $activeTab,
+            'tabCounts' => $tabCounts,
             'viewMode' => $viewMode,
             'mapPoints' => $mapPoints,
             'rtList' => Wilayah::rt()->orderBy('nama')->get(),
@@ -96,7 +117,7 @@ class LaporanKadesController extends Controller
      */
     public function show(Laporan $laporan): View
     {
-        $laporan->load(['kategori', 'rt', 'user']);
+        $laporan->load(['kategori', 'rt', 'user', 'progress.user']);
 
         $logs = Activity::query()
             ->where('subject_type', Laporan::class)

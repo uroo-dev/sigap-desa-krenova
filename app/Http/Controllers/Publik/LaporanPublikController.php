@@ -31,7 +31,7 @@ class LaporanPublikController extends Controller
         );
 
         // Hanya muat relasi publik; jangan pernah memuat relasi user demi menjaga anonimitas pelapor
-        $laporan->load(['kategori', 'rt']);
+        $laporan->load(['kategori', 'rt', 'progress']);
 
         return view('publik.laporan-detail', compact('laporan'));
     }

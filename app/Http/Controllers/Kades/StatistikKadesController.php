@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\JenisSurat;
 use App\Models\KategoriLaporan;
 use App\Models\Laporan;
+use App\Models\Pengaturan;
 use App\Models\Surat;
 use App\Models\Warga;
 use App\Models\Wilayah;
@@ -131,6 +132,96 @@ class StatistikKadesController extends Controller
             $trendSurat[] = (int) ($rawTrenSurat[$k] ?? 0);
         }
 
+        // Laporan Kinerja Pelayanan (SLA, Durasi Rata-rata, Ketepatan Target, Performa RT)
+        $laporanSelesaiRows = Laporan::query()
+            ->whereIn('status', [LaporanStatus::SELESAI_RT->value, LaporanStatus::DIVALIDASI_KADES->value])
+            ->get(['status', 'created_at', 'updated_at', 'instruksi_target_selesai']);
+
+        $laporanSelesaiCount = $laporanSelesaiRows->count();
+        $laporanTervalidasiCount = $laporanSelesaiRows
+            ->where('status', LaporanStatus::DIVALIDASI_KADES)
+            ->count();
+        $laporanCompletionRate = $laporanTotal > 0
+            ? round(($laporanSelesaiCount / $laporanTotal) * 100, 1)
+            : 0.0;
+
+        $durasiLaporanJam = $laporanSelesaiRows
+            ->filter(fn ($row) => $row->created_at && $row->updated_at)
+            ->map(fn ($row) => max(0, $row->created_at->diffInMinutes($row->updated_at) / 60))
+            ->values();
+        $avgDurasiLaporanJam = $durasiLaporanJam->isNotEmpty()
+            ? round((float) $durasiLaporanJam->avg(), 1)
+            : 0.0;
+
+        $laporanDenganTarget = $laporanSelesaiRows->filter(fn ($row) => filled($row->instruksi_target_selesai));
+        $laporanTepatTarget = $laporanDenganTarget
+            ->filter(fn ($row) => $row->updated_at && $row->updated_at->toDateString() <= $row->instruksi_target_selesai->toDateString())
+            ->count();
+        $laporanTerlambat = max(0, $laporanDenganTarget->count() - $laporanTepatTarget);
+
+        $suratTerbitRows = Surat::query()
+            ->where('status', SuratStatus::DITERBITKAN->value)
+            ->get(['created_at', 'tanggal_pengajuan', 'tanggal_terbit']);
+
+        $suratDiterbitkanCount = $suratTerbitRows->count();
+        $suratCompletionRate = $suratTotal > 0
+            ? round(($suratDiterbitkanCount / $suratTotal) * 100, 1)
+            : 0.0;
+
+        $durasiSuratJam = $suratTerbitRows
+            ->filter(fn ($row) => ($row->tanggal_pengajuan || $row->created_at) && $row->tanggal_terbit)
+            ->map(function ($row): float {
+                $mulai = $row->tanggal_pengajuan ?? $row->created_at;
+
+                return max(0, $mulai->diffInMinutes($row->tanggal_terbit) / 60);
+            })
+            ->values();
+        $avgDurasiSuratJam = $durasiSuratJam->isNotEmpty()
+            ? round((float) $durasiSuratJam->avg(), 1)
+            : 0.0;
+
+        $rtPerformance = Wilayah::rt()
+            ->withCount([
+                'warga as penduduk_aktif_count' => fn ($q) => $q->aktif(),
+                'laporan as laporan_total_count',
+                'laporan as laporan_selesai_count' => fn ($q) => $q->whereIn('status', [
+                    LaporanStatus::SELESAI_RT->value,
+                    LaporanStatus::DIVALIDASI_KADES->value,
+                ]),
+                'laporan as laporan_proses_count' => fn ($q) => $q->whereIn('status', [
+                    LaporanStatus::DIAJUKAN_KE_KADES->value,
+                    LaporanStatus::DIINSTRUKSIKAN->value,
+                    LaporanStatus::DALAM_PROSES->value,
+                ]),
+                'surat as surat_total_count',
+                'surat as surat_terbit_count' => fn ($q) => $q->where('status', SuratStatus::DITERBITKAN->value),
+            ])
+            ->orderBy('nama')
+            ->get()
+            ->map(static function (Wilayah $rt): array {
+                $laporanTotalRt = (int) $rt->laporan_total_count;
+                $laporanSelesaiRt = (int) $rt->laporan_selesai_count;
+                $suratTotalRt = (int) $rt->surat_total_count;
+                $suratTerbitRt = (int) $rt->surat_terbit_count;
+
+                return [
+                    'nama' => $rt->nama,
+                    'penduduk_aktif' => (int) $rt->penduduk_aktif_count,
+                    'laporan_total' => $laporanTotalRt,
+                    'laporan_selesai' => $laporanSelesaiRt,
+                    'laporan_proses' => (int) $rt->laporan_proses_count,
+                    'rasio_laporan' => $laporanTotalRt > 0 ? round(($laporanSelesaiRt / $laporanTotalRt) * 100, 1) : 0.0,
+                    'surat_total' => $suratTotalRt,
+                    'surat_terbit' => $suratTerbitRt,
+                    'rasio_surat' => $suratTotalRt > 0 ? round(($suratTerbitRt / $suratTotalRt) * 100, 1) : 0.0,
+                ];
+            })
+            ->values();
+
+        $identitasDesa = Pengaturan::query()
+            ->whereIn('key', ['nama_desa', 'kecamatan', 'kabupaten'])
+            ->pluck('value', 'key');
+
         return view('kades.statistik.index', [
             'periode' => $periode,
             'laporanTotal' => $laporanTotal,
@@ -147,6 +238,20 @@ class StatistikKadesController extends Controller
             'trendLabels' => $trendLabels,
             'trendLaporan' => $trendLaporan,
             'trendSurat' => $trendSurat,
+            'kinerja' => [
+                'laporan_selesai' => $laporanSelesaiCount,
+                'laporan_tervalidasi' => $laporanTervalidasiCount,
+                'laporan_rate' => $laporanCompletionRate,
+                'avg_laporan_jam' => $avgDurasiLaporanJam,
+                'tepat_target' => $laporanTepatTarget,
+                'terlambat' => $laporanTerlambat,
+                'surat_terbit' => $suratDiterbitkanCount,
+                'surat_rate' => $suratCompletionRate,
+                'avg_surat_jam' => $avgDurasiSuratJam,
+                'peninjauan_count' => (int) ($laporanRawStatus[LaporanStatus::DITINJAU_ULANG->value] ?? 0),
+            ],
+            'rtPerformance' => $rtPerformance,
+            'identitasDesa' => $identitasDesa,
         ]);
     }
 
@@ -157,7 +262,16 @@ class StatistikKadesController extends Controller
             : 30;
 
         $rtRows = Wilayah::rt()
-            ->withCount(['laporan', 'surat', 'warga' => fn ($q) => $q->aktif()])
+            ->withCount([
+                'laporan',
+                'laporan as laporan_selesai_count' => fn ($q) => $q->whereIn('status', [
+                    LaporanStatus::SELESAI_RT->value,
+                    LaporanStatus::DIVALIDASI_KADES->value,
+                ]),
+                'surat',
+                'surat as surat_terbit_count' => fn ($q) => $q->where('status', SuratStatus::DITERBITKAN->value),
+                'warga' => fn ($q) => $q->aktif(),
+            ])
             ->orderBy('nama')
             ->get();
 
@@ -167,21 +281,34 @@ class StatistikKadesController extends Controller
                 return;
             }
 
-            fputcsv($handle, ['Wilayah RT', 'Penduduk Aktif', 'Total Laporan', 'Total Surat', 'Periode Analitik (Hari)']);
+            fputcsv($handle, [
+                'Wilayah RT',
+                'Penduduk Aktif',
+                'Total Laporan',
+                'Laporan Selesai',
+                'Rasio Selesai (%)',
+                'Total Surat',
+                'Surat Diterbitkan',
+                'Periode Analitik (Hari)',
+            ]);
 
             foreach ($rtRows as $rt) {
                 $nama = preg_match('/^[=+\-@]/', (string) $rt->nama) ? "'".$rt->nama : $rt->nama;
+                $rasio = $rt->laporan_count > 0 ? round(($rt->laporan_selesai_count / $rt->laporan_count) * 100, 1) : 0;
                 fputcsv($handle, [
                     $nama,
                     $rt->warga_count,
                     $rt->laporan_count,
+                    $rt->laporan_selesai_count,
+                    $rasio,
                     $rt->surat_count,
+                    $rt->surat_terbit_count,
                     $periode,
                 ]);
             }
 
             fclose($handle);
-        }, "statistik-desa-{$periode}h.csv", [
+        }, "statistik-kinerja-desa-{$periode}h.csv", [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

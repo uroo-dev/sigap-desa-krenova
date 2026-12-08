@@ -268,7 +268,20 @@
                     interactive: true,
                 });
 
-                L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul)).openPopup();
+                @php
+                    $issueHoverPayload = [
+                        'fotoUrl' => $laporan->resolvedFotoUrl(),
+                        'judul' => $laporan->judul,
+                        'nomor' => $laporan->nomor_laporan,
+                        'statusLabel' => $laporan->status->label(),
+                        'kategori' => $laporan->kategori?->nama,
+                        'rt' => $laporan->rt?->nama,
+                        'color' => $laporan->status->mapColor(),
+                    ];
+                @endphp
+                const detailMarker = L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan . ' — ' . $laporan->judul));
+                window.SigapMap?.bindIssueTooltip(detailMarker, @json($issueHoverPayload));
+                detailMarker.openPopup();
             }
 
             window.__sigapHooks = window.__sigapHooks || {};

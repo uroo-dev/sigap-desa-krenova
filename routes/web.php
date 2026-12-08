@@ -13,6 +13,14 @@ require __DIR__.'/publik.php';
 // Verifikasi publik keaslian QR surat resmi
 Route::get('/verifikasi/{token}', [VerifikasiController::class, 'show'])->name('verifikasi.show');
 
+// Asisten AI Publik aman di Landing Page (khusus info publik desa, tanpa data personal)
+Route::post('/tanya-sigap', [AsistenAiController::class, 'askPublic'])
+    ->middleware('throttle:25,1')
+    ->name('publik.asisten.ask');
+
+// Halaman penuh mandiri SIGAP (berfungsi untuk pengunjung publik & pengguna login)
+Route::get('/tanya-sigap', [AsistenAiController::class, 'page'])->name('sigap.chat');
+
 // Konfigurasi Firebase JS untuk Service Worker Web Push
 Route::get('/firebase-config.js', [FcmTokenController::class, 'configJs'])->name('firebase.config-js');
 

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Publik;
 
+use App\Enums\LaporanStatus;
 use App\Http\Controllers\Controller;
 use App\Models\FasilitasDesa;
+use App\Models\Laporan;
 use App\Models\Wilayah;
 use App\Support\SiakStandards;
 use Illuminate\View\View;
@@ -34,12 +36,44 @@ class PetaDesaController extends Controller
                 'longitude' => $f->longitude,
             ]);
 
+        $laporan = Laporan::query()
+            ->with(['kategori', 'rt'])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereNotIn('status', [
+                LaporanStatus::BARU->value,
+                LaporanStatus::DITOLAK_RT->value,
+            ])
+            ->latest()
+            ->take(200)
+            ->get()
+            ->map(static function (Laporan $item): array {
+                $statusEnum = $item->status ?? LaporanStatus::DIVERIFIKASI_RT;
+
+                return [
+                    'id' => $item->id,
+                    'nomor' => $item->nomor_laporan,
+                    'judul' => $item->judul,
+                    'kategori' => $item->kategori?->nama ?? '-',
+                    'rt' => $item->rt?->nama ?? '-',
+                    'lokasi' => $item->alamat_lokasi ?: ($item->rt?->nama ?? '-'),
+                    'status_label' => $statusEnum->label(),
+                    'warna' => $statusEnum->mapColor(),
+                    'foto_url' => $item->resolvedFotoUrl(),
+                    'latitude' => (float) $item->latitude,
+                    'longitude' => (float) $item->longitude,
+                    'url' => route('publik.laporan.detail', $item),
+                ];
+            })
+            ->values();
+
         return view('publik.peta', [
             'desa' => $desa,
             'dusun' => $dusun,
             'rw' => $rw,
             'rt' => $rt,
             'fasilitas' => $fasilitas,
+            'laporan' => $laporan,
         ]);
     }
 }

@@ -1,5 +1,6 @@
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+import './scroll-animations.js';
 
 import L from 'leaflet';
 import { MarkerClusterGroup, MarkerCluster } from 'leaflet.markercluster';
@@ -198,5 +199,52 @@ window.SigapMap = {
         });
         observer.observe(wrapper);
         canvas._sigapChartObserver = observer;
+    },
+
+    escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+
+    buildIssueHoverHtml({ fotoUrl, judul, nomor, statusLabel, kategori, rt, color } = {}) {
+        const esc = this.escapeHtml;
+        const badgeColor = esc(color || '#1B5E3B');
+        const subParts = [kategori, rt].filter((v) => v && String(v).trim() !== '' && v !== '-');
+        const mediaHtml = fotoUrl
+            ? `<img src="${esc(fotoUrl)}" alt="${esc(judul || 'Foto laporan')}" class="sigap-map-hover-img" loading="eager">`
+            : `<div class="sigap-map-hover-empty">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                    <span>Belum ada foto lampiran</span>
+               </div>`;
+
+        return `
+            <div class="sigap-map-hover-card">
+                <div class="sigap-map-hover-media">
+                    ${mediaHtml}
+                    ${statusLabel ? `<span class="sigap-map-hover-badge" style="background:${badgeColor};">${esc(statusLabel)}</span>` : ''}
+                </div>
+                <div class="sigap-map-hover-body">
+                    ${nomor ? `<div class="sigap-map-hover-meta">${esc(nomor)}</div>` : ''}
+                    <div class="sigap-map-hover-title">${esc(judul || 'Laporan Warga')}</div>
+                    ${subParts.length ? `<div class="sigap-map-hover-sub">${esc(subParts.join(' · '))}</div>` : ''}
+                </div>
+            </div>
+        `;
+    },
+
+    bindIssueTooltip(layer, options = {}) {
+        if (!layer || typeof layer.bindTooltip !== 'function') return layer;
+        layer.bindTooltip(this.buildIssueHoverHtml(options), {
+            direction: 'top',
+            offset: [0, -10],
+            opacity: 1,
+            className: 'sigap-map-photo-tooltip',
+            sticky: false,
+        });
+        return layer;
     },
 };

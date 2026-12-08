@@ -87,6 +87,7 @@ Route::prefix('admin')
         // Pengaturan Desa
         Route::get('pengaturan-desa', [PengaturanDesaController::class, 'edit'])->name('pengaturan.edit')->middleware('perm:admin.pengaturan.edit');
         Route::put('pengaturan-desa', [PengaturanDesaController::class, 'update'])->name('pengaturan.update')->middleware('perm:admin.pengaturan.edit');
+        Route::post('pengaturan-desa/test-ai', [PengaturanDesaController::class, 'testAi'])->name('pengaturan.test-ai')->middleware('perm:admin.pengaturan.edit');
 
         // Monitoring Laporan & Arsip Surat
         Route::get('laporan', [AdminLaporanController::class, 'index'])->name('laporan.index')->middleware('perm:admin.laporan.view');

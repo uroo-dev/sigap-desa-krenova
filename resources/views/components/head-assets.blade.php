@@ -93,6 +93,10 @@
                 window.lucide.createIcons();
             }
 
+            if (window.SigapScroll && typeof window.SigapScroll.rescan === 'function') {
+                window.SigapScroll.rescan();
+            }
+
             const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (window.gsap && !prefersReduced) {
                 const fadeItems = document.querySelectorAll('[data-gsap="fade-up"]');

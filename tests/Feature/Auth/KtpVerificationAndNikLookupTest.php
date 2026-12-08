@@ -100,7 +100,7 @@ class KtpVerificationAndNikLookupTest extends TestCase
             'email' => 'agus@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('masyarakat.dashboard'));
 
         $user = User::where('email', 'agus@example.com')->firstOrFail();
         $this->assertSame($user->id, $warga->fresh()->user_id);
@@ -135,7 +135,7 @@ class KtpVerificationAndNikLookupTest extends TestCase
         $this->post('/login', [
             'email' => 'warga.seeder@sigap.test',
             'password' => 'password',
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('masyarakat.dashboard'));
         $this->assertAuthenticatedAs($seededWarga);
 
         $this->post('/logout');
@@ -149,7 +149,7 @@ class KtpVerificationAndNikLookupTest extends TestCase
         ]);
         Socialite::fake('google', $socialiteUser);
 
-        $this->get(route('auth.google.callback'))->assertRedirect(route('dashboard'));
+        $this->get(route('auth.google.callback'))->assertRedirect(route('masyarakat.dashboard'));
         $this->assertAuthenticatedAs($seededWarga);
     }
 }

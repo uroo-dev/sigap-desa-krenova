@@ -10,6 +10,7 @@ use App\Models\KategoriLaporan;
 use App\Models\Keluarga;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
+use App\Models\PengumumanDesa;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
@@ -319,6 +320,45 @@ class KadesTestSeeder extends Seeder
                 'pesan' => 'Pengajuan Surat Keterangan Domisili atas nama Budi Santoso siap ditinjau.',
                 'tipe' => 'info',
                 'url' => route('kades.surat.index'),
+            ]);
+        }
+
+        // Seed pengumuman desa untuk testing
+        $rt01 = Wilayah::query()->where('kode', 'RT-01')->first();
+        $rt02 = Wilayah::query()->where('kode', 'RT-02')->first();
+
+        if (PengumumanDesa::query()->count() === 0) {
+            PengumumanDesa::create([
+                'judul' => 'Gotong Royong Bersih Desa Bulan Ini',
+                'isi' => 'Warga warga diharapkan hadir dalam kegiatan gotong royong membersihkan jalan dan saluran air pada hari Sabtu, 13 Desember 2026 pukul 07.00 WIB. Mohon membawa alat sendiri.',
+                'tipe' => 'semua',
+                'rt_id' => null,
+                'published_by' => $kades->id,
+                'published_at' => now(),
+                'expires_at' => now()->addDays(7),
+                'is_active' => true,
+            ]);
+
+            PengumumanDesa::create([
+                'judul' => 'Pembagian Bantuan Sembako RT 01',
+                'isi' => 'Bagi warga RT 01 yang berhak menerima bantuan sembako, silakan datang ke balai RT pada Senin, 15 Desember 2026 pukul 08.00 WIB dengan membawa KTP.',
+                'tipe' => 'rt',
+                'rt_id' => $rt01?->id,
+                'published_by' => $kades->id,
+                'published_at' => now(),
+                'expires_at' => now()->addDays(5),
+                'is_active' => true,
+            ]);
+
+            PengumumanDesa::create([
+                'judul' => 'Jadwal Pencacahan Kependudukan RT 02',
+                'isi' => 'Petugas pencacahan akan mengunjungi rumah warga RT 02 mulai hari Senin s.d. Jumat minggu ini. Mohon kerjasama warga untuk memberikan data yang akurat.',
+                'tipe' => 'rt',
+                'rt_id' => $rt02?->id,
+                'published_by' => $kades->id,
+                'published_at' => now(),
+                'expires_at' => now()->addDays(10),
+                'is_active' => true,
             ]);
         }
     }

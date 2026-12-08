@@ -31,6 +31,10 @@
                     <input type="checkbox" id="layer-toggle-fasilitas" checked class="rounded border-blue-500/30 text-blue-600">
                     <span>Fasilitas ({{ $fasilitas->count() }})</span>
                 </label>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-amber-500/25 shadow-soft cursor-pointer">
+                    <input type="checkbox" id="layer-toggle-laporan" checked class="rounded border-amber-500/35 text-amber-600">
+                    <span>Laporan Masalah ({{ ($laporan ?? collect())->count() }})</span>
+                </label>
             </div>
         </div>
 
@@ -110,12 +114,14 @@
             const rwData = @json($rw ?? []);
             const rtData = @json($rt);
             const fasilitasData = @json($fasilitas ?? []);
+            const laporanData = @json($laporan ?? []);
             const layersById = {};
 
             const dusunLayer = L.featureGroup().addTo(map);
             const rwLayer = L.featureGroup().addTo(map);
             const rtLayer = L.featureGroup().addTo(map);
             const fasilitasLayer = L.featureGroup().addTo(map);
+            const laporanLayer = L.featureGroup().addTo(map);
             const boundsGroup = L.featureGroup();
 
             dusunData.forEach((item) => {
@@ -165,11 +171,43 @@
                 marker.addTo(boundsGroup);
             });
 
+            laporanData.forEach((l) => {
+                if (!l.latitude || !l.longitude) return;
+                const pinColor = l.warna || '#E08A1E';
+                const marker = L.circleMarker([Number(l.latitude), Number(l.longitude)], {
+                    radius: 8,
+                    color: '#FFFFFF',
+                    fillColor: pinColor,
+                    fillOpacity: 0.95,
+                    weight: 2.5,
+                }).bindPopup(
+                    `<div style="min-width:220px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
+                        ${l.foto_url ? `<div style="margin-bottom:6px;"><img src="${esc(l.foto_url)}" alt="${esc(l.judul)}" style="width:100%;height:88px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;" /></div>` : ''}
+                        <div style="font-weight:700;color:${esc(pinColor)};font-size:11px;">${esc(l.kategori)} · ${esc(l.status_label)}</div>
+                        <div style="font-weight:700;color:#0F1A14;margin:3px 0;">${esc(l.judul)}</div>
+                        <div style="color:#5B6670;font-size:11px;margin-bottom:6px;">${esc(l.lokasi)}</div>
+                        <a href="${esc(l.url)}" style="display:inline-block;padding:4px 10px;border-radius:999px;background:#1B5E3B;color:#fff;font-weight:600;text-decoration:none;font-size:11px;">Lihat Detail &rarr;</a>
+                    </div>`
+                );
+                window.SigapMap?.bindIssueTooltip(marker, {
+                    fotoUrl: l.foto_url,
+                    judul: l.judul,
+                    nomor: l.nomor,
+                    statusLabel: l.status_label,
+                    kategori: l.kategori,
+                    rt: l.rt,
+                    color: pinColor,
+                });
+                marker.addTo(laporanLayer);
+                marker.addTo(boundsGroup);
+            });
+
             [
                 ['layer-toggle-dusun', dusunLayer],
                 ['layer-toggle-rw', rwLayer],
                 ['layer-toggle-rt', rtLayer],
                 ['layer-toggle-fasilitas', fasilitasLayer],
+                ['layer-toggle-laporan', laporanLayer],
             ].forEach(([id, grp]) => {
                 document.getElementById(id)?.addEventListener('change', (e) => {
                     if (e.target.checked) grp.addTo(map);

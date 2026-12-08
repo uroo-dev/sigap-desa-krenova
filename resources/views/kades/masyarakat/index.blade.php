@@ -40,29 +40,33 @@
         </div>
 
         {{-- Filter Search Nama & RT --}}
-        <form method="GET" action="{{ route('kades.masyarakat.index') }}" class="flex flex-wrap items-center gap-2.5">
-            <div class="relative w-full sm:flex-1 sm:max-w-sm">
+        <form method="GET" action="{{ route('kades.masyarakat.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+            <div class="relative sm:col-span-5">
                 <i data-lucide="search" class="w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                 <input
                     type="search"
                     name="q"
                     value="{{ $search }}"
                     placeholder="Cari nama warga..."
-                    class="w-full h-10 pl-10 pr-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
             </div>
 
-            <select name="rt_id" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">
-                <option value="">Semua Wilayah RT</option>
-                @foreach ($rtStats as $rt)
-                    <option value="{{ $rt->id }}" @selected($rtId === $rt->id)>{{ $rt->nama }} ({{ $rt->warga_count }})</option>
-                @endforeach
-            </select>
+            <div class="sm:col-span-4">
+                <x-select name="rt_id" placeholder="Cari wilayah RT...">
+                    <option value="">Semua Wilayah RT</option>
+                    @foreach ($rtStats as $rt)
+                        <option value="{{ $rt->id }}" @selected($rtId === $rt->id)>{{ $rt->nama }} ({{ $rt->warga_count }})</option>
+                    @endforeach
+                </x-select>
+            </div>
 
-            <x-button type="submit" variant="secondary" size="md" icon="filter" class="w-full sm:w-auto">Tampilkan</x-button>
-            @if ($search !== '' || $rtId !== null)
-                <x-button :href="route('kades.masyarakat.index')" :navigate="true" variant="ghost" size="md" class="w-full sm:w-auto">Reset</x-button>
-            @endif
+            <div class="sm:col-span-3 flex items-center gap-2">
+                <x-button type="submit" variant="secondary" size="md" icon="filter" class="flex-1">Tampilkan</x-button>
+                @if ($search !== '' || $rtId !== null)
+                    <x-button :href="route('kades.masyarakat.index')" :navigate="true" variant="ghost" size="md">Reset</x-button>
+                @endif
+            </div>
         </form>
 
         @if ($warga->isEmpty())

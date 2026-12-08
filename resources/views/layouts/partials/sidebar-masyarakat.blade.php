@@ -63,25 +63,16 @@
         {{-- Header Brand Sidebar (76px) --}}
         <div class="h-[76px] px-5 border-b border-primary/[0.06] flex items-center justify-between gap-2">
             <a href="{{ route('masyarakat.dashboard') }}" wire:navigate class="flex items-center overflow-hidden" aria-label="Dashboard Masyarakat SIGAP">
-                @if ($sidebarLogoUrl)
-                    <span x-show="!sidebarCollapsed" class="inline-flex items-center gap-2.5 select-none">
-                        <img src="{{ $sidebarLogoUrl }}" alt="Logo {{ $sidebarNamaDesa }}" class="w-8 h-8 rounded-[10px] object-contain bg-white ring-1 ring-primary/15 shrink-0">
-                        <span class="flex flex-col leading-none">
-                            <span class="font-heading font-extrabold tracking-tightest text-base text-ink">SIGAP</span>
-                            <span class="text-[11px] font-medium text-ink-soft truncate max-w-[130px]">{{ $sidebarNamaDesa }}</span>
-                        </span>
+                <span x-show="!sidebarCollapsed" class="inline-flex items-center gap-2.5 select-none">
+                    <x-logo variant="icon" size="sm" />
+                    <span class="flex flex-col leading-none">
+                        <span class="font-heading font-extrabold tracking-tightest text-base text-ink">SIGAP</span>
+                        <span class="text-[11px] font-medium text-ink-soft truncate max-w-[130px]">{{ $sidebarNamaDesa }}</span>
                     </span>
-                    <span x-show="sidebarCollapsed" x-cloak>
-                        <img src="{{ $sidebarLogoUrl }}" alt="Logo {{ $sidebarNamaDesa }}" class="w-8 h-8 rounded-[10px] object-contain bg-white ring-1 ring-primary/15 shrink-0">
-                    </span>
-                @else
-                    <span x-show="!sidebarCollapsed">
-                        <x-logo variant="primary" size="sm" />
-                    </span>
-                    <span x-show="sidebarCollapsed" x-cloak>
-                        <x-logo variant="icon" size="sm" />
-                    </span>
-                @endif
+                </span>
+                <span x-show="sidebarCollapsed" x-cloak>
+                    <x-logo variant="icon" size="sm" />
+                </span>
             </a>
 
             <button

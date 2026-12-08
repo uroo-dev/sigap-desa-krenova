@@ -12,6 +12,7 @@ use App\Http\Controllers\Masyarakat\PengajuanSuratController;
 use App\Http\Controllers\Masyarakat\PeninjauanUlangController;
 use App\Http\Controllers\Masyarakat\PetaController;
 use App\Http\Controllers\Masyarakat\ProfilController;
+use App\Http\Controllers\Masyarakat\FcmTokenController;
 use App\Http\Controllers\Masyarakat\SuratController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,6 +73,11 @@ Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifik
         Route::post('/surat/{jenisSurat}/ajukan', [PengajuanSuratController::class, 'store'])->name('surat.store');
 
         Route::get('/pengajuan-surat', [PengajuanSuratController::class, 'index'])->name('pengajuan.index');
+
+        // FCM Push Notification token
+        Route::post('/fcm-token', [FcmTokenController::class, 'store'])->name('fcm-token.store');
+        Route::delete('/fcm-token', [FcmTokenController::class, 'destroy'])->name('fcm-token.destroy');
+        Route::get('/fcm-token', [FcmTokenController::class, 'index'])->name('fcm-token.index');
         Route::get('/pengajuan-surat/{surat}', [PengajuanSuratController::class, 'show'])->name('pengajuan.show');
         Route::get('/pengajuan-surat/{surat}/edit', [PengajuanSuratController::class, 'edit'])->name('pengajuan.edit');
         Route::put('/pengajuan-surat/{surat}', [PengajuanSuratController::class, 'update'])->name('pengajuan.update');

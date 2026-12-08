@@ -1,0 +1,239 @@
+/* ------------------------------------------------------------------ */
+/* Beranda — Kabar & Agenda Desa coverflow carousel                    */
+/* Gaya: kartu tengah besar, kartu samping lebih kecil & bertumpuk     */
+/* di belakangnya (tanpa rotasi 3D), semua rata tengah secara vertikal */
+/*                                                                     */
+/* Posisi tiap kartu diatur lewat atribut data-pos (-3 … 3) yang       */
+/* diisi oleh beranda.js. HTML Blade TIDAK perlu diubah.               */
+/* ------------------------------------------------------------------ */
+
+.coverflow-container {
+    /* Ukuran kartu — ubah di sini bila ingin lebih besar/kecil */
+    --cf-w: 270px;
+    --cf-h: 400px;
+
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    padding: 56px 0;
+    touch-action: pan-y;          /* scroll vertikal tetap jalan, geser horizontal ditangani JS */
+}
+
+@media (min-width: 640px) {
+    .coverflow-container { --cf-w: 290px; --cf-h: 430px; }
+}
+
+@media (min-width: 1024px) {
+    .coverflow-container { --cf-w: 320px; --cf-h: 470px; }
+}
+
+/* ---------------- Track (panggung) ---------------- */
+.coverflow-track {
+    position: relative;
+    width: 100%;
+    height: var(--cf-h);
+}
+
+/* ---------------- Kartu ---------------- */
+.coverflow-card {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--cf-w);
+    height: var(--cf-h);
+    margin-left: calc(var(--cf-w) / -2);   /* pusatkan kartu di tengah track */
+    border-radius: 20px;
+    overflow: hidden;
+    background: #0f3d26;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    /* Keadaan awal / tersembunyi (|pos| >= 3) */
+    transform: translateX(0) scale(0.5);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    box-shadow: 0 12px 28px rgba(16, 24, 40, 0.18);
+
+    transition:
+        transform 0.6s cubic-bezier(0.25, 1, 0.5, 1),
+        opacity 0.45s ease,
+        filter 0.6s ease,
+        box-shadow 0.6s ease;
+    will-change: transform, opacity;
+}
+
+.coverflow-card img {
+    -webkit-user-drag: none;
+    user-drag: none;
+    pointer-events: none;
+}
+
+/* Overlay gelap agar teks terbaca (jaga-jaga bila belum ada di app.css) */
+.coverflow-card .card-gradient {
+    background: linear-gradient(
+        to top,
+        rgba(8, 20, 14, 0.88) 0%,
+        rgba(8, 20, 14, 0.55) 38%,
+        rgba(8, 20, 14, 0) 72%
+    );
+    pointer-events: none;
+}
+
+/* ---- Tengah (aktif) ---- */
+.coverflow-card[data-pos="0"] {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+    z-index: 30;
+    pointer-events: auto;
+    filter: none;
+    box-shadow: 0 28px 55px rgba(16, 24, 40, 0.30);
+}
+
+/* ---- Kiri / kanan level 1 ---- */
+.coverflow-card[data-pos="-1"] {
+    transform: translateX(calc(var(--cf-w) * -0.76)) scale(0.82);
+    opacity: 1;
+    z-index: 20;
+    pointer-events: auto;
+    filter: brightness(0.72);
+}
+.coverflow-card[data-pos="1"] {
+    transform: translateX(calc(var(--cf-w) * 0.76)) scale(0.82);
+    opacity: 1;
+    z-index: 20;
+    pointer-events: auto;
+    filter: brightness(0.72);
+}
+
+/* ---- Kiri / kanan level 2 ---- */
+.coverflow-card[data-pos="-2"] {
+    transform: translateX(calc(var(--cf-w) * -1.25)) scale(0.66);
+    opacity: 1;
+    z-index: 10;
+    pointer-events: auto;
+    filter: brightness(0.5);
+}
+.coverflow-card[data-pos="2"] {
+    transform: translateX(calc(var(--cf-w) * 1.25)) scale(0.66);
+    opacity: 1;
+    z-index: 10;
+    pointer-events: auto;
+    filter: brightness(0.5);
+}
+
+/* ---- Di luar jangkauan: menghilang ke arah asalnya ---- */
+.coverflow-card[data-pos="-3"] {
+    transform: translateX(calc(var(--cf-w) * -1.5)) scale(0.5);
+}
+.coverflow-card[data-pos="3"] {
+    transform: translateX(calc(var(--cf-w) * 1.5)) scale(0.5);
+}
+
+/* Mobile: hanya tampilkan kartu tengah + 1 di tiap sisi */
+@media (max-width: 639px) {
+    .coverflow-card[data-pos="-2"],
+    .coverflow-card[data-pos="2"] {
+        opacity: 0;
+        pointer-events: none;
+    }
+    .coverflow-card[data-pos="-1"] {
+        transform: translateX(calc(var(--cf-w) * -0.82)) scale(0.8);
+    }
+    .coverflow-card[data-pos="1"] {
+        transform: translateX(calc(var(--cf-w) * 0.82)) scale(0.8);
+    }
+}
+
+/* ---------------- Tombol navigasi ---------------- */
+.kabar-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 40;
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(27, 94, 59, 0.15);
+    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-soft);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease,
+                box-shadow 0.2s ease, opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.kabar-nav:hover:not(:disabled) {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+    box-shadow: var(--shadow-lift);
+}
+
+.kabar-nav:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-primary);
+}
+
+.kabar-nav:active:not(:disabled) {
+    transform: translateY(-50%) scale(0.95);
+}
+
+.kabar-nav:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.kabar-prev { left: 16px; }
+.kabar-next { right: 16px; }
+
+@media (min-width: 1280px) {
+    .kabar-prev { left: 40px; }
+    .kabar-next { right: 40px; }
+}
+
+@media (max-width: 640px) {
+    .kabar-nav { width: 40px; height: 40px; }
+    .kabar-prev { left: 8px; }
+    .kabar-next { right: 8px; }
+}
+
+/* ---------------- Aksesibilitas ---------------- */
+.coverflow-card:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .coverflow-card,
+    .kabar-nav {
+        transition: none !important;
+    }
+}
+
+/* ---------------- Latar & Tekstur Beranda ---------------- */
+html {
+    scroll-behavior: smooth;
+}
+
+.sigap-grid-pattern {
+    background-image:
+        radial-gradient(rgba(27, 94, 59, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+.sigap-dark-grid-pattern {
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.sigap-shadow-green-card {
+    box-shadow: 0 22px 48px -14px rgba(15, 61, 38, 0.2), 0 6px 16px -6px rgba(27, 94, 59, 0.08);
+}

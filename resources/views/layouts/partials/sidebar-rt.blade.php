@@ -100,13 +100,7 @@
         {{-- Brand Header Ketua RT --}}
         <div class="h-[76px] px-5 border-b border-primary/[0.06] flex items-center justify-between gap-2">
             <a href="{{ route('rt.dashboard') }}" wire:navigate class="flex items-center gap-2.5 overflow-hidden min-h-[44px]">
-                @if ($sidebarLogoUrl)
-                    <img src="{{ $sidebarLogoUrl }}" alt="Logo {{ $sidebarRtName }}" class="w-9 h-9 rounded-[12px] object-contain bg-white ring-1 ring-primary/15 shrink-0">
-                @else
-                    <span class="w-9 h-9 rounded-[12px] bg-gradient-to-br from-primary-mid to-primary-dark text-white flex items-center justify-center shadow-green shrink-0">
-                        <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    </span>
-                @endif
+                <x-logo variant="icon" size="md" />
                 <span x-show="!sidebarCollapsed" class="flex flex-col leading-none min-w-0">
                     <span class="font-heading font-extrabold tracking-tightest text-base text-ink flex items-center gap-1.5">
                         SIGAP

@@ -3,10 +3,12 @@
 namespace App\Providers;
 
 use App\Models\Laporan;
+use App\Models\PengumumanDesa;
 use App\Models\Surat;
 use App\Models\User;
 use App\Models\Warga;
 use App\Policies\LaporanPolicy;
+use App\Policies\PengumumanDesaPolicy;
 use App\Policies\SuratPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WargaPolicy;
@@ -32,5 +34,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Warga::class, WargaPolicy::class);
         Gate::policy(Laporan::class, LaporanPolicy::class);
         Gate::policy(Surat::class, SuratPolicy::class);
+        Gate::policy(PengumumanDesa::class, PengumumanDesaPolicy::class);
     }
 }

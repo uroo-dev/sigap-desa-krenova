@@ -10,20 +10,26 @@
     @endphp
 
     <div class="space-y-5" data-gsap="fade-up">
-        <div class="inline-flex flex-wrap p-1 rounded-full bg-white/75 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
-            @foreach (['' => 'Semua', 'berita' => 'Berita', 'pengumuman' => 'Pengumuman', 'agenda' => 'Agenda'] as $k => $label)
-                <a
-                    href="{{ route('kades.informasi.index', $k !== '' ? ['tipe' => $k] : []) }}"
-                    wire:navigate
-                    @class([
-                        'px-4 py-2 rounded-full text-xs font-semibold transition-all',
-                        'bg-gradient-to-r from-primary to-primary-mid text-white shadow-green' => $tipe === $k,
-                        'text-ink-soft hover:text-primary' => $tipe !== $k,
-                    ])
-                >
-                    {{ $label }}
-                </a>
-            @endforeach
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="inline-flex flex-wrap p-1 rounded-full bg-white/75 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
+                @foreach (['' => 'Semua', 'berita' => 'Berita', 'pengumuman' => 'Pengumuman', 'agenda' => 'Agenda'] as $k => $label)
+                    <a
+                        href="{{ route('kades.informasi.index', $k !== '' ? ['tipe' => $k] : []) }}"
+                        wire:navigate
+                        @class([
+                            'px-4 py-2 rounded-full text-xs font-semibold transition-all',
+                            'bg-gradient-to-r from-primary to-primary-mid text-white shadow-green' => $tipe === $k,
+                            'text-ink-soft hover:text-primary' => $tipe !== $k,
+                        ])
+                    >
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
+            <x-button :href="route('kades.pengumuman.index')" :navigate="true" variant="primary" size="md" icon="megaphone">
+                Kelola Pengumuman Resmi Kades
+            </x-button>
         </div>
 
         @if ($berita->isEmpty())

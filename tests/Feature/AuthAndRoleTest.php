@@ -57,7 +57,7 @@ class AuthAndRoleTest extends TestCase
             'password_confirmation' => 'password123',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('masyarakat.dashboard'));
         $this->assertAuthenticated();
 
         $user = User::where('email', 'budi@example.com')->first();
@@ -81,7 +81,7 @@ class AuthAndRoleTest extends TestCase
             'password' => 'rahasia123',
         ]);
 
-        $loginResponse->assertRedirect(route('dashboard'));
+        $loginResponse->assertRedirect(route('masyarakat.dashboard'));
         $this->assertAuthenticatedAs($user);
 
         $logoutResponse = $this->post('/logout');
@@ -144,7 +144,7 @@ class AuthAndRoleTest extends TestCase
 
         $response = $this->get(route('auth.google.callback'));
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('masyarakat.dashboard'));
         $response->assertSessionHas('success');
         $this->assertAuthenticated();
 
@@ -193,5 +193,34 @@ class AuthAndRoleTest extends TestCase
         $response = $this->actingAs($admin)->get(route('dashboard'));
 
         $response->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_login_auto_redirects_each_role_directly_to_its_own_dashboard(): void
+    {
+        $roleTargets = [
+            RoleName::ADMIN->value => 'admin.dashboard',
+            RoleName::KEPALA_DESA->value => 'kades.dashboard',
+            RoleName::KETUA_RT->value => 'rt.dashboard',
+            RoleName::MASYARAKAT->value => 'masyarakat.dashboard',
+        ];
+
+        foreach ($roleTargets as $roleName => $expectedRoute) {
+            $user = User::factory()->create([
+                'email' => "direct.{$roleName}@sigap.test",
+                'password' => bcrypt('password123'),
+                'is_active' => true,
+            ]);
+            $user->assignRole($roleName);
+
+            $this->post('/login', [
+                'email' => "direct.{$roleName}@sigap.test",
+                'password' => 'password123',
+            ])->assertRedirect(route($expectedRoute));
+
+            // Pengguna yang sudah login dan membuka /login juga langsung dilempar ke dashboard perannya
+            $this->get(route('login'))->assertRedirect(route($expectedRoute));
+
+            $this->post('/logout')->assertRedirect(route('home'));
+        }
     }
 }

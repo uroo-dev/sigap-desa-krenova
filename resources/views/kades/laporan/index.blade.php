@@ -8,31 +8,43 @@
     <div class="space-y-5" data-gsap="fade-up">
         {{-- Bar Tabs & Switch Mode Peta / Tabel --}}
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="inline-flex flex-wrap p-1 rounded-full bg-white/75 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
+            <div class="inline-flex flex-wrap p-1 rounded-full bg-white/80 backdrop-blur-xl ring-1 ring-primary/[0.08] shadow-soft gap-1">
                 @php
                     $tabs = [
                         'menunggu' => 'Menunggu Keputusan',
                         'proses' => 'Dalam Proses',
+                        'validasi' => 'Menunggu Validasi',
                         'selesai' => 'Selesai',
                         'semua' => 'Semua',
                     ];
                 @endphp
                 @foreach ($tabs as $tKey => $tLabel)
+                    @php
+                        $isCurrent = $viewMode === 'list' && $activeTab === $tKey;
+                        $countBadge = $tabCounts[$tKey] ?? 0;
+                    @endphp
                     <a
                         href="{{ route('kades.laporan.index', ['tab' => $tKey]) }}"
                         wire:navigate
                         @class([
-                            'px-4 py-2 rounded-full text-xs font-semibold transition-all',
-                            'bg-gradient-to-r from-primary to-primary-mid text-white shadow-green' => $viewMode === 'list' && $activeTab === $tKey,
-                            'text-ink-soft hover:text-primary' => ! ($viewMode === 'list' && $activeTab === $tKey),
+                            'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all',
+                            'bg-gradient-to-r from-primary to-primary-mid text-white shadow-green' => $isCurrent,
+                            'text-ink-soft hover:text-primary' => ! $isCurrent,
                         ])
                     >
-                        {{ $tLabel }}
+                        <span>{{ $tLabel }}</span>
+                        @if ($countBadge > 0)
+                            <span @class([
+                                'px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums',
+                                'bg-white/20 text-white' => $isCurrent,
+                                'bg-primary-light text-primary' => ! $isCurrent,
+                            ])>{{ $countBadge }}</span>
+                        @endif
                     </a>
                 @endforeach
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
                 <x-button
                     :href="route('kades.laporan.index', ['tab' => $activeTab])"
                     :navigate="true"
@@ -43,7 +55,7 @@
                     Daftar
                 </x-button>
                 <x-button
-                    :href="route('kades.laporan.index', ['view' => 'map'])"
+                    :href="route('kades.laporan.index', array_filter(['view' => 'map', 'tab' => $activeTab !== 'menunggu' ? $activeTab : 'semua', 'rt_id' => request('rt_id'), 'kategori_id' => request('kategori_id')]))"
                     :navigate="true"
                     :variant="$viewMode === 'map' ? 'primary' : 'outline'"
                     size="sm"
@@ -55,38 +67,58 @@
         </div>
 
         {{-- Filter RT, Kategori, Tanggal --}}
-        <form method="GET" action="{{ route('kades.laporan.index') }}" class="flex flex-wrap items-center gap-2.5">
+        <form method="GET" action="{{ route('kades.laporan.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
             <input type="hidden" name="tab" value="{{ $activeTab }}">
             @if ($viewMode === 'map')
                 <input type="hidden" name="view" value="map">
             @endif
 
-            <select name="rt_id" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">
-                <option value="">Semua Wilayah RT</option>
-                @foreach ($rtList as $rt)
-                    <option value="{{ $rt->id }}" @selected((string) request('rt_id') === (string) $rt->id)>{{ $rt->nama }}</option>
-                @endforeach
-            </select>
+            <div class="lg:col-span-3">
+                <x-select name="rt_id" placeholder="Cari wilayah RT...">
+                    <option value="">Semua Wilayah RT</option>
+                    @foreach ($rtList as $rt)
+                        <option value="{{ $rt->id }}" @selected((string) request('rt_id') === (string) $rt->id)>{{ $rt->nama }}</option>
+                    @endforeach
+                </x-select>
+            </div>
 
-            <select name="kategori_id" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30">
-                <option value="">Semua Kategori</option>
-                @foreach ($kategoriList as $kat)
-                    <option value="{{ $kat->id }}" @selected((string) request('kategori_id') === (string) $kat->id)>{{ $kat->nama }}</option>
-                @endforeach
-            </select>
+            <div class="lg:col-span-3">
+                <x-select name="kategori_id" placeholder="Cari kategori laporan...">
+                    <option value="">Semua Kategori</option>
+                    @foreach ($kategoriList as $kat)
+                        <option value="{{ $kat->id }}" @selected((string) request('kategori_id') === (string) $kat->id)>{{ $kat->nama }}</option>
+                    @endforeach
+                </x-select>
+            </div>
 
-            <input type="date" name="tanggal_dari" value="{{ request('tanggal_dari') }}" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Dari tanggal">
-            <input type="date" name="tanggal_sampai" value="{{ request('tanggal_sampai') }}" class="w-full sm:w-auto h-10 px-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Sampai tanggal">
+            <div class="lg:col-span-2">
+                <input type="date" name="tanggal_dari" value="{{ request('tanggal_dari') }}" class="w-full h-11 px-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Dari tanggal">
+            </div>
 
-            <x-button type="submit" variant="secondary" size="md" icon="filter" class="w-full sm:w-auto">Filter</x-button>
-            @if (request()->hasAny(['rt_id', 'kategori_id', 'tanggal_dari', 'tanggal_sampai', 'status']))
-                <x-button :href="route('kades.laporan.index', ['view' => $viewMode === 'map' ? 'map' : null])" :navigate="true" variant="ghost" size="md" class="w-full sm:w-auto">Reset</x-button>
-            @endif
+            <div class="lg:col-span-2">
+                <input type="date" name="tanggal_sampai" value="{{ request('tanggal_sampai') }}" class="w-full h-11 px-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Sampai tanggal">
+            </div>
+
+            <div class="lg:col-span-2 flex items-center gap-2">
+                <x-button type="submit" variant="secondary" size="md" icon="filter" class="flex-1">Filter</x-button>
+                @if (request()->hasAny(['rt_id', 'kategori_id', 'tanggal_dari', 'tanggal_sampai', 'status']))
+                    <x-button :href="route('kades.laporan.index', ['view' => $viewMode === 'map' ? 'map' : null])" :navigate="true" variant="ghost" size="md">Reset</x-button>
+                @endif
+            </div>
         </form>
 
         @if ($viewMode === 'map')
             <x-card title="Peta Sebaran Laporan Desa" subtitle="Klik penanda lokasi untuk melihat detail laporan dan progres penanganannya">
-                <div id="kades-laporan-map" class="w-full h-[520px] rounded-2xl overflow-hidden ring-1 ring-primary/[0.1]"></div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="inline-flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span> Menunggu Keputusan</span>
+                        <span class="inline-flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-[#0284C7]"></span> Dalam Penanganan</span>
+                        <span class="inline-flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-[#1B5E3B]"></span> Selesai / Valid</span>
+                        <span class="inline-flex items-center gap-1.5 font-medium text-ink"><span class="w-2.5 h-2.5 rounded-full bg-[#DC2626]"></span> Ditolak / Peninjauan</span>
+                    </div>
+                    <span class="font-mono font-bold text-primary">{{ count($mapPoints) }} titik ditampilkan</span>
+                </div>
+                <div id="kades-laporan-map" class="isolate relative z-0 w-full h-[520px] rounded-2xl overflow-hidden ring-1 ring-primary/[0.1]"></div>
             </x-card>
         @else
             <x-card :flush="true">
@@ -97,7 +129,7 @@
                         description="Ubah tab atau filter wilayah/kategori untuk melihat data laporan lain."
                     />
                 @else
-                    <div class="table-scroll hidden xl:block overflow-x-auto" tabindex="0" role="region" aria-label="Tabel laporan, geser horizontal untuk melihat kolom lainnya">
+                    <div class="table-scroll hidden xl:block overflow-x-auto scrollbar-thin" tabindex="0" role="region" aria-label="Tabel laporan, geser horizontal untuk melihat kolom lainnya">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-primary-softer/70 border-b border-primary/[0.06] uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60">
@@ -197,6 +229,17 @@
         <x-gis-boundaries />
         <script>
             (function () {
+                const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+                })[m]);
+
+                function statusPinColor(code) {
+                    if (code === 'diajukan_ke_kades') return '#D97706';
+                    if (code === 'diinstruksikan' || code === 'dalam_proses') return '#0284C7';
+                    if (code === 'selesai_rt' || code === 'divalidasi_kades') return '#1B5E3B';
+                    return '#DC2626';
+                }
+
                 function initKadesLaporanMap() {
                     const container = document.getElementById('kades-laporan-map');
                     if (!container || typeof L === 'undefined') return;
@@ -222,30 +265,49 @@
 
                     points.forEach((p) => {
                         if (!p.latitude || !p.longitude) return;
-                        const marker = L.marker([p.latitude, p.longitude]).bindPopup(
-                            `<div style="min-width:190px;font-family:sans-serif;font-size:12px;">
-                                <strong>${p.nomor}</strong><br>
-                                <span>${p.judul}</span><br>
-                                <small>${p.kategori} · ${p.rt} · ${p.status}</small><br>
-                                <a href="${p.url}" style="color:#1B5E3B;font-weight:600;">Buka Detail &rarr;</a>
+                        const color = p.warna || statusPinColor(p.status_code);
+                        const marker = L.circleMarker([Number(p.latitude), Number(p.longitude)], {
+                            radius: 9,
+                            color: '#ffffff',
+                            weight: 2.5,
+                            fillColor: color,
+                            fillOpacity: 0.95,
+                        }).bindPopup(
+                            `<div style="min-width:220px;font-family:sans-serif;font-size:12px;line-height:1.45;">
+                                ${p.foto_url ? `<div style="margin-bottom:6px;"><img src="${esc(p.foto_url)}" alt="${esc(p.judul)}" style="width:100%;height:88px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;" /></div>` : ''}
+                                <div style="font-weight:700;color:${color};font-size:11px;">${esc(p.nomor)} • ${esc(p.status)}</div>
+                                <div style="font-weight:700;color:#111827;margin:3px 0;">${esc(p.judul)}</div>
+                                <div style="color:#6B7280;font-size:11px;margin-bottom:6px;">${esc(p.kategori)} · ${esc(p.rt)} · Prioritas ${esc(p.prioritas)}</div>
+                                <a href="${esc(p.url)}" style="display:inline-block;padding:4px 10px;border-radius:999px;background:#1B5E3B;color:#fff;font-weight:600;text-decoration:none;font-size:11px;">Buka Detail &rarr;</a>
                             </div>`
                         );
+                        window.SigapMap?.bindIssueTooltip(marker, {
+                            fotoUrl: p.foto_url,
+                            judul: p.judul,
+                            nomor: p.nomor,
+                            statusLabel: p.status,
+                            kategori: p.kategori,
+                            rt: p.rt,
+                            color,
+                        });
                         marker.addTo(group);
                     });
 
                     if (group.getLayers().length > 0) {
                         group.addTo(map);
-                        map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 16 });
+                        map.fitBounds(group.getBounds(), { padding: [32, 32], maxZoom: 16 });
                     }
                 }
 
                 window.__sigapHooks = window.__sigapHooks || {};
-                if (!window.__sigapHooks.kadesLaporanMap) {
-                    window.__sigapHooks.kadesLaporanMap = initKadesLaporanMap;
+                window.__sigapHooks.kadesLaporanMap = initKadesLaporanMap;
+                if (!window.__sigapHooks.kadesLaporanMapBound) {
+                    window.__sigapHooks.kadesLaporanMapBound = true;
                     document.addEventListener('DOMContentLoaded', () => window.__sigapHooks.kadesLaporanMap?.());
                     document.addEventListener('livewire:navigated', () => window.__sigapHooks.kadesLaporanMap?.());
-                } else {
-                    window.__sigapHooks.kadesLaporanMap = initKadesLaporanMap;
+                }
+                if (document.readyState !== 'loading') {
+                    initKadesLaporanMap();
                 }
             })();
         </script>

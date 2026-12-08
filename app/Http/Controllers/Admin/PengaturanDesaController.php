@@ -5,25 +5,34 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Pengaturan;
 use App\Services\HtmlSanitizerService;
+use App\Services\SigapAssistantService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PengaturanDesaController extends Controller
 {
-    public function __construct(private readonly HtmlSanitizerService $sanitizer) {}
+    public function __construct(
+        private readonly HtmlSanitizerService $sanitizer,
+        private readonly SigapAssistantService $assistantService,
+    ) {}
 
     /**
-     * Tampilkan halaman pengaturan identitas, peta desa, logo, dan editor kop surat WYSIWYG.
+     * Tampilkan halaman pengaturan identitas, peta desa, logo, AI API, dan editor kop surat WYSIWYG.
      */
     public function edit(): View
     {
         $pengaturan = Pengaturan::all()
             ->pluck('value', 'key')
             ->toArray();
+
+        $aiHasSavedKey = filled($pengaturan['ai_api_key_enc'] ?? null);
+        unset($pengaturan['ai_api_key_enc']);
 
         if (blank($pengaturan['kop_surat_html'] ?? null)) {
             $kab = strtoupper((string) ($pengaturan['kabupaten'] ?? 'KABUPATEN CONTOH'));
@@ -52,11 +61,13 @@ class PengaturanDesaController extends Controller
 
         return view('admin.pengaturan.edit', [
             'pengaturan' => $pengaturan,
+            'aiHasSavedKey' => $aiHasSavedKey,
+            'aiStatus' => $this->assistantService->getStatusSummary(),
         ]);
     }
 
     /**
-     * Simpan perubahan pengaturan identitas desa, peta default, logo, serta teks WYSIWYG kop surat resmi.
+     * Simpan perubahan pengaturan identitas desa, peta default, AI API, logo, serta teks WYSIWYG kop surat resmi.
      */
     public function update(Request $request): RedirectResponse
     {
@@ -74,6 +85,12 @@ class PengaturanDesaController extends Controller
             'koordinat_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'zoom_default' => ['nullable', 'integer', 'between:1,20'],
             'map_provider' => ['nullable', 'in:osm,esri_street,esri_topo,esri_sat'],
+            'ai_enabled' => ['nullable', 'boolean'],
+            'ai_provider' => ['nullable', 'in:auto,gemini,openai,groq,openrouter,custom'],
+            'ai_model' => ['nullable', 'string', 'max:120'],
+            'ai_base_url' => ['nullable', 'url', 'max:255'],
+            'ai_api_key' => ['nullable', 'string', 'max:300'],
+            'ai_clear_key' => ['nullable', 'boolean'],
             'kop_surat_html' => ['nullable', 'string'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -92,6 +109,9 @@ class PengaturanDesaController extends Controller
             'koordinat_lng' => 'peta',
             'zoom_default' => 'peta',
             'map_provider' => 'peta',
+            'ai_provider' => 'ai',
+            'ai_model' => 'ai',
+            'ai_base_url' => 'ai',
         ];
 
         foreach ($textGroups as $key => $group) {
@@ -103,6 +123,21 @@ class PengaturanDesaController extends Controller
                     $group
                 );
             }
+        }
+
+        if ($request->exists('ai_enabled')) {
+            Pengaturan::setValue('ai_enabled', $request->boolean('ai_enabled') ? '1' : '0', 'text', 'ai');
+        }
+
+        if ($request->boolean('ai_clear_key')) {
+            Pengaturan::setValue('ai_api_key_enc', null, 'text', 'ai');
+        } elseif (filled($validated['ai_api_key'] ?? null)) {
+            Pengaturan::setValue(
+                'ai_api_key_enc',
+                Crypt::encryptString(trim((string) $validated['ai_api_key'])),
+                'text',
+                'ai'
+            );
         }
 
         if ($request->exists('kop_surat_html')) {
@@ -130,6 +165,28 @@ class PengaturanDesaController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.edit')
-            ->with('success', 'Pengaturan desa & kop surat berhasil diperbarui.');
+            ->with('success', 'Pengaturan desa, AI API, & kop surat berhasil diperbarui.');
+    }
+
+    /**
+     * Uji koneksi ke penyedia LLM API menggunakan form input saat ini atau key tersimpan.
+     */
+    public function testAi(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ai_provider' => ['nullable', 'in:auto,gemini,openai,groq,openrouter,custom'],
+            'ai_model' => ['nullable', 'string', 'max:120'],
+            'ai_base_url' => ['nullable', 'url', 'max:255'],
+            'ai_api_key' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $override = array_filter([
+            'ai_provider' => $validated['ai_provider'] ?? null,
+            'ai_model' => $validated['ai_model'] ?? null,
+            'ai_base_url' => $validated['ai_base_url'] ?? null,
+            'ai_api_key' => $validated['ai_api_key'] ?? null,
+        ], static fn ($v) => filled($v));
+
+        return response()->json($this->assistantService->testConnection($override));
     }
 }

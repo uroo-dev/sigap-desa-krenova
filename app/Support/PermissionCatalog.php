@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -186,6 +187,10 @@ final class PermissionCatalog
                     'masyarakat' => ['name' => 'kades.masyarakat.view', 'label' => 'Data Masyarakat'],
                     'statistik' => ['name' => 'kades.statistik.view', 'label' => 'Statistik'],
                     'informasi' => ['name' => 'kades.informasi.view', 'label' => 'Informasi Desa'],
+                    'pengumuman_view' => ['name' => 'kades.pengumuman.view', 'label' => 'Lihat Pengumuman'],
+                    'pengumuman_create' => ['name' => 'kades.pengumuman.create', 'label' => 'Buat Pengumuman'],
+                    'pengumuman_edit' => ['name' => 'kades.pengumuman.edit', 'label' => 'Ubah Pengumuman'],
+                    'pengumuman_delete' => ['name' => 'kades.pengumuman.delete', 'label' => 'Hapus Pengumuman'],
                     'notifikasi' => ['name' => 'kades.notifikasi.view', 'label' => 'Notifikasi'],
                     'profil' => ['name' => 'kades.profil.edit', 'label' => 'Profil & TTD'],
                 ],
@@ -278,8 +283,12 @@ final class PermissionCatalog
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $allNames = self::allPermissionNames();
+        $newlyCreated = [];
         foreach ($allNames as $permName) {
-            Permission::findOrCreate($permName, 'web');
+            $perm = Permission::findOrCreate($permName, 'web');
+            if ($perm->wasRecentlyCreated) {
+                $newlyCreated[] = $permName;
+            }
         }
 
         // Bersihkan cache Spatie sesudah memastikan permission baru tercatat di DB agar syncPermissions selalu akurat
@@ -298,13 +307,23 @@ final class PermissionCatalog
             }
 
             // Admin selalu sinkron semua permission admin.* agar bebas self-lockout.
-            // Kades & RT diset bawaan bila belum pernah dikonfigurasi (0 permission).
+            // Kades & RT diset bawaan bila belum pernah dikonfigurasi (0 permission),
+            // dan otomatis mendapat permission baru yang baru ditambahkan ke katalog.
             if ($roleName === RoleName::ADMIN->value || $role->permissions()->count() === 0) {
                 $permModels = Permission::where('guard_name', 'web')
                     ->whereIn('name', $perms)
                     ->get();
                 $role->syncPermissions($permModels);
                 self::forgetRoleCache($role->id);
+            } elseif ($newlyCreated !== []) {
+                $newForRole = array_values(array_intersect($perms, $newlyCreated));
+                if ($newForRole !== []) {
+                    $newPermModels = Permission::where('guard_name', 'web')
+                        ->whereIn('name', $newForRole)
+                        ->get();
+                    $role->givePermissionTo($newPermModels);
+                    self::forgetRoleCache($role->id);
+                }
             }
         }
     }
@@ -345,8 +364,21 @@ final class PermissionCatalog
             return true;
         }
 
-        if ($user->hasDirectPermission($permission)) {
-            return true;
+        try {
+            if ($user->hasDirectPermission($permission)) {
+                return true;
+            }
+        } catch (PermissionDoesNotExist) {
+            if (! in_array($permission, self::allPermissionNames(), true)) {
+                return false;
+            }
+
+            self::syncPermissionsAndDefaults();
+            $user->unsetRelation('roles')->unsetRelation('permissions');
+
+            if ($user->hasDirectPermission($permission)) {
+                return true;
+            }
         }
 
         foreach ($user->roles as $role) {

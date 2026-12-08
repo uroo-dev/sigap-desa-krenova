@@ -29,6 +29,9 @@ class KadesStatistikTest extends TestCase
             ->get(route('kades.statistik.index', ['periode' => 7]));
 
         $response->assertOk()
+            ->assertSee('Laporan Kinerja Pelayanan')
+            ->assertSee('Cetak Laporan Kinerja')
+            ->assertSee('Matriks Kinerja Pelayanan per Wilayah RT')
             ->assertSee('Statistik Laporan')
             ->assertSee('Statistik Kependudukan')
             ->assertSee('Statistik Surat')
@@ -41,8 +44,10 @@ class KadesStatistikTest extends TestCase
             ->get(route('kades.statistik.export', ['periode' => 30]));
 
         $csv->assertOk();
-        $this->assertStringContainsString('Wilayah RT', $csv->streamedContent());
-        $this->assertStringContainsString('RT 01', $csv->streamedContent());
+        $csvContent = $csv->streamedContent();
+        $this->assertStringContainsString('Wilayah RT', $csvContent);
+        $this->assertStringContainsString('Laporan Selesai', $csvContent);
+        $this->assertStringContainsString('RT 01', $csvContent);
     }
 
     public function test_kades_statistik_normalizes_invalid_periode_to_30_days(): void

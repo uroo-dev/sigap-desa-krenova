@@ -416,7 +416,20 @@
                     interactive: true,
                 });
 
-                L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan)).openPopup();
+                @php
+                    $issueHoverPayload = [
+                        'fotoUrl' => $laporan->resolvedFotoUrl(),
+                        'judul' => $laporan->judul,
+                        'nomor' => $laporan->nomor_laporan,
+                        'statusLabel' => $laporan->status->label(),
+                        'kategori' => $laporan->kategori?->nama,
+                        'rt' => $laporan->rt?->nama,
+                        'color' => $laporan->status->mapColor(),
+                    ];
+                @endphp
+                const detailMarker = L.marker([lat, lng]).addTo(map).bindPopup(@json($laporan->nomor_laporan));
+                window.SigapMap?.bindIssueTooltip(detailMarker, @json($issueHoverPayload));
+                detailMarker.openPopup();
                 setTimeout(() => map.invalidateSize(), 120);
             }
 
