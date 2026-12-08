@@ -14,16 +14,16 @@ class PetaDesaController extends Controller
 {
     public function index(): View
     {
-        $desa = Wilayah::where('tipe', 'desa')->first();
-        $dusun = Wilayah::where('tipe', 'dusun')->orderBy('nama')->get();
-        $rw = Wilayah::where('tipe', 'rw')->with(['parent', 'dusun'])->orderBy('nama')->get();
-        $rt = Wilayah::rt()->with(['parent', 'dusun', 'kepalaUser'])->withCount('warga')->orderBy('nama')->get();
+        $desa = Wilayah::where('tipe', 'desa')->first(['id', 'nama', 'kode', 'geojson']);
+        $dusun = Wilayah::where('tipe', 'dusun')->orderBy('nama')->get(['id', 'nama', 'kode', 'geojson']);
+        $rw = Wilayah::where('tipe', 'rw')->with(['parent:id,nama', 'dusun:id,nama'])->orderBy('nama')->get(['id', 'nama', 'kode', 'parent_id', 'dusun_id', 'geojson']);
+        $rt = Wilayah::rt()->with(['parent:id,nama', 'dusun:id,nama'])->withCount('warga')->orderBy('nama')->get(['id', 'nama', 'kode', 'parent_id', 'dusun_id', 'luas_ha', 'geojson']);
 
         $fasilitas = FasilitasDesa::query()
-            ->with('rt')
+            ->with('rt:id,nama')
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->get()
+            ->get(['id', 'nama', 'kategori', 'kondisi', 'alamat', 'rt_id', 'latitude', 'longitude'])
             ->map(fn (FasilitasDesa $f): array => [
                 'id' => $f->id,
                 'nama' => $f->nama,
@@ -59,6 +59,8 @@ class PetaDesaController extends Controller
                     'lokasi' => $item->alamat_lokasi ?: ($item->rt?->nama ?? '-'),
                     'status_label' => $statusEnum->label(),
                     'warna' => $statusEnum->mapColor(),
+                    'poin_laporan' => (int) ($item->poin_laporan ?? 1),
+                    'ai_urgensi' => $item->ai_urgensi,
                     'foto_url' => $item->resolvedFotoUrl(),
                     'latitude' => (float) $item->latitude,
                     'longitude' => (float) $item->longitude,

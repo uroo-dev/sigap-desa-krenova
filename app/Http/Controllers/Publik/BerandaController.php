@@ -34,7 +34,12 @@ class BerandaController extends Controller
 
         $dusunItems = Wilayah::where('tipe', 'dusun')->orderBy('nama')->get(['id', 'nama', 'kode', 'luas_ha']);
         $rwItems = Wilayah::where('tipe', 'rw')->orderBy('nama')->get(['id', 'nama', 'kode', 'parent_id', 'dusun_id']);
-        $gisRt = Wilayah::rt()->with(['parent', 'dusun'])->withCount('warga')->orderBy('nama')->get();
+        $gisRt = Wilayah::rt()
+            ->select(['id', 'nama', 'kode', 'parent_id', 'dusun_id', 'luas_ha', 'geojson'])
+            ->with(['parent:id,nama', 'dusun:id,nama'])
+            ->withCount('warga')
+            ->orderBy('nama')
+            ->get();
 
         $ringkasanDusun = $dusunItems->map(static function (Wilayah $dusun) use ($rwItems, $gisRt): array {
             $matchingRwIds = $rwItems
@@ -58,7 +63,7 @@ class BerandaController extends Controller
 
         $aparaturDesa = AparaturDesa::aktif()
             ->with('wilayah:id,nama,tipe')
-            ->get()
+            ->get(['id', 'nama_lengkap', 'jabatan', 'wilayah_id', 'foto', 'masa_jabatan_mulai', 'masa_jabatan_selesai'])
             ->sortBy(static fn (AparaturDesa $item): array => [
                 $item->jabatan instanceof JabatanAparatur ? $item->jabatan->urutan() : 99,
                 $item->nama_lengkap,
@@ -93,12 +98,19 @@ class BerandaController extends Controller
             })
             ->values();
 
+        $laporanStats = Laporan::query()
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as selesai', [LaporanStatus::DIVALIDASI_KADES->value])
+            ->first();
+
         return view('publik.beranda', [
             'desa' => $desa,
-            'beritaTerbaru' => Berita::published()->latest('published_at')->take(6)->get(),
+            'beritaTerbaru' => Berita::published()
+                ->latest('published_at')
+                ->take(6)
+                ->get(['id', 'judul', 'slug', 'ringkasan', 'isi', 'foto', 'tipe', 'published_at']),
             'pengumumanDesa' => $pengumuman,
             // Section "Laporan Publik" — laporan terverifikasi terbaru; identitas pelapor tidak dimuat.
-            'laporanTerbaru' => Laporan::with(['kategori', 'rt'])
+            'laporanTerbaru' => Laporan::with(['kategori:id,nama', 'rt:id,nama'])
                 ->whereNotIn('status', [
                     LaporanStatus::BARU->value,
                     LaporanStatus::DITOLAK_RT->value,
@@ -106,8 +118,8 @@ class BerandaController extends Controller
                 ->latest()
                 ->take(4)
                 ->get(),
-            'totalLaporan' => Laporan::count(),
-            'laporanSelesai' => Laporan::where('status', LaporanStatus::DIVALIDASI_KADES->value)->count(),
+            'totalLaporan' => (int) ($laporanStats->total ?? 0),
+            'laporanSelesai' => (int) ($laporanStats->selesai ?? 0),
             'totalWarga' => Warga::count(),
             'totalKk' => Keluarga::count(),
             'totalDusun' => $dusunItems->count(),
@@ -122,7 +134,7 @@ class BerandaController extends Controller
             'gisFasilitas' => FasilitasDesa::query()
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
-                ->get(),
+                ->get(['id', 'nama', 'kategori', 'latitude', 'longitude']),
             'totalFasilitas' => FasilitasDesa::count(),
         ]);
     }

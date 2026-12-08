@@ -798,6 +798,7 @@
             'rt' => $item->rt?->nama ?? '-',
             'status_label' => $item->status?->label() ?? '-',
             'warna' => $item->status?->mapColor() ?? '#E08A1E',
+            'poin_laporan' => (int) ($item->poin_laporan ?? 1),
             'foto_url' => $item->resolvedFotoUrl(),
             'latitude' => $item->latitude,
             'longitude' => $item->longitude,

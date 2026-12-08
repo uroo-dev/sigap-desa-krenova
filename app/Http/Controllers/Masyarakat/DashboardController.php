@@ -28,9 +28,9 @@ class DashboardController extends Controller
             default => 'Selamat malam',
         };
 
-        // FR-DSH-02 — Ringkasan jumlah laporan per status milik warga
+        // FR-DSH-02 — Ringkasan jumlah laporan per status milik warga (termasuk laporan tergabung)
         $laporanStatusRows = Laporan::query()
-            ->where('user_id', $user->id)
+            ->forReporter((int) $user->id)
             ->selectRaw('status, COUNT(*) AS total')
             ->groupBy('status')
             ->get(['status', 'total']);

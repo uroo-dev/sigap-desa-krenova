@@ -19,9 +19,9 @@ class WhatsAppService
 
     public function __construct()
     {
-        $this->baseUrl = config('services.whatsapp.base_url', 'https://graph.facebook.com/v18.0');
-        $this->token = config('services.whatsapp.token');
-        $this->phoneNumberId = config('services.whatsapp.phone_number_id');
+        $this->baseUrl = rtrim((string) (config('services.whatsapp.base_url') ?? 'https://graph.facebook.com/v18.0'), '/');
+        $this->token = (string) (config('services.whatsapp.token') ?? '');
+        $this->phoneNumberId = (string) (config('services.whatsapp.phone_number_id') ?? '');
     }
 
     /**
@@ -51,15 +51,16 @@ class WhatsAppService
         }
 
         try {
-            $response = Http::timeout(10)->post("{$this->baseUrl}/{$this->phoneNumberId}/messages", [
-                'messaging_product' => 'whatsapp',
-                'to' => $this->normalizePhone($to),
-                'type' => 'text',
-                'text' => ['body' => $message],
-            ], [
-                'Authorization' => 'Bearer '.$this->token,
-                'Content-Type' => 'application/json',
-            ]);
+            $response = Http::connectTimeout(4)
+                ->timeout(10)
+                ->withToken($this->token)
+                ->acceptJson()
+                ->post("{$this->baseUrl}/{$this->phoneNumberId}/messages", [
+                    'messaging_product' => 'whatsapp',
+                    'to' => $this->normalizePhone($to),
+                    'type' => 'text',
+                    'text' => ['body' => $message],
+                ]);
 
             if ($response->successful()) {
                 Log::info('WhatsApp terkirim ke '.$to, ['message' => $message]);

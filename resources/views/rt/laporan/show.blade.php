@@ -96,6 +96,9 @@
                                         <span class="font-medium text-primary">Jalur {{ ucfirst($laporan->jalur_penanganan) }}</span>
                                     @endif
                                 </div>
+                                <div class="mt-2">
+                                    <x-laporan-ai-badges :laporan="$laporan" :showSummary="true" />
+                                </div>
                             </div>
 
                             <p class="text-sm text-ink-soft leading-relaxed whitespace-pre-line">{{ $laporan->deskripsi }}</p>
@@ -112,6 +115,29 @@
                                     <p class="mt-0.5 font-semibold text-ink">{{ $laporan->alamat_lokasi ?? ($laporan->rt?->nama ?? '-') }}</p>
                                 </div>
                             </div>
+
+                            @if ($laporan->pendukung->isNotEmpty())
+                                <div class="pt-3 border-t border-primary/[0.06] space-y-2">
+                                    <p class="text-xs font-bold text-ink">Laporan Warga Serupa yang Tergabung ({{ $laporan->poin_laporan }} Poin)</p>
+                                    <div class="space-y-2">
+                                        @foreach ($laporan->pendukung as $pendukung)
+                                            <div class="rounded-xl bg-primary-softer/60 ring-1 ring-primary/[0.08] p-3 text-xs space-y-1">
+                                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                                    <span class="font-bold text-ink">{{ $pendukung->user?->name ?? 'Warga' }}</span>
+                                                    <span class="text-[11px] text-primary font-semibold tabular-nums">
+                                                        Radius {{ $pendukung->jarak_meter ?? 0 }} m · {{ $pendukung->created_at?->format('d M Y, H:i') }}
+                                                    </span>
+                                                </div>
+                                                <p class="font-semibold text-ink-soft">{{ $pendukung->judul }}</p>
+                                                <p class="text-ink-soft leading-relaxed">{{ $pendukung->deskripsi }}</p>
+                                                @if ($pendukung->catatan_ai)
+                                                    <p class="text-[11px] text-primary/80 italic">AI: {{ $pendukung->catatan_ai }}</p>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
 
                             @if ($laporan->catatan_rt || $laporan->rekomendasi_kades)
                                 <div class="space-y-2 pt-1">

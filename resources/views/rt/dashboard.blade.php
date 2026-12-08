@@ -338,6 +338,7 @@
                             statusLabel: p.status_label || 'Baru Masuk',
                             kategori: p.kategori,
                             color: pinColor,
+                            poin: p.poin_laporan,
                         });
                     });
                     if (bounds.length > 0) {

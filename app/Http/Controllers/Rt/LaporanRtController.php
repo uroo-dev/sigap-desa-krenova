@@ -76,7 +76,7 @@ class LaporanRtController extends Controller
         $this->ensureOwnedByCurrentRt($laporan->rt_id);
         $this->authorize('view', $laporan);
 
-        $laporan->load(['kategori', 'rt', 'user.warga', 'progress.user']);
+        $laporan->load(['kategori', 'rt', 'user.warga', 'progress.user', 'pendukung.user']);
 
         $logs = Activity::query()
             ->where('subject_type', Laporan::class)
@@ -389,16 +389,19 @@ class LaporanRtController extends Controller
 
     private function notifyWarga(Laporan $laporan, string $judul, string $pesan, string $tipe): void
     {
-        if (! $laporan->user_id) {
+        $reporterIds = $laporan->allReporterUserIds();
+        if ($reporterIds === []) {
             return;
         }
 
-        Notifikasi::create([
-            'user_id' => $laporan->user_id,
-            'judul' => $judul,
-            'pesan' => $pesan,
-            'tipe' => $tipe,
-            'url' => route('publik.laporan.detail', $laporan),
-        ]);
+        foreach ($reporterIds as $reporterId) {
+            Notifikasi::create([
+                'user_id' => $reporterId,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => $tipe,
+                'url' => route('masyarakat.laporan-saya.show', $laporan),
+            ]);
+        }
     }
 }

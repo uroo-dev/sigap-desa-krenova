@@ -26,7 +26,7 @@ class LaporanSayaController extends Controller
 
         $query = Laporan::query()
             ->with(['kategori', 'rt'])
-            ->where('user_id', Auth::id())
+            ->forReporter((int) Auth::id())
             ->latest();
 
         if ($request->filled('status')) {
@@ -65,7 +65,7 @@ class LaporanSayaController extends Controller
     {
         $this->authorize('view', $laporan);
 
-        $laporan->load(['kategori', 'rt']);
+        $laporan->load(['kategori', 'rt', 'pendukung']);
 
         $logs = $this->laporanService->getActivityLogs($laporan);
         $riwayatStatus = $this->laporanService->buildRiwayatStatus($laporan, $logs);

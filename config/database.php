@@ -61,7 +61,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                \PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 5),
+                \PDO::ATTR_EMULATE_PREPARES => false,
+            ], static fn ($value): bool => $value !== null) : [],
         ],
 
         'mariadb' => [
@@ -81,7 +83,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                \PDO::ATTR_TIMEOUT => (int) env('DB_CONNECT_TIMEOUT', 5),
+                \PDO::ATTR_EMULATE_PREPARES => false,
+            ], static fn ($value): bool => $value !== null) : [],
         ],
 
         'pgsql' => [
@@ -97,6 +101,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'connect_timeout' => (int) env('DB_CONNECT_TIMEOUT', 5),
         ],
 
         'sqlsrv' => [

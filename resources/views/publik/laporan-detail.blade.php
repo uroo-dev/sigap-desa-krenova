@@ -60,6 +60,10 @@
                         {{ $laporan->judul }}
                     </h1>
 
+                    <div class="mt-3">
+                        <x-laporan-ai-badges :laporan="$laporan" :showSummary="true" :anonymous="true" />
+                    </div>
+
                     {{-- Grid Ringkasan Terstruktur --}}
                     <dl class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div class="p-3.5 rounded-2xl bg-primary-softer/60 ring-1 ring-primary/[0.08]">

@@ -241,6 +241,7 @@
                     kategori: m.kategori,
                     rt: m.rt,
                     color: m.warna,
+                    poin: m.poin_laporan,
                 });
 
                 clusterLayer.addLayer(marker);

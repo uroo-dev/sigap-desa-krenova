@@ -52,7 +52,7 @@ class FirebaseCloudMessagingService
 
         try {
             $jwt = $this->createJwt($clientEmail, $privateKey);
-            $response = Http::timeout(10)->post('https://oauth2.googleapis.com/token', [
+            $response = Http::connectTimeout(4)->timeout(10)->post('https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);
@@ -226,7 +226,7 @@ class FirebaseCloudMessagingService
             ];
 
             try {
-                $response = Http::timeout(10)->withToken($accessToken)
+                $response = Http::connectTimeout(4)->timeout(10)->withToken($accessToken)
                     ->post("{$this->baseUrl}/{$this->projectId}/messages:send", $message);
 
                 if ($response->successful()) {

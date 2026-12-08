@@ -123,6 +123,9 @@
                                         <td class="px-6 py-4">
                                             <div class="font-mono text-xs font-bold text-primary">{{ $item->nomor_laporan }}</div>
                                             <a href="{{ route('rt.laporan.show', $item) }}" wire:navigate class="font-semibold text-ink hover:text-primary">{{ $item->judul }}</a>
+                                            <div class="mt-1">
+                                                <x-laporan-ai-badges :laporan="$item" />
+                                            </div>
                                         </td>
                                         <td class="px-6 py-4 text-xs">
                                             <div class="font-medium text-ink">{{ $item->kategori?->nama ?? '-' }}</div>
@@ -158,6 +161,7 @@
                             </a>
                             <div class="mt-1.5 flex items-center gap-2 flex-wrap">
                                 <x-badge :status="$item->status" />
+                                <x-laporan-ai-badges :laporan="$item" />
                                 <span class="font-mono text-[11px] font-semibold text-primary truncate">{{ $item->nomor_laporan }}</span>
                             </div>
                         </div>

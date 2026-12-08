@@ -91,6 +91,8 @@ class LaporanKadesController extends Controller
                 'status_code' => $item->status->value,
                 'warna' => $item->status->mapColor(),
                 'prioritas' => ucfirst((string) ($item->prioritas ?? 'sedang')),
+                'poin_laporan' => (int) ($item->poin_laporan ?? 1),
+                'ai_urgensi' => $item->ai_urgensi,
                 'foto_url' => $item->resolvedFotoUrl(),
                 'latitude' => $item->latitude,
                 'longitude' => $item->longitude,
@@ -117,7 +119,7 @@ class LaporanKadesController extends Controller
      */
     public function show(Laporan $laporan): View
     {
-        $laporan->load(['kategori', 'rt', 'user', 'progress.user']);
+        $laporan->load(['kategori', 'rt', 'user', 'progress.user', 'pendukung.user']);
 
         $logs = Activity::query()
             ->where('subject_type', Laporan::class)
@@ -275,25 +277,25 @@ class LaporanKadesController extends Controller
 
     private function notifyStakeholders(Laporan $laporan, string $judul, string $pesan, string $tipe): void
     {
-        if ($laporan->user_id) {
-            Notifikasi::create([
-                'user_id' => $laporan->user_id,
-                'judul' => $judul,
-                'pesan' => $pesan,
-                'tipe' => $tipe,
-                'url' => route('publik.laporan.detail', $laporan),
-            ]);
+        $reporterIds = $laporan->allReporterUserIds();
+        if ($reporterIds !== []) {
+            $reporters = User::whereIn('id', $reporterIds)->get();
+            $isFinal = in_array($tipe, ['success', 'info']);
+            $isCompleted = str_contains(strtolower($judul), 'selesai') || str_contains(strtolower($judul), 'divalidasi');
 
-            // Kirim notifikasi WhatsApp ke warga untuk status selesai/divalidasi
-            $user = $laporan->user;
-            if ($user && filled($user->no_hp)) {
-                $isFinal = in_array($tipe, ['success', 'info']);
-                $isCompleted = str_contains(strtolower($judul), 'selesai') || str_contains(strtolower($judul), 'divalidasi');
+            foreach ($reporters as $reporter) {
+                Notifikasi::create([
+                    'user_id' => $reporter->id,
+                    'judul' => $judul,
+                    'pesan' => $pesan,
+                    'tipe' => $tipe,
+                    'url' => route('publik.laporan.detail', $laporan),
+                ]);
 
-                if ($isFinal && $isCompleted) {
+                if ($isFinal && $isCompleted && filled($reporter->no_hp)) {
                     $this->whatsappService->sendLaporanDiprosesNotifikasi(
-                        $user->no_hp,
-                        $user->name,
+                        $reporter->no_hp,
+                        $reporter->name,
                         $laporan->nomor_laporan,
                         $laporan->status->label(),
                         route('publik.laporan.detail', $laporan)

@@ -135,7 +135,8 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-primary/[0.06]">
+                        <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-primary/[0.06] flex-wrap">
+                            <x-laporan-ai-badges :laporan="$laporan" :anonymous="true" />
                             <x-badge :status="$laporan->status" />
                             <x-button :href="route('masyarakat.laporan-saya.show', $laporan)" :navigate="true" variant="outline" size="sm" icon="eye">
                                 Lihat

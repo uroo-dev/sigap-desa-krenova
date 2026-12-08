@@ -78,6 +78,8 @@ class DashboardRtController extends Controller
                 'kategori' => $item->kategori?->nama ?? '-',
                 'status_label' => $item->status->label(),
                 'warna' => $item->status->mapColor(),
+                'poin_laporan' => (int) ($item->poin_laporan ?? 1),
+                'ai_urgensi' => $item->ai_urgensi,
                 'foto_url' => $item->resolvedFotoUrl(),
                 'lat' => $item->latitude,
                 'lng' => $item->longitude,

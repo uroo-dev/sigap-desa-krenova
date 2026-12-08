@@ -1127,7 +1127,7 @@ class SigapAssistantService
      * @param  array<string, string|null>  $override
      * @return array{provider: string, label: string, api_key: string, model: string, base_url: string, source: string}|null
      */
-    private function resolveAiConfiguration(bool $ignoreDisabled = false, array $override = []): ?array
+    public function resolveAiConfiguration(bool $ignoreDisabled = false, array $override = []): ?array
     {
         $enabledRaw = $override['ai_enabled'] ?? $this->getSetting('ai_enabled', '1');
         if (! $ignoreDisabled && in_array(strtolower((string) $enabledRaw), ['0', 'false', 'off', 'no'], true)) {
@@ -1278,7 +1278,8 @@ class SigapAssistantService
                 $endpoint = "{$aiConfig['base_url']}/models/{$aiConfig['model']}:generateContent?key={$aiConfig['api_key']}";
 
                 $response = Http::withOptions(['verify' => $this->resolveCaVerifyOption()])
-                    ->timeout(20)
+                    ->connectTimeout(4)
+                    ->timeout(15)
                     ->post($endpoint, [
                     'system_instruction' => [
                         'parts' => [['text' => $systemInstruction]],
@@ -1327,7 +1328,8 @@ class SigapAssistantService
             }
 
             $response = Http::withOptions(['verify' => $this->resolveCaVerifyOption()])
-                ->timeout(20)
+                ->connectTimeout(4)
+                ->timeout(15)
                 ->withToken($aiConfig['api_key'])
                 ->withHeaders($headers)
                 ->acceptJson()
@@ -1410,7 +1412,7 @@ class SigapAssistantService
         }
     }
 
-    private function resolveCaVerifyOption(): bool|string
+    public function resolveCaVerifyOption(): bool|string
     {
         foreach (['CURL_CA_BUNDLE', 'SSL_CERT_FILE'] as $envName) {
             $candidate = getenv($envName);

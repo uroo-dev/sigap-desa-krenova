@@ -197,6 +197,7 @@
                     kategori: l.kategori,
                     rt: l.rt,
                     color: pinColor,
+                    poin: l.poin_laporan,
                 });
                 marker.addTo(laporanLayer);
                 marker.addTo(boundsGroup);

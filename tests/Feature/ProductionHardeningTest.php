@@ -9,10 +9,13 @@ use App\Models\KategoriLaporan;
 use App\Models\Pengaturan;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\WhatsAppService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ProductionHardeningTest extends TestCase
@@ -75,5 +78,39 @@ class ProductionHardeningTest extends TestCase
         $this->assertGreaterThan(0, JenisSurat::count());
         $this->assertGreaterThan(0, Berita::count());
         $this->assertSame(5, FasilitasDesa::count());
+    }
+
+    public function test_security_headers_and_nullable_whatsapp_service_are_production_safe(): void
+    {
+        config()->set('services.whatsapp.token', null);
+        config()->set('services.whatsapp.phone_number_id', null);
+
+        $wa = app(WhatsAppService::class);
+        $this->assertFalse($wa->isConfigured());
+
+        $response = $this->get(route('home'))->assertOk();
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    public function test_production_indexes_and_home_query_budget_prevent_n_plus_one(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertTrue(Schema::hasIndex('laporan', 'laporan_status_created_idx'));
+        $this->assertTrue(Schema::hasIndex('surat', 'surat_status_created_idx'));
+        $this->assertTrue(Schema::hasIndex('warga', 'warga_rt_status_idx'));
+        $this->assertTrue(Schema::hasIndex('wilayah', 'wilayah_tipe_nama_idx'));
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->get(route('home'))->assertOk();
+
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertLessThanOrEqual(25, $queryCount, "Terlalu banyak query SQL di halaman beranda ({$queryCount}).");
     }
 }

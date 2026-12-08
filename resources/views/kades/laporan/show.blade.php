@@ -67,10 +67,32 @@
                     </dl>
 
                     <div class="mt-4 space-y-3">
+                        <x-laporan-ai-badges :laporan="$laporan" :showSummary="true" />
+
                         <div>
                             <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60 mb-1">Deskripsi Permasalahan</p>
                             <p class="text-sm text-ink leading-relaxed">{{ $laporan->deskripsi }}</p>
                         </div>
+
+                        @if ($laporan->pendukung->isNotEmpty())
+                            <div class="p-3.5 rounded-2xl bg-warning/10 ring-1 ring-warning/20 text-xs space-y-2">
+                                <p class="font-bold text-ink uppercase tracking-[0.06em]">
+                                    Laporan Serupa Tergabung ({{ $laporan->poin_laporan }} Poin Pelapor)
+                                </p>
+                                <div class="space-y-2">
+                                    @foreach ($laporan->pendukung as $pendukung)
+                                        <div class="rounded-xl bg-white/90 ring-1 ring-primary/[0.08] p-2.5 space-y-0.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-bold text-ink">{{ $pendukung->user?->name ?? 'Warga' }}</span>
+                                                <span class="text-[11px] text-primary font-semibold tabular-nums">Radius {{ $pendukung->jarak_meter ?? 0 }} m</span>
+                                            </div>
+                                            <p class="font-semibold text-ink-soft">{{ $pendukung->judul }}</p>
+                                            <p class="text-ink-soft">{{ $pendukung->deskripsi }}</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
 
                         @if ($laporan->catatan_rt || $laporan->rekomendasi_kades)
                             <div class="p-3.5 rounded-2xl bg-primary-softer/80 ring-1 ring-primary/[0.08] text-xs space-y-1.5">

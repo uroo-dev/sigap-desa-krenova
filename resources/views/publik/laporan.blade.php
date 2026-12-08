@@ -34,6 +34,10 @@
                                 <x-badge :status="$item->status" />
                             </div>
 
+                            <div class="mb-2.5">
+                                <x-laporan-ai-badges :laporan="$item" :anonymous="true" />
+                            </div>
+
                             <h2 class="font-heading text-base font-bold tracking-tightest text-ink">
                                 <a href="{{ route('publik.laporan.detail', $item) }}" class="hover:text-primary transition-colors">
                                     {{ $item->judul }}

@@ -210,10 +210,12 @@ window.SigapMap = {
             .replace(/'/g, '&#39;');
     },
 
-    buildIssueHoverHtml({ fotoUrl, judul, nomor, statusLabel, kategori, rt, color } = {}) {
+    buildIssueHoverHtml({ fotoUrl, judul, nomor, statusLabel, kategori, rt, color, poin } = {}) {
         const esc = this.escapeHtml;
         const badgeColor = esc(color || '#1B5E3B');
-        const subParts = [kategori, rt].filter((v) => v && String(v).trim() !== '' && v !== '-');
+        const poinCount = Number(poin || 0);
+        const subParts = [kategori, rt, poinCount > 1 ? `${poinCount} Poin` : null]
+            .filter((v) => v && String(v).trim() !== '' && v !== '-');
         const mediaHtml = fotoUrl
             ? `<img src="${esc(fotoUrl)}" alt="${esc(judul || 'Foto laporan')}" class="sigap-map-hover-img" loading="eager">`
             : `<div class="sigap-map-hover-empty">

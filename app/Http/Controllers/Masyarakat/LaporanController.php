@@ -11,12 +11,16 @@ use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\LaporanAiTriageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class LaporanController extends Controller
 {
+    public function __construct(
+        private readonly LaporanAiTriageService $triageService,
+    ) {}
     /**
      * FR-LAP-01 s.d. FR-LAP-05 — Formulir pembuatan laporan masalah warga.
      */
@@ -62,48 +66,38 @@ class LaporanController extends Controller
             $fotoPaths[] = $file->store('laporan', 'public');
         }
 
-        $lastLaporanId = Laporan::withTrashed()
-            ->orderByDesc('id')
-            ->value('id');
+        $result = $this->triageService->processSubmission($user, $validated, $fotoPaths);
+        $laporan = $result['laporan'];
+        $nomorLaporan = $laporan->nomor_laporan;
+        $triage = $result['triage'];
 
-        $nomorLaporan = 'LAP-'.now()->format('Ymd').'-'.str_pad((string) ((int) $lastLaporanId + 1), 4, '0', STR_PAD_LEFT);
+        if ($result['merged']) {
+            $distance = (int) ($result['distance_meters'] ?? 0);
+            $this->kirimNotifikasiGabungan($laporan, $user->name, $distance);
 
-        $laporan = Laporan::create([
-            'user_id' => $user->id,
-            'nomor_laporan' => $nomorLaporan,
-            'kategori_id' => (int) $validated['kategori_id'],
-            'rt_id' => (int) $validated['rt_id'],
-            'judul' => $validated['judul'],
-            'deskripsi' => $validated['deskripsi'],
-            'latitude' => (float) $validated['latitude'],
-            'longitude' => (float) $validated['longitude'],
-            'alamat_lokasi' => $validated['alamat_lokasi'] ?? null,
-            'foto' => $fotoPaths[0] ?? null,
-            'status' => LaporanStatus::BARU->value,
-            'prioritas' => 'sedang',
-        ]);
-
-        if (count($fotoPaths) > 1) {
-            activity('laporan_lampiran')
-                ->performedOn($laporan)
-                ->causedBy($user)
-                ->withProperties(['foto_paths' => $fotoPaths])
-                ->log('Lampiran foto tambahan laporan warga.');
+            return redirect()
+                ->route('masyarakat.dashboard')
+                ->with('success', "Laporan serupa ditemukan pada radius {$distance} m. Aduan Anda digabungkan ke {$nomorLaporan} (kini {$laporan->poin_laporan} poin laporan) agar ditangani bersamaan.");
         }
 
-        $this->kirimNotifikasiLaporan($laporan, $nomorLaporan);
+        $this->kirimNotifikasiLaporan($laporan, $nomorLaporan, $triage);
+
+        $urgensiLabel = ucfirst($triage['urgensi']);
 
         return redirect()
             ->route('masyarakat.dashboard')
-            ->with('success', 'Laporan berhasil dikirim! Nomor tiket: '.$nomorLaporan);
+            ->with('success', "Laporan berhasil dikirim! Nomor tiket: {$nomorLaporan} · Analisa AI: Urgensi {$urgensiLabel}.");
     }
 
     /**
      * Kirim notifikasi pengajuan laporan baru ke Admin dan Ketua RT yang dituju.
+     *
+     * @param  array{valid: bool, urgensi: string, skor: int, ringkasan: string, via: string}  $triage
      */
-    private function kirimNotifikasiLaporan(Laporan $laporan, string $nomorLaporan): void
+    private function kirimNotifikasiLaporan(Laporan $laporan, string $nomorLaporan, array $triage = []): void
     {
-        $judul = 'Laporan Baru: '.$laporan->judul;
+        $urgensiTag = filled($triage['urgensi'] ?? null) ? ' [Urgensi '.ucfirst((string) $triage['urgensi']).']' : '';
+        $judul = 'Laporan Baru'.$urgensiTag.': '.$laporan->judul;
 
         $adminRecipients = User::role(RoleName::ADMIN->value)->get();
         foreach ($adminRecipients as $adminUser) {
@@ -125,7 +119,36 @@ class LaporanController extends Controller
                 'judul' => $judul,
                 'pesan' => "Laporan {$nomorLaporan} dari warga ".($laporan->user?->name ?? 'warga').": {$laporan->judul}",
                 'tipe' => 'laporan',
-                'url' => route('kades.laporan.index'),
+                'url' => route('rt.laporan.show', $laporan),
+            ]);
+        }
+    }
+
+    /**
+     * Beritahu Admin dan Ketua RT bahwa ada pengaduan tambahan yang menambah poin laporan aktif.
+     */
+    private function kirimNotifikasiGabungan(Laporan $laporan, string $namaPelapor, int $distanceMeters): void
+    {
+        $judul = "Tambahan Poin Laporan ({$laporan->poin_laporan}x): {$laporan->judul}";
+        $pesan = "{$namaPelapor} melaporkan masalah serupa pada radius {$distanceMeters} m dari {$laporan->nomor_laporan}. Total poin kini {$laporan->poin_laporan} pelapor.";
+
+        foreach (User::role(RoleName::ADMIN->value)->get() as $adminUser) {
+            Notifikasi::create([
+                'user_id' => $adminUser->id,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => 'laporan',
+                'url' => route('admin.laporan.index'),
+            ]);
+        }
+
+        foreach (User::role(RoleName::KETUA_RT->value)->where('rt_id', $laporan->rt_id)->get() as $rtUser) {
+            Notifikasi::create([
+                'user_id' => $rtUser->id,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => 'warning',
+                'url' => route('rt.laporan.show', $laporan),
             ]);
         }
     }

@@ -39,6 +39,9 @@
                                 <span aria-hidden="true" class="text-primary/25">&bull;</span>
                                 <span>{{ $laporan->created_at?->format('d M Y, H:i') }}</span>
                             </div>
+                            <div class="mt-2">
+                                <x-laporan-ai-badges :laporan="$laporan" :showSummary="true" :anonymous="true" />
+                            </div>
                         </div>
 
                         <p class="text-sm text-ink-soft leading-relaxed whitespace-pre-line">{{ $laporan->deskripsi }}</p>

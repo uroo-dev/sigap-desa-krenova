@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Route;
 require __DIR__.'/publik.php';
 
 // Verifikasi publik keaslian QR surat resmi
-Route::get('/verifikasi/{token}', [VerifikasiController::class, 'show'])->name('verifikasi.show');
+Route::get('/verifikasi/{token}', [VerifikasiController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('verifikasi.show');
 
 // Asisten AI Publik aman di Landing Page (khusus info publik desa, tanpa data personal)
 Route::post('/tanya-sigap', [AsistenAiController::class, 'askPublic'])

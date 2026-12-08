@@ -112,6 +112,7 @@ function initGisShowcase() {
                     kategori: lap.kategori,
                     rt: lap.rt,
                     color: pinColor,
+                    poin: lap.poin_laporan,
                 });
             }
         });

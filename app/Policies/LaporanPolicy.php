@@ -28,7 +28,7 @@ class LaporanPolicy
             return $user->rt_id !== null && $laporan->rt_id === $user->rt_id;
         }
 
-        return $laporan->user_id === $user->id;
+        return $laporan->isReportedBy((int) $user->id);
     }
 
     public function create(User $user): bool
@@ -46,6 +46,6 @@ class LaporanPolicy
     public function requestPeninjauan(User $user, Laporan $laporan): bool
     {
         return $user->hasRole(RoleName::MASYARAKAT->value)
-            && $laporan->user_id === $user->id;
+            && $laporan->isReportedBy((int) $user->id);
     }
 }

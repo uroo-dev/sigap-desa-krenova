@@ -99,7 +99,7 @@ class PetaController extends Controller
             });
 
         if ($scope === 'saya') {
-            $query->where('user_id', $userId);
+            $query->forReporter((int) $userId);
         } else {
             $query->whereNotIn('status', [
                 LaporanStatus::BARU->value,
@@ -133,7 +133,7 @@ class PetaController extends Controller
             ->get()
             ->map(function (Laporan $item) use ($userId): array {
                 $statusEnum = $item->status ?? LaporanStatus::BARU;
-                $isMine = (int) $item->user_id === (int) $userId;
+                $isMine = $item->isReportedBy((int) $userId);
 
                 return [
                     'id' => $item->id,
@@ -145,6 +145,8 @@ class PetaController extends Controller
                     'status' => $statusEnum->value,
                     'status_label' => $statusEnum->label(),
                     'warna' => $statusEnum->mapColor(),
+                    'poin_laporan' => (int) ($item->poin_laporan ?? 1),
+                    'ai_urgensi' => $item->ai_urgensi,
                     'tanggal' => $item->created_at?->format('d M Y') ?? '-',
                     'foto_url' => $item->resolvedFotoUrl(),
                     'latitude' => (float) $item->latitude,

@@ -50,7 +50,9 @@ Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifik
 
         // Pelaporan Masalah
         Route::get('/laporan/create', [LaporanController::class, 'create'])->name('laporan.create');
-        Route::post('/laporan', [LaporanController::class, 'store'])->name('laporan.store');
+        Route::post('/laporan', [LaporanController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('laporan.store');
 
         // Laporan Saya (FR-SAYA-01 s.d. FR-SAYA-05)
         Route::get('/laporan-saya', [LaporanSayaController::class, 'index'])->name('laporan-saya.index');
