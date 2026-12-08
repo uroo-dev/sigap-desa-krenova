@@ -214,12 +214,14 @@ class WilayahController extends Controller
      */
     private function leaderUsers()
     {
-        return User::role([
-            RoleName::KEPALA_DESA->value,
-            RoleName::KEPALA_DUSUN->value,
-            RoleName::KETUA_RW->value,
-            RoleName::KETUA_RT->value,
-        ])->orderBy('name')->get(['id', 'name']);
+        return User::whereHas('roles', static function ($query): void {
+            $query->whereIn('name', [
+                RoleName::KEPALA_DESA->value,
+                RoleName::KEPALA_DUSUN->value,
+                RoleName::KETUA_RW->value,
+                RoleName::KETUA_RT->value,
+            ]);
+        })->orderBy('name')->get(['id', 'name']);
     }
 
     /**

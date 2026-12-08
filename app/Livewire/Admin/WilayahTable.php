@@ -256,12 +256,14 @@ class WilayahTable extends Component
             'parents' => $parents,
             'statsByWilayah' => $statsByWilayah,
             'countByTipe' => $countByTipe,
-            'leaderUsers' => User::role([
-                RoleName::KEPALA_DESA->value,
-                RoleName::KEPALA_DUSUN->value,
-                RoleName::KETUA_RW->value,
-                RoleName::KETUA_RT->value,
-            ])->orderBy('name')->get(['id', 'name']),
+            'leaderUsers' => User::whereHas('roles', static function ($query): void {
+                $query->whereIn('name', [
+                    RoleName::KEPALA_DESA->value,
+                    RoleName::KEPALA_DUSUN->value,
+                    RoleName::KETUA_RW->value,
+                    RoleName::KETUA_RT->value,
+                ]);
+            })->orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

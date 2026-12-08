@@ -247,4 +247,13 @@ class AdminUpgradeFeatureTest extends TestCase
             ->assertSee('Pelaksana Kewilayahan')
             ->assertSee('H. Sudirman, S.Sos.');
     }
+
+    public function test_admin_wilayah_does_not_crash_when_optional_roles_missing_in_db(): void
+    {
+        \Spatie\Permission\Models\Role::whereIn('name', ['kepala_dusun', 'ketua_rw'])->delete();
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($this->admin)->get(route('admin.wilayah.index'))->assertOk();
+        $this->actingAs($this->admin)->get(route('admin.wilayah.create'))->assertOk();
+    }
 }
