@@ -95,6 +95,7 @@
                 <button type="button" @click="cmd('insertUnorderedList')" title="Daftar Poin" class="px-2 py-1 rounded-lg text-ink hover:bg-primary-light hover:text-primary transition cursor-pointer">&bull; List</button>
                 <button type="button" @click="cmd('insertOrderedList')" title="Daftar Bernomor" class="px-2 py-1 rounded-lg text-ink hover:bg-primary-light hover:text-primary transition cursor-pointer">1. List</button>
                 <button type="button" @click="cmd('formatBlock', '<blockquote>')" title="Kutipan" class="px-2 py-1 rounded-lg text-ink hover:bg-primary-light hover:text-primary transition cursor-pointer">&ldquo; Kutip</button>
+                <button type="button" @click="cmd('insertHorizontalRule')" title="Garis Pemisah" class="px-2 py-1 rounded-lg text-ink hover:bg-primary-light hover:text-primary transition cursor-pointer">&mdash; Garis</button>
             @endif
 
             <span class="w-px h-4 bg-primary/15 mx-1"></span>

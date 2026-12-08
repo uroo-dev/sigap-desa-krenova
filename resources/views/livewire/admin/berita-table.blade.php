@@ -59,7 +59,7 @@
                                             </div>
                                         @endif
                                         <div class="min-w-0">
-                                            <div class="font-semibold text-ink truncate max-w-md">{{ $item->judul }}</div>
+                                            <a href="{{ route('admin.berita.edit', $item) }}" wire:navigate class="font-semibold text-ink hover:text-primary transition truncate max-w-md block">{{ $item->judul }}</a>
                                             <div class="text-xs text-ink-muted truncate max-w-md">{{ $item->ringkasan ?: \Illuminate\Support\Str::limit(strip_tags($item->isi), 75) }}</div>
                                         </div>
                                     </div>
