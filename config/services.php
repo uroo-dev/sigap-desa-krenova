@@ -42,9 +42,12 @@ return [
     ],
 
     'whatsapp' => [
+        'provider' => env('WA_PROVIDER', 'auto'),
         'base_url' => env('WA_BASE_URL', 'https://graph.facebook.com/v18.0'),
         'token' => env('WA_TOKEN'),
         'phone_number_id' => env('WA_PHONE_NUMBER_ID'),
+        'custom_url' => env('WA_CUSTOM_URL'),
+        'send_attachment' => filter_var(env('WA_SEND_ATTACHMENT', false), FILTER_VALIDATE_BOOL),
     ],
 
     'firebase' => [

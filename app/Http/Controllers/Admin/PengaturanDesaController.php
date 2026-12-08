@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pengaturan;
 use App\Services\HtmlSanitizerService;
 use App\Services\SigapAssistantService;
+use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class PengaturanDesaController extends Controller
     public function __construct(
         private readonly HtmlSanitizerService $sanitizer,
         private readonly SigapAssistantService $assistantService,
+        private readonly WhatsAppService $whatsappService,
     ) {}
 
     /**
@@ -33,6 +35,9 @@ class PengaturanDesaController extends Controller
 
         $aiHasSavedKey = filled($pengaturan['ai_api_key_enc'] ?? null);
         unset($pengaturan['ai_api_key_enc']);
+
+        $waHasSavedToken = filled($pengaturan['wa_token_enc'] ?? null);
+        unset($pengaturan['wa_token_enc']);
 
         if (blank($pengaturan['kop_surat_html'] ?? null)) {
             $kab = strtoupper((string) ($pengaturan['kabupaten'] ?? 'KABUPATEN CONTOH'));
@@ -63,6 +68,9 @@ class PengaturanDesaController extends Controller
             'pengaturan' => $pengaturan,
             'aiHasSavedKey' => $aiHasSavedKey,
             'aiStatus' => $this->assistantService->getStatusSummary(),
+            'waHasSavedToken' => $waHasSavedToken,
+            'waHasEnvToken' => filled(config('services.whatsapp.token')),
+            'waStatus' => $this->whatsappService->getStatusSummary(),
         ]);
     }
 
@@ -91,6 +99,16 @@ class PengaturanDesaController extends Controller
             'ai_base_url' => ['nullable', 'url', 'max:255'],
             'ai_api_key' => ['nullable', 'string', 'max:300'],
             'ai_clear_key' => ['nullable', 'boolean'],
+            'wa_enabled' => ['nullable', 'boolean'],
+            'wa_provider' => ['nullable', 'in:auto,meta,fonnte,wablas,custom'],
+            'wa_base_url' => ['nullable', 'url', 'max:255'],
+            'wa_phone_number_id' => ['nullable', 'string', 'max:80'],
+            'wa_custom_url' => ['nullable', 'url', 'max:255'],
+            'wa_token' => ['nullable', 'string', 'max:500'],
+            'wa_clear_token' => ['nullable', 'boolean'],
+            'wa_send_on_rt_approve' => ['nullable', 'boolean'],
+            'wa_send_on_kades_terbit' => ['nullable', 'boolean'],
+            'wa_send_attachment' => ['nullable', 'boolean'],
             'kop_surat_html' => ['nullable', 'string'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -112,6 +130,10 @@ class PengaturanDesaController extends Controller
             'ai_provider' => 'ai',
             'ai_model' => 'ai',
             'ai_base_url' => 'ai',
+            'wa_provider' => 'whatsapp',
+            'wa_base_url' => 'whatsapp',
+            'wa_phone_number_id' => 'whatsapp',
+            'wa_custom_url' => 'whatsapp',
         ];
 
         foreach ($textGroups as $key => $group) {
@@ -137,6 +159,33 @@ class PengaturanDesaController extends Controller
                 Crypt::encryptString(trim((string) $validated['ai_api_key'])),
                 'text',
                 'ai'
+            );
+        }
+
+        if ($request->exists('wa_enabled')) {
+            Pengaturan::setValue('wa_enabled', $request->boolean('wa_enabled') ? '1' : '0', 'text', 'whatsapp');
+        }
+
+        if ($request->exists('wa_send_on_rt_approve')) {
+            Pengaturan::setValue('wa_send_on_rt_approve', $request->boolean('wa_send_on_rt_approve') ? '1' : '0', 'text', 'whatsapp');
+        }
+
+        if ($request->exists('wa_send_on_kades_terbit')) {
+            Pengaturan::setValue('wa_send_on_kades_terbit', $request->boolean('wa_send_on_kades_terbit') ? '1' : '0', 'text', 'whatsapp');
+        }
+
+        if ($request->exists('wa_send_attachment')) {
+            Pengaturan::setValue('wa_send_attachment', $request->boolean('wa_send_attachment') ? '1' : '0', 'text', 'whatsapp');
+        }
+
+        if ($request->boolean('wa_clear_token')) {
+            Pengaturan::setValue('wa_token_enc', null, 'text', 'whatsapp');
+        } elseif (filled($validated['wa_token'] ?? null)) {
+            Pengaturan::setValue(
+                'wa_token_enc',
+                Crypt::encryptString(trim((string) $validated['wa_token'])),
+                'text',
+                'whatsapp'
             );
         }
 
@@ -188,5 +237,38 @@ class PengaturanDesaController extends Controller
         ], static fn ($v) => filled($v));
 
         return response()->json($this->assistantService->testConnection($override));
+    }
+
+    /**
+     * Uji koneksi & kirim pesan test WhatsApp Gateway API.
+     */
+    public function testWhatsapp(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'wa_provider' => ['nullable', 'in:auto,meta,fonnte,wablas,custom'],
+            'wa_base_url' => ['nullable', 'url', 'max:255'],
+            'wa_phone_number_id' => ['nullable', 'string', 'max:80'],
+            'wa_custom_url' => ['nullable', 'url', 'max:255'],
+            'wa_token' => ['nullable', 'string', 'max:500'],
+            'wa_test_phone' => ['nullable', 'string', 'max:25'],
+            'wa_send_attachment' => ['nullable', 'boolean'],
+        ]);
+
+        $override = array_filter([
+            'wa_enabled' => true,
+            'wa_provider' => $validated['wa_provider'] ?? null,
+            'wa_base_url' => $validated['wa_base_url'] ?? null,
+            'wa_phone_number_id' => $validated['wa_phone_number_id'] ?? null,
+            'wa_custom_url' => $validated['wa_custom_url'] ?? null,
+            'wa_token' => $validated['wa_token'] ?? null,
+        ], static fn ($v) => $v === true || filled($v));
+
+        if ($request->has('wa_send_attachment')) {
+            $override['wa_send_attachment'] = $request->boolean('wa_send_attachment');
+        }
+
+        return response()->json(
+            $this->whatsappService->testConnection($validated['wa_test_phone'] ?? null, $override)
+        );
     }
 }

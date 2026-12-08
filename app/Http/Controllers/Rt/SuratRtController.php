@@ -9,14 +9,17 @@ use App\Models\JenisSurat;
 use App\Models\Notifikasi;
 use App\Models\Surat;
 use App\Services\SuratService;
+use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class SuratRtController extends Controller
 {
@@ -24,6 +27,7 @@ class SuratRtController extends Controller
 
     public function __construct(
         private readonly SuratService $suratService,
+        private readonly WhatsAppService $whatsappService,
     ) {}
 
     public function index(Request $request): View
@@ -153,11 +157,55 @@ class SuratRtController extends Controller
             route('kades.surat.show', $surat)
         );
 
+        $waSent = false;
+        $waAttachmentSent = false;
+        $waWarning = null;
+        if ($this->whatsappService->shouldSendOnRtApprove() && $this->whatsappService->isConfigured()) {
+            $freshSurat = $surat->fresh(['jenis', 'rt', 'user.warga']);
+            $pemohonPhone = $freshSurat->user?->no_hp ?: $freshSurat->user?->warga?->no_hp;
+
+            if (filled($pemohonPhone)) {
+                try {
+                    $pdfBytes = $this->whatsappService->shouldSendAttachment()
+                        ? $this->suratService->renderPdfBytes($freshSurat)
+                        : null;
+                    $waRes = $this->whatsappService->sendSuratPengantarRtPdf(
+                        (string) $pemohonPhone,
+                        (string) ($freshSurat->user?->name ?? 'Warga'),
+                        $freshSurat,
+                        $pdfBytes,
+                        route('surat.layanan.show', $freshSurat),
+                        route('surat.layanan.pdf', ['surat' => $freshSurat, 'download' => 1])
+                    );
+                    $waSent = (bool) ($waRes['success'] ?? false);
+                    $waAttachmentSent = $waSent && ($waRes['attachment_sent'] ?? false);
+                    if (! $waSent || filled($waRes['warning'] ?? null)) {
+                        $waWarning = $waRes['warning'] ?? $waRes['error'] ?? null;
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('Gagal mengirim notifikasi surat via WhatsApp saat RT approve: '.$e->getMessage(), [
+                        'surat_id' => $surat->id,
+                    ]);
+                    $waWarning = $e->getMessage();
+                }
+            }
+        }
+
         $this->clearRtSidebarCache();
+
+        $flashMessage = $waAttachmentSent
+            ? 'Pengantar surat disetujui, file PDF berhasil dikirim ke WhatsApp pemohon dan diteruskan ke Kepala Desa.'
+            : ($waSent
+                ? 'Pengantar surat disetujui, notifikasi & tautan unduh surat dikirim ke WhatsApp pemohon dan diteruskan ke Kepala Desa.'
+                : 'Pengantar surat disetujui dan diteruskan ke Kepala Desa.');
+
+        if ($waWarning) {
+            $flashMessage .= " (Catatan WA: {$waWarning})";
+        }
 
         return redirect()
             ->route('rt.surat.show', $surat)
-            ->with('success', 'Pengantar surat disetujui dan diteruskan ke Kepala Desa.');
+            ->with('success', $flashMessage);
     }
 
     public function reject(Request $request, Surat $surat): RedirectResponse

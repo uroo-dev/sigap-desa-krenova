@@ -19,6 +19,7 @@
     "dependencies": {
         "chart.js": "^4.6.3",
         "leaflet": "^1.9.4",
-        "leaflet.markercluster": "^2.0.0"
+        "leaflet.markercluster": "^2.0.0",
+        "sweetalert2": "^11.26.26"
     }
 }

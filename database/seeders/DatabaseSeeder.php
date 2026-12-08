@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             JenisSuratSeeder::class,
             BeritaSeeder::class,
             FasilitasSeeder::class,
+            StrukturJabatanSeeder::class,
             AparaturDesaSeeder::class,
         ]);
 
@@ -30,6 +31,7 @@ class DatabaseSeeder extends Seeder
                 KadesTestSeeder::class,
                 RtTestSeeder::class,
                 MasyarakatTestSeeder::class,
+                DummyDataSeeder::class,
             ]);
         }
     }

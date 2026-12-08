@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\MasyarakatController;
 use App\Http\Controllers\Admin\PengaturanDesaController;
 use App\Http\Controllers\Admin\ProfilAdminController;
 use App\Http\Controllers\Admin\RoleMatrixController;
+use App\Http\Controllers\Admin\StrukturJabatanController;
 use App\Http\Controllers\Admin\SuratController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WargaController;
@@ -49,8 +50,11 @@ Route::prefix('admin')
         Route::match(['put', 'patch'], 'wilayah/{wilayah}', [WilayahController::class, 'update'])->name('wilayah.update')->middleware('perm:admin.wilayah.edit');
         Route::delete('wilayah/{wilayah}', [WilayahController::class, 'destroy'])->name('wilayah.destroy')->middleware('perm:admin.wilayah.delete');
 
-        // Aparatur Desa
+        // Aparatur Desa & Struktur Jabatan Bagan
         Route::get('aparatur', [AparaturDesaController::class, 'index'])->name('aparatur.index')->middleware('perm:admin.aparatur.view');
+        Route::post('aparatur/jabatan', [StrukturJabatanController::class, 'store'])->name('aparatur.jabatan.store')->middleware('perm:admin.aparatur.create');
+        Route::match(['put', 'patch'], 'aparatur/jabatan/{jabatan}', [StrukturJabatanController::class, 'update'])->name('aparatur.jabatan.update')->middleware('perm:admin.aparatur.edit');
+        Route::delete('aparatur/jabatan/{jabatan}', [StrukturJabatanController::class, 'destroy'])->name('aparatur.jabatan.destroy')->middleware('perm:admin.aparatur.delete');
         Route::get('aparatur/create', [AparaturDesaController::class, 'create'])->name('aparatur.create')->middleware('perm:admin.aparatur.create');
         Route::post('aparatur', [AparaturDesaController::class, 'store'])->name('aparatur.store')->middleware('perm:admin.aparatur.create');
         Route::get('aparatur/{aparatur}/sk', [AparaturDesaController::class, 'skPengangkatan'])->name('aparatur.sk')->middleware('perm:admin.aparatur.view');
@@ -88,6 +92,7 @@ Route::prefix('admin')
         Route::get('pengaturan-desa', [PengaturanDesaController::class, 'edit'])->name('pengaturan.edit')->middleware('perm:admin.pengaturan.edit');
         Route::put('pengaturan-desa', [PengaturanDesaController::class, 'update'])->name('pengaturan.update')->middleware('perm:admin.pengaturan.edit');
         Route::post('pengaturan-desa/test-ai', [PengaturanDesaController::class, 'testAi'])->name('pengaturan.test-ai')->middleware('perm:admin.pengaturan.edit');
+        Route::post('pengaturan-desa/test-whatsapp', [PengaturanDesaController::class, 'testWhatsapp'])->name('pengaturan.test-whatsapp')->middleware('perm:admin.pengaturan.edit');
 
         // Monitoring Laporan & Arsip Surat
         Route::get('laporan', [AdminLaporanController::class, 'index'])->name('laporan.index')->middleware('perm:admin.laporan.view');

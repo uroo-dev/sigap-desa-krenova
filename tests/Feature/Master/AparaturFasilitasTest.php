@@ -7,10 +7,12 @@ use App\Enums\RoleName;
 use App\Livewire\Admin\FasilitasTable;
 use App\Models\AparaturDesa;
 use App\Models\FasilitasDesa;
+use App\Models\StrukturJabatan;
 use App\Models\User;
 use App\Models\Warga;
 use App\Models\Wilayah;
 use Database\Seeders\RoleSeeder;
+use Database\Seeders\StrukturJabatanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -139,5 +141,75 @@ class AparaturFasilitasTest extends TestCase
         $this->get(route('publik.peta'))
             ->assertOk()
             ->assertSee('Masjid Agung Al-Ikhlas');
+    }
+
+    public function test_admin_can_crud_struktur_jabatan_and_assign_aparatur_syncs_to_public_bagan(): void
+    {
+        $this->seed(StrukturJabatanSeeder::class);
+
+        // 1. Tambah jabatan baru (custom slot) ke struktur bagan
+        $this->actingAs($this->admin)->post(route('admin.aparatur.jabatan.store'), [
+            'nama' => 'Operator Sistem SIGAP',
+            'bagian' => 'tambahan',
+            'urutan' => 15,
+            'tampil_di_bagan' => '1',
+            'aktif' => '1',
+            'keterangan' => 'Pengelola data layanan digital desa',
+        ])->assertRedirect(route('admin.aparatur.index'));
+
+        $slot = StrukturJabatan::where('nama', 'Operator Sistem SIGAP')->firstOrFail();
+
+        // 2. Perbarui nama jabatan melalui CRUD struktur
+        $this->actingAs($this->admin)->put(route('admin.aparatur.jabatan.update', $slot), [
+            'nama' => 'Operator Layanan Digital',
+            'bagian' => 'sekretariat',
+            'urutan' => 6,
+            'tampil_di_bagan' => '1',
+            'aktif' => '1',
+        ])->assertRedirect(route('admin.aparatur.index'));
+
+        $slot->refresh();
+        $this->assertSame('Operator Layanan Digital', $slot->nama);
+        $this->assertSame('sekretariat', $slot->bagian);
+
+        // 3. Isi jabatan tersebut dengan data aparatur baru
+        $this->actingAs($this->admin)->post(route('admin.aparatur.store'), [
+            'nama_lengkap' => 'Raka Pratama, S.Kom.',
+            'struktur_jabatan_id' => $slot->id,
+            'nip' => '199501012024011009',
+            'no_hp' => '081200099988',
+            'email' => 'operator.private@sigap.test',
+            'status' => 'aktif',
+        ])->assertRedirect(route('admin.aparatur.index'));
+
+        // Slot yang masih dipakai aparatur aktif tidak boleh sembarangan dihapus
+        $this->actingAs($this->admin)
+            ->delete(route('admin.aparatur.jabatan.destroy', $slot))
+            ->assertSessionHas('error');
+
+        // 4. Langsung terstruktur di bagan Admin & Publik tanpa bocor data pribadi
+        $this->actingAs($this->admin)
+            ->get(route('admin.aparatur.index'))
+            ->assertOk()
+            ->assertSee('Operator Layanan Digital')
+            ->assertSee('Raka Pratama, S.Kom.');
+
+        $publicHtml = $this->get(route('home'))->assertOk()->getContent();
+        $this->assertStringContainsString('Operator Layanan Digital', $publicHtml);
+        $this->assertStringContainsString('Raka Pratama, S.Kom.', $publicHtml);
+        $this->assertStringNotContainsString('199501012024011009', $publicHtml);
+        $this->assertStringNotContainsString('081200099988', $publicHtml);
+        $this->assertStringNotContainsString('operator.private@sigap.test', $publicHtml);
+
+        // 5. Slot kosong dapat dihapus bersih
+        $slotKosong = StrukturJabatan::create([
+            'kode' => 'jabatan_uji_hapus',
+            'nama' => 'Jabatan Uji Hapus',
+            'bagian' => 'tambahan',
+        ]);
+        $this->actingAs($this->admin)
+            ->delete(route('admin.aparatur.jabatan.destroy', $slotKosong))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('struktur_jabatan', ['id' => $slotKosong->id]);
     }
 }

@@ -33,6 +33,7 @@ class AparaturDesa extends Model
         'warga_id',
         'wilayah_id',
         'parent_id',
+        'struktur_jabatan_id',
         'nama_lengkap',
         'jabatan',
         'nip',
@@ -44,6 +45,7 @@ class AparaturDesa extends Model
         'masa_jabatan_selesai',
         'sk_pengangkatan',
         'status',
+        'urutan',
         'keterangan',
     ];
 
@@ -61,6 +63,7 @@ class AparaturDesa extends Model
     {
         return [
             'jabatan' => JabatanAparatur::class,
+            'urutan' => 'integer',
             'masa_jabatan_mulai' => 'date',
             'masa_jabatan_selesai' => 'date',
         ];
@@ -86,6 +89,11 @@ class AparaturDesa extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    public function strukturJabatan(): BelongsTo
+    {
+        return $this->belongsTo(StrukturJabatan::class, 'struktur_jabatan_id');
+    }
+
     public function subordinates(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
@@ -98,6 +106,14 @@ class AparaturDesa extends Model
 
     public function getJabatanLabelAttribute(): string
     {
+        if ($this->relationLoaded('strukturJabatan') && $this->strukturJabatan) {
+            return $this->strukturJabatan->nama;
+        }
+
+        if ($this->struktur_jabatan_id && ($slot = $this->strukturJabatan()->first(['id', 'nama']))) {
+            return $slot->nama;
+        }
+
         return $this->jabatan instanceof JabatanAparatur
             ? $this->jabatan->label()
             : (JabatanAparatur::tryFrom((string) $this->jabatan)?->label() ?? ucfirst(str_replace('_', ' ', (string) $this->jabatan)));

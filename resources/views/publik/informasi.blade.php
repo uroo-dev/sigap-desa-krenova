@@ -6,16 +6,16 @@
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4" data-gsap="fade-up">
             <div>
-                <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60">BLOG &amp; KABAR DESA</p>
-                <h1 class="font-heading text-2xl sm:text-[32px] font-extrabold tracking-tightest text-ink mt-1">Berita, Artikel &amp; Pengumuman Desa</h1>
-                <p class="text-sm text-ink-soft mt-1">Kumpulan tulisan resmi pemerintah desa, kabar pembangunan, pengumuman warga, dan agenda kegiatan.</p>
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-white text-primary ring-1 ring-primary/15 shadow-xs uppercase tracking-[0.08em] text-[10.5px] font-bold">BLOG &amp; KABAR DESA</span>
+                <h1 class="font-heading text-2xl sm:text-[32px] font-extrabold tracking-tightest text-ink mt-2">Berita, Artikel &amp; Pengumuman Desa</h1>
+                <p class="text-sm text-[#283830] mt-1">Kumpulan tulisan resmi pemerintah desa, kabar pembangunan, pengumuman warga, dan agenda kegiatan.</p>
             </div>
 
-            <div class="inline-flex p-1 rounded-full bg-white/85 ring-1 ring-primary/[0.08] shadow-soft gap-1 self-start">
+            <div class="inline-flex p-1 rounded-full bg-white ring-1 ring-primary/[0.15] shadow-[0_8px_20px_-8px_rgba(15,61,38,0.12)] gap-1 self-start">
                 @foreach (['' => 'Semua Artikel', 'berita' => 'Berita', 'pengumuman' => 'Pengumuman', 'agenda' => 'Agenda'] as $filterKey => $filterLabel)
                     <a
                         href="{{ $filterKey === '' ? route('publik.informasi') : route('publik.informasi', ['tipe' => $filterKey]) }}"
-                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition {{ request('tipe', '') === $filterKey ? 'bg-primary text-white shadow-green' : 'text-ink-soft hover:text-primary' }}"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition {{ request('tipe', '') === $filterKey ? 'bg-primary text-white shadow-green' : 'text-[#283830] hover:text-primary' }}"
                     >
                         {{ $filterLabel }}
                     </a>
@@ -37,7 +37,7 @@
 
                     {{-- Artikel Utama (Featured Blog Post) --}}
                     @if ($featured)
-                        <article class="rounded-[24px] overflow-hidden bg-white/95 ring-1 ring-primary/[0.08] shadow-lift transition hover:-translate-y-0.5">
+                        <article class="rounded-[24px] overflow-hidden sigap-batik-card transition hover:-translate-y-0.5 hover:shadow-lift">
                             @if ($featured->foto && \Illuminate\Support\Facades\Storage::disk('public')->exists($featured->foto))
                                 <a href="{{ route('publik.informasi.detail', $featured->slug) }}" class="block max-h-72 overflow-hidden bg-primary-softer">
                                     <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($featured->foto) }}" alt="{{ $featured->judul }}" class="w-full h-72 object-cover hover:scale-[1.02] transition-transform duration-300">
@@ -76,7 +76,7 @@
                     @if ($restPosts->isNotEmpty())
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             @foreach ($restPosts as $item)
-                                <article class="flex flex-col rounded-[20px] overflow-hidden bg-white/95 ring-1 ring-primary/[0.06] shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift">
+                                <article class="flex flex-col rounded-[20px] overflow-hidden sigap-batik-card transition hover:-translate-y-0.5 hover:shadow-lift">
                                     @if ($item->foto && \Illuminate\Support\Facades\Storage::disk('public')->exists($item->foto))
                                         <a href="{{ route('publik.informasi.detail', $item->slug) }}" class="block h-44 overflow-hidden bg-primary-softer">
                                             <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->foto) }}" alt="{{ $item->judul }}" class="w-full h-44 object-cover">

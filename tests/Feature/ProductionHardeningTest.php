@@ -2,20 +2,34 @@
 
 namespace Tests\Feature;
 
+use App\Models\AparaturDesa;
 use App\Models\Berita;
 use App\Models\FasilitasDesa;
 use App\Models\JenisSurat;
 use App\Models\KategoriLaporan;
+use App\Models\Keluarga;
+use App\Models\Laporan;
+use App\Models\LaporanPendukung;
+use App\Models\LaporanProgress;
+use App\Models\MutasiWarga;
+use App\Models\Notifikasi;
 use App\Models\Pengaturan;
+use App\Models\PengumumanDesa;
+use App\Models\PotensiDesa;
+use App\Models\Surat;
+use App\Models\SuratVerifikasi;
 use App\Models\User;
+use App\Models\Warga;
 use App\Models\Wilayah;
 use App\Services\WhatsAppService;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DummyDataSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProductionHardeningTest extends TestCase
@@ -78,6 +92,33 @@ class ProductionHardeningTest extends TestCase
         $this->assertGreaterThan(0, JenisSurat::count());
         $this->assertGreaterThan(0, Berita::count());
         $this->assertSame(5, FasilitasDesa::count());
+    }
+
+    public function test_dummy_data_seeder_populates_at_least_ten_records_per_domain_idempotently(): void
+    {
+        Storage::fake('public');
+
+        $this->seed(DummyDataSeeder::class);
+        $this->seed(DummyDataSeeder::class);
+
+        $this->assertGreaterThanOrEqual(10, Wilayah::rt()->count());
+        $this->assertGreaterThanOrEqual(10, AparaturDesa::count());
+        $this->assertGreaterThanOrEqual(10, User::count());
+        $this->assertGreaterThanOrEqual(10, Keluarga::count());
+        $this->assertGreaterThanOrEqual(10, Warga::count());
+        $this->assertGreaterThanOrEqual(10, KategoriLaporan::count());
+        $this->assertGreaterThanOrEqual(10, JenisSurat::count());
+        $this->assertGreaterThanOrEqual(10, FasilitasDesa::count());
+        $this->assertGreaterThanOrEqual(10, PotensiDesa::count());
+        $this->assertGreaterThanOrEqual(10, Berita::count());
+        $this->assertGreaterThanOrEqual(10, PengumumanDesa::count());
+        $this->assertGreaterThanOrEqual(10, Laporan::count());
+        $this->assertGreaterThanOrEqual(10, LaporanProgress::count());
+        $this->assertGreaterThanOrEqual(10, LaporanPendukung::count());
+        $this->assertGreaterThanOrEqual(10, Surat::count());
+        $this->assertGreaterThanOrEqual(10, SuratVerifikasi::count());
+        $this->assertGreaterThanOrEqual(10, MutasiWarga::count());
+        $this->assertGreaterThanOrEqual(10, Notifikasi::count());
     }
 
     public function test_security_headers_and_nullable_whatsapp_service_are_production_safe(): void

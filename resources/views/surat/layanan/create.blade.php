@@ -7,13 +7,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
-                    <x-button :href="route('surat.layanan.index')" variant="outline" size="sm" icon="arrow-left">Kembali</x-button>
+                    <x-button :href="route('surat.layanan.index')" variant="outline" size="sm" icon="arrow-left" class="bg-white">Kembali</x-button>
                     @if ($jenis->kode_klasifikasi)
                         <x-badge tone="primary">Kode {{ $jenis->kode_klasifikasi }}</x-badge>
                     @endif
                 </div>
-                <h1 class="font-heading text-2xl font-extrabold tracking-tightest text-ink mt-2">{{ $jenis->nama }}</h1>
-                <p class="text-xs text-ink-soft">{{ $jenis->deskripsi ?: 'Ketik data pada formulir di kiri — pratinjau PDF DomPDF asli di kanan otomatis mengikuti perubahan Anda.' }}</p>
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tightest text-ink mt-2.5">{{ $jenis->nama }}</h1>
+                <p class="text-sm text-[#283830] mt-1">{{ $jenis->deskripsi ?: 'Ketik data pada formulir di kiri — pratinjau PDF DomPDF asli di kanan otomatis mengikuti perubahan Anda.' }}</p>
             </div>
         </div>
 

@@ -51,8 +51,25 @@ class AparaturDesaSeeder extends Seeder
             ]
         );
 
+        // Perbarui slot legacy kaur_umum_perencanaan milik Budi Santoso bila sudah pernah terseed sebelumnya
+        AparaturDesa::query()
+            ->where('jabatan', JabatanAparatur::KAUR_UMUM_PERENCANAAN->value)
+            ->where('nama_lengkap', 'Budi Santoso, S.Kom.')
+            ->update(['jabatan' => JabatanAparatur::KAUR_TU_UMUM->value]);
+
+        // Cabang Sekretariat (di bawah Sekretaris Desa)
         $perangkatList = [
-            // Cabang Sekretariat (di bawah Sekretaris Desa)
+            [
+                'jabatan' => JabatanAparatur::KAUR_TU_UMUM->value,
+                'nama_lengkap' => 'Budi Santoso, S.Kom.',
+                'parent_id' => $sekdes->id,
+                'wilayah_id' => $desa?->id,
+                'nip' => '199105202018031008',
+                'no_hp' => '081234500104',
+                'email' => 'kaur.umum@desacontoh.desa.id',
+                'masa_jabatan_mulai' => '2020-03-01',
+                'keterangan' => 'Tata Usaha, Persuratan & Aset Desa',
+            ],
             [
                 'jabatan' => JabatanAparatur::KAUR_KEUANGAN->value,
                 'nama_lengkap' => 'Siti Aminah, S.E.',
@@ -65,15 +82,15 @@ class AparaturDesaSeeder extends Seeder
                 'keterangan' => 'Pengelolaan APBDes & Penatausahaan Keuangan',
             ],
             [
-                'jabatan' => JabatanAparatur::KAUR_UMUM_PERENCANAAN->value,
-                'nama_lengkap' => 'Budi Santoso, S.Kom.',
+                'jabatan' => JabatanAparatur::KAUR_PERENCANAAN->value,
+                'nama_lengkap' => 'Rina Marlina, S.AP.',
                 'parent_id' => $sekdes->id,
                 'wilayah_id' => $desa?->id,
-                'nip' => '199105202018031008',
-                'no_hp' => '081234500104',
-                'email' => 'kaur.umum@desacontoh.desa.id',
-                'masa_jabatan_mulai' => '2020-03-01',
-                'keterangan' => 'Tata Usaha, Aset Desa, RKPDes & RPJMDes',
+                'nip' => '199208142019032006',
+                'no_hp' => '081234500108',
+                'email' => 'kaur.perencanaan@desacontoh.desa.id',
+                'masa_jabatan_mulai' => '2021-03-01',
+                'keterangan' => 'Penyusunan RPJMDes, RKPDes & Evaluasi',
             ],
             // Cabang Pelaksana Teknis (di bawah Kepala Desa)
             [

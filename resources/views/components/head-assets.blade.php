@@ -3,6 +3,9 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="icon" type="image/x-icon" href="{{ asset('sigap.ico') }}">
 <link rel="shortcut icon" href="{{ asset('sigap.ico') }}">
+<meta property="og:image" content="{{ asset('images/landing/hero-desa.jpg') }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ asset('images/landing/hero-desa.jpg') }}">
 
 {{-- Google Fonts: Plus Jakarta Sans (500-800) & Inter (400-600) --}}
 <link rel="preconnect" href="https://fonts.googleapis.com">

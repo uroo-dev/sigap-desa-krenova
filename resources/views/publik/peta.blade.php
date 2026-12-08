@@ -6,32 +6,32 @@
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4" data-gsap="fade-up">
             <div>
-                <p class="uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/55">PEMETAAN SPASIAL</p>
-                <h1 class="font-heading text-[28px] font-extrabold tracking-tightest text-ink mt-1">Peta Wilayah &amp; Fasilitas Desa</h1>
-                <p class="text-sm text-ink-soft mt-1">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-white text-primary ring-1 ring-primary/15 shadow-xs uppercase tracking-[0.08em] text-[10.5px] font-bold">PEMETAAN SPASIAL</span>
+                <h1 class="font-heading text-[28px] font-extrabold tracking-tightest text-ink mt-2">Peta Wilayah &amp; Fasilitas Desa</h1>
+                <p class="text-sm text-[#283830] mt-1">
                     Visualisasi spasial batas {{ $desa?->nama ?? 'desa' }} (Dusun, RW, RT) beserta sebaran fasilitas umum desa.
                 </p>
             </div>
 
             {{-- Kontrol Layer Peta Publik --}}
             <div class="flex flex-wrap items-center gap-2 text-xs">
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/15 shadow-soft cursor-pointer">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-primary/18 shadow-soft cursor-pointer font-medium text-[#283830]">
                     <input type="checkbox" id="layer-toggle-dusun" checked class="rounded border-primary/30 text-primary">
                     <span>Dusun ({{ $dusun->count() }})</span>
                 </label>
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/15 shadow-soft cursor-pointer">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-primary/18 shadow-soft cursor-pointer font-medium text-[#283830]">
                     <input type="checkbox" id="layer-toggle-rw" checked class="rounded border-primary/30 text-primary">
                     <span>RW ({{ $rw->count() }})</span>
                 </label>
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/15 shadow-soft cursor-pointer">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-primary/18 shadow-soft cursor-pointer font-medium text-[#283830]">
                     <input type="checkbox" id="layer-toggle-rt" checked class="rounded border-primary/30 text-primary">
                     <span>RT ({{ $rt->count() }})</span>
                 </label>
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-blue-500/20 shadow-soft cursor-pointer">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-blue-500/25 shadow-soft cursor-pointer font-medium text-[#283830]">
                     <input type="checkbox" id="layer-toggle-fasilitas" checked class="rounded border-blue-500/30 text-blue-600">
                     <span>Fasilitas ({{ $fasilitas->count() }})</span>
                 </label>
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-amber-500/25 shadow-soft cursor-pointer">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-amber-500/30 shadow-soft cursor-pointer font-medium text-[#283830]">
                     <input type="checkbox" id="layer-toggle-laporan" checked class="rounded border-amber-500/35 text-amber-600">
                     <span>Laporan Masalah ({{ ($laporan ?? collect())->count() }})</span>
                 </label>

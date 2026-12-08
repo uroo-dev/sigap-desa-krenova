@@ -29,7 +29,7 @@ class LayananSuratController extends Controller
     /**
      * Katalog jenis surat aktif & daftar pengajuan surat yang dapat diperiksa pengguna.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = Auth::user();
 
@@ -38,27 +38,70 @@ class LayananSuratController extends Controller
             ->orderBy('nama')
             ->get();
 
-        $riwayatQuery = Surat::query()
-            ->with(['jenis', 'rt', 'user']);
+        $baseRiwayatQuery = Surat::query();
 
         if ($user->hasAnyRole([RoleName::ADMIN->value, RoleName::KEPALA_DESA->value])) {
             // Admin & Kades melihat ringkasan pengajuan masuk terbaru
         } elseif ($user->hasRole(RoleName::KETUA_RT->value) && $user->rt_id) {
-            $riwayatQuery->where(function ($q) use ($user): void {
+            $baseRiwayatQuery->where(function ($q) use ($user): void {
                 $q->where('user_id', $user->id)
                     ->orWhere('rt_id', $user->rt_id);
             });
         } else {
-            $riwayatQuery->where('user_id', $user->id);
+            $baseRiwayatQuery->where('user_id', $user->id);
         }
 
-        $riwayatSurat = $riwayatQuery
+        $statsRow = (clone $baseRiwayatQuery)
+            ->selectRaw(
+                'COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as terbit, SUM(CASE WHEN status IN (?, ?, ?, ?) THEN 1 ELSE 0 END) as proses',
+                [
+                    SuratStatus::DITERBITKAN->value,
+                    SuratStatus::DIAJUKAN->value,
+                    SuratStatus::DIVERIFIKASI_RT->value,
+                    SuratStatus::MENUNGGU_KADES->value,
+                    SuratStatus::DISETUJUI_KADES->value,
+                ]
+            )
+            ->first();
+
+        $statusFilter = trim($request->string('status')->toString());
+        $search = trim($request->string('q')->toString());
+
+        $riwayatSurat = (clone $baseRiwayatQuery)
+            ->with(['jenis', 'rt', 'user'])
+            ->when($statusFilter === 'proses', fn ($q) => $q->whereIn('status', [
+                SuratStatus::DIAJUKAN->value,
+                SuratStatus::DIVERIFIKASI_RT->value,
+                SuratStatus::MENUNGGU_KADES->value,
+                SuratStatus::DISETUJUI_KADES->value,
+            ]))
+            ->when($statusFilter === 'terbit', fn ($q) => $q->where('status', SuratStatus::DITERBITKAN->value))
+            ->when($statusFilter === 'ditolak', fn ($q) => $q->whereIn('status', [
+                SuratStatus::DITOLAK_RT->value,
+                SuratStatus::DITOLAK_KADES->value,
+                SuratStatus::DRAFT->value,
+            ]))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('nomor_surat', 'like', "%{$search}%")
+                        ->orWhereHas('jenis', fn ($jq) => $jq->where('nama', 'like', "%{$search}%"));
+                });
+            })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('surat.layanan.index', [
             'jenisAktif' => $jenisAktif,
             'riwayatSurat' => $riwayatSurat,
+            'stats' => [
+                'total_jenis' => $jenisAktif->count(),
+                'total_pengajuan' => (int) ($statsRow->total ?? 0),
+                'proses' => (int) ($statsRow->proses ?? 0),
+                'terbit' => (int) ($statsRow->terbit ?? 0),
+            ],
+            'statusFilter' => $statusFilter,
+            'search' => $search,
         ]);
     }
 

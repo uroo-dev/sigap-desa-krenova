@@ -25,7 +25,8 @@ class AparaturDesaRequest extends FormRequest
 
         return [
             'nama_lengkap' => ['required', 'string', 'max:150'],
-            'jabatan' => ['required', Rule::enum(JabatanAparatur::class)],
+            'struktur_jabatan_id' => ['nullable', 'exists:struktur_jabatan,id'],
+            'jabatan' => ['required_without:struktur_jabatan_id', 'nullable', Rule::enum(JabatanAparatur::class)],
             'nip' => ['nullable', 'string', 'max:32'],
             'nik' => [
                 'nullable',
@@ -51,6 +52,7 @@ class AparaturDesaRequest extends FormRequest
             'masa_jabatan_mulai' => ['nullable', 'date'],
             'masa_jabatan_selesai' => ['nullable', 'date', 'after_or_equal:masa_jabatan_mulai'],
             'status' => ['required', Rule::in(['aktif', 'tidak_aktif'])],
+            'urutan' => ['nullable', 'integer', 'min:1', 'max:999'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
         ];
     }

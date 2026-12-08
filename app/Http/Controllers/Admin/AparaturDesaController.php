@@ -6,9 +6,11 @@ use App\Enums\JabatanAparatur;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AparaturDesaRequest;
 use App\Models\AparaturDesa;
+use App\Models\StrukturJabatan;
 use App\Models\User;
 use App\Models\Warga;
 use App\Models\Wilayah;
+use App\Services\StrukturPemerintahanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AparaturDesaController extends Controller
 {
+    public function __construct(
+        private readonly StrukturPemerintahanService $strukturService,
+    ) {}
+
     public function index(Request $request): View
     {
         $search = trim($request->string('q')->toString());
@@ -25,38 +31,53 @@ class AparaturDesaController extends Controller
         $status = $request->string('status')->toString();
 
         $aparatur = AparaturDesa::query()
-            ->with(['user', 'warga', 'wilayah', 'parent'])
+            ->with(['user', 'warga', 'wilayah', 'parent', 'strukturJabatan'])
             ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search): void {
                 $sub->where('nama_lengkap', 'like', "%{$search}%")
                     ->orWhere('nip', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             }))
-            ->when($jabatan !== '', fn ($q) => $q->where('jabatan', $jabatan))
+            ->when($jabatan !== '', function ($q) use ($jabatan): void {
+                if (str_starts_with($jabatan, 'slot:')) {
+                    $q->where('struktur_jabatan_id', (int) substr($jabatan, 5));
+                } else {
+                    $q->where('jabatan', $jabatan);
+                }
+            })
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->get()
-            ->sortBy(fn (AparaturDesa $a) => [$a->jabatan instanceof JabatanAparatur ? $a->jabatan->urutan() : 99, $a->nama_lengkap])
+            ->sortBy(fn (AparaturDesa $a) => [$a->strukturJabatan?->urutan ?? ($a->jabatan instanceof JabatanAparatur ? $a->jabatan->urutan() : 99), $a->urutan ?? 10, $a->nama_lengkap])
             ->values();
 
         $allAktif = AparaturDesa::query()
-            ->with(['wilayah', 'parent'])
+            ->with(['wilayah', 'parent', 'strukturJabatan'])
             ->aktif()
             ->get()
-            ->sortBy(fn (AparaturDesa $a) => [$a->jabatan instanceof JabatanAparatur ? $a->jabatan->urutan() : 99, $a->nama_lengkap])
+            ->sortBy(fn (AparaturDesa $a) => [$a->strukturJabatan?->urutan ?? ($a->jabatan instanceof JabatanAparatur ? $a->jabatan->urutan() : 99), $a->nama_lengkap])
             ->values();
 
         $hierarchy = [
             'kades' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::KEPALA_DESA)->values(),
             'sekdes' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::SEKRETARIS_DESA)->values(),
-            'kaur' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KAUR_KEUANGAN, JabatanAparatur::KAUR_UMUM_PERENCANAAN], true))->values(),
+            'kaur' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KAUR_TU_UMUM, JabatanAparatur::KAUR_KEUANGAN, JabatanAparatur::KAUR_PERENCANAAN, JabatanAparatur::KAUR_UMUM_PERENCANAAN], true))->values(),
             'kasi' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KASI_PEMERINTAHAN, JabatanAparatur::KASI_KESEJAHTERAAN, JabatanAparatur::KASI_PELAYANAN], true))->values(),
             'kadus' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::KEPALA_DUSUN)->values(),
             'rw_rt' => $allAktif->filter(fn ($a) => in_array($a->jabatan, [JabatanAparatur::KETUA_RW, JabatanAparatur::KETUA_RT], true))->values(),
             'staf' => $allAktif->filter(fn ($a) => $a->jabatan === JabatanAparatur::STAF)->values(),
         ];
 
+        $jabatanList = StrukturJabatan::query()
+            ->with('parent:id,nama')
+            ->withCount(['aparatur as aktif_count' => fn ($q) => $q->where('status', 'aktif')])
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
         return view('admin.aparatur.index', [
             'aparatur' => $aparatur,
             'hierarchy' => $hierarchy,
+            'bagan' => $this->strukturService->buildBagan(forPublic: false),
+            'jabatanList' => $jabatanList,
             'search' => $search,
             'jabatanFilter' => $jabatan,
             'statusFilter' => $status,
@@ -65,9 +86,25 @@ class AparaturDesaController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('admin.aparatur.form', $this->formOptions());
+        $selectedSlotId = $request->integer('struktur_jabatan_id') ?: null;
+        $preselectedParentId = $request->integer('parent_id') ?: null;
+
+        if ($selectedSlotId && ! $preselectedParentId) {
+            $slot = StrukturJabatan::query()->find($selectedSlotId);
+            if ($slot?->parent_id) {
+                $preselectedParentId = AparaturDesa::query()
+                    ->aktif()
+                    ->where('struktur_jabatan_id', $slot->parent_id)
+                    ->value('id');
+            }
+        }
+
+        return view('admin.aparatur.form', array_merge($this->formOptions(), [
+            'selectedSlotId' => $selectedSlotId,
+            'preselectedParentId' => $preselectedParentId,
+        ]));
     }
 
     public function store(AparaturDesaRequest $request): RedirectResponse
@@ -133,6 +170,26 @@ class AparaturDesaController extends Controller
         $nikInput = isset($data['nik']) ? trim((string) $data['nik']) : '';
         unset($data['nik']);
 
+        if (! empty($data['struktur_jabatan_id'])) {
+            $slot = StrukturJabatan::query()->find($data['struktur_jabatan_id']);
+            if ($slot) {
+                $data['jabatan'] = JabatanAparatur::tryFrom($slot->kode)?->value ?? JabatanAparatur::STAF->value;
+            }
+        } elseif (! empty($data['jabatan'])) {
+            $kode = (string) $data['jabatan'];
+            $slotId = StrukturJabatan::query()->where('kode', $kode)->value('id')
+                ?? ($kode === JabatanAparatur::KAUR_UMUM_PERENCANAAN->value
+                    ? StrukturJabatan::query()->where('kode', JabatanAparatur::KAUR_TU_UMUM->value)->value('id')
+                    : null);
+            if ($slotId) {
+                $data['struktur_jabatan_id'] = $slotId;
+            }
+        }
+
+        $data['urutan'] = isset($data['urutan']) && $data['urutan'] !== null
+            ? (int) $data['urutan']
+            : ($existing?->urutan ?? 10);
+
         if ($nikInput !== '') {
             $nikHash = hash('sha256', $nikInput);
             $data['nik_hash'] = $nikHash;
@@ -164,13 +221,19 @@ class AparaturDesaController extends Controller
     private function formOptions(?int $excludeId = null): array
     {
         return [
+            'jabatanSlots' => StrukturJabatan::query()
+                ->aktif()
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->get(['id', 'kode', 'nama', 'bagian', 'parent_id', 'wajib_wilayah']),
             'users' => User::orderBy('name')->get(['id', 'name', 'email']),
             'wargaOptions' => Warga::orderBy('nama_lengkap')->get(['id', 'nama_lengkap']),
             'wilayahList' => Wilayah::orderBy('tipe')->orderBy('nama')->get(['id', 'nama', 'tipe']),
             'parentOptions' => AparaturDesa::query()
+                ->with('strukturJabatan:id,nama')
                 ->when($excludeId !== null, fn ($q) => $q->where('id', '!=', $excludeId))
                 ->orderBy('nama_lengkap')
-                ->get(['id', 'nama_lengkap', 'jabatan']),
+                ->get(['id', 'nama_lengkap', 'jabatan', 'struktur_jabatan_id']),
         ];
     }
 }

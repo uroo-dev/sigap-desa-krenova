@@ -57,9 +57,20 @@
                     </div>
                     <x-input label="Nama Lengkap &amp; Gelar" name="nama_lengkap" :value="old('nama_lengkap', $aparatur->nama_lengkap ?? '')" required />
 
-                    <x-select label="Jabatan Resmi (Permendagri)" name="jabatan" required>
-                        @foreach (\App\Enums\JabatanAparatur::options() as $val => $lbl)
-                            <option value="{{ $val }}" @selected(old('jabatan', isset($aparatur) ? ($aparatur->jabatan?->value ?? $aparatur->jabatan) : '') === $val)>{{ $lbl }}</option>
+                    @php
+                        $currentJabatanKode = old('jabatan', isset($aparatur) ? ($aparatur->jabatan?->value ?? $aparatur->jabatan) : '');
+                        $matchedSlotId = old('struktur_jabatan_id', $aparatur->struktur_jabatan_id ?? ($selectedSlotId ?? null));
+                        if (! $matchedSlotId && $currentJabatanKode !== '' && isset($jabatanSlots)) {
+                            $matchedSlotId = $jabatanSlots->firstWhere('kode', $currentJabatanKode)?->id
+                                ?? ($currentJabatanKode === 'kaur_umum_perencanaan' ? $jabatanSlots->firstWhere('kode', 'kaur_tu_umum')?->id : null);
+                        }
+                    @endphp
+                    <x-select label="Jabatan / Slot Pengurus Bagan" name="struktur_jabatan_id" required>
+                        <option value="">Pilih Jabatan pada Bagan...</option>
+                        @foreach ($jabatanSlots ?? collect() as $slot)
+                            <option value="{{ $slot->id }}" @selected((string) $matchedSlotId === (string) $slot->id)>
+                                [{{ \App\Models\StrukturJabatan::bagianOptions()[$slot->bagian] ?? ucfirst($slot->bagian) }}] {{ $slot->nama }}
+                            </option>
                         @endforeach
                     </x-select>
 
@@ -92,7 +103,7 @@
                     <x-select label="Atasan Langsung (Hierarki)" name="parent_id">
                         <option value="">Puncak Struktur / Tidak Ada</option>
                         @foreach ($parentOptions as $par)
-                            <option value="{{ $par->id }}" @selected((string) old('parent_id', $aparatur->parent_id ?? '') === (string) $par->id)>{{ $par->nama_lengkap }} ({{ $par->jabatan_label }})</option>
+                            <option value="{{ $par->id }}" @selected((string) old('parent_id', $aparatur->parent_id ?? ($preselectedParentId ?? '')) === (string) $par->id)>{{ $par->nama_lengkap }} ({{ $par->jabatan_label }})</option>
                         @endforeach
                     </x-select>
 

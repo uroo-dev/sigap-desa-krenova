@@ -114,6 +114,21 @@ class SuratService
     }
 
     /**
+     * Hasilkan byte mentah dokumen PDF surat tanpa mengubah status/nomor surat tersimpan.
+     */
+    public function renderPdfBytes(Surat $surat): string
+    {
+        $surat->loadMissing(['user.warga', 'jenis', 'rt']);
+
+        $viewData = $this->buildViewData($surat);
+        $paper = $this->resolveDompdfPaper($viewData['templateSettings']['paper_size'] ?? 'a4');
+
+        return Pdf::loadView('pdf.surat', $viewData)
+            ->setPaper($paper, 'portrait')
+            ->output();
+    }
+
+    /**
      * Stream pratinjau PDF DomPDF asli secara live dari data draf yang diketik di form pengajuan.
      *
      * @param  array<string, mixed>  $draftInput

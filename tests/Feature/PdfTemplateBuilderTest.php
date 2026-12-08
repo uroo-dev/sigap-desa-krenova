@@ -342,4 +342,53 @@ class PdfTemplateBuilderTest extends TestCase
         $this->assertStringNotContainsString('<iframe', $clean);
         $this->assertStringContainsString('[[warga_nama]]', $clean);
     }
+
+    public function test_layanan_surat_index_supports_filters_requirements_and_hides_internal_keys(): void
+    {
+        $wargaUser = User::factory()->create(['rt_id' => $this->rt->id]);
+        $wargaUser->assignRole(RoleName::MASYARAKAT->value);
+
+        $jenisDomisili = JenisSurat::create([
+            'nama' => 'Surat Keterangan Domisili Uji',
+            'slug' => 'domisili-uji',
+            'kode_klasifikasi' => '470',
+            'persyaratan' => ['Fotokopi KTP', 'Fotokopi KK'],
+            'aktif' => true,
+        ]);
+
+        $jenisUsaha = JenisSurat::create([
+            'nama' => 'Surat Keterangan Usaha Uji',
+            'slug' => 'usaha-uji',
+            'kode_klasifikasi' => '517',
+            'aktif' => true,
+        ]);
+
+        Surat::create([
+            'user_id' => $wargaUser->id,
+            'jenis_surat_id' => $jenisDomisili->id,
+            'rt_id' => $this->rt->id,
+            'nomor_surat' => '470/0099/DS-CONTOH/2026',
+            'data_isian' => ['keperluan' => 'Pendaftaran Sekolah', 'dummy_code' => 'SRT-DMY-SECRET'],
+            'status' => SuratStatus::DITERBITKAN,
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        Surat::create([
+            'user_id' => $wargaUser->id,
+            'jenis_surat_id' => $jenisUsaha->id,
+            'rt_id' => $this->rt->id,
+            'data_isian' => ['nama_usaha' => 'Toko Maju Jaya'],
+            'status' => SuratStatus::DIAJUKAN,
+            'tanggal_pengajuan' => now(),
+        ]);
+
+        $this->actingAs($wargaUser)
+            ->get(route('surat.layanan.index', ['status' => 'terbit', 'q' => '470/0099']))
+            ->assertOk()
+            ->assertSee('Fotokopi KTP')
+            ->assertSee('Surat Keterangan Domisili Uji')
+            ->assertSee('470/0099/DS-CONTOH/2026')
+            ->assertDontSee('SRT-DMY-SECRET')
+            ->assertDontSee('Toko Maju Jaya');
+    }
 }

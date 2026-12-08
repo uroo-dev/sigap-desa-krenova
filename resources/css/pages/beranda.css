@@ -229,9 +229,11 @@ html {
 }
 
 .sigap-dark-grid-pattern {
+    background-color: #0f3d26;
     background-image:
-        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-    background-size: 20px 20px;
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(135deg, #0f3d26 0%, #1b5e3b 52%, #2c7a52 100%);
+    background-size: 20px 20px, 100% 100%;
 }
 
 .sigap-shadow-green-card {

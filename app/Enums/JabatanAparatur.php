@@ -9,7 +9,9 @@ enum JabatanAparatur: string
 {
     case KEPALA_DESA = 'kepala_desa';
     case SEKRETARIS_DESA = 'sekretaris_desa';
+    case KAUR_TU_UMUM = 'kaur_tu_umum';
     case KAUR_KEUANGAN = 'kaur_keuangan';
+    case KAUR_PERENCANAAN = 'kaur_perencanaan';
     case KAUR_UMUM_PERENCANAAN = 'kaur_umum_perencanaan';
     case KASI_PEMERINTAHAN = 'kasi_pemerintahan';
     case KASI_KESEJAHTERAAN = 'kasi_kesejahteraan';
@@ -24,7 +26,9 @@ enum JabatanAparatur: string
         return match ($this) {
             self::KEPALA_DESA => 'Kepala Desa',
             self::SEKRETARIS_DESA => 'Sekretaris Desa',
+            self::KAUR_TU_UMUM => 'Kaur TU & Umum',
             self::KAUR_KEUANGAN => 'Kaur Keuangan',
+            self::KAUR_PERENCANAAN => 'Kaur Perencanaan',
             self::KAUR_UMUM_PERENCANAAN => 'Kaur Umum & Perencanaan',
             self::KASI_PEMERINTAHAN => 'Kasi Pemerintahan',
             self::KASI_KESEJAHTERAAN => 'Kasi Kesejahteraan',
@@ -52,15 +56,17 @@ enum JabatanAparatur: string
         return match ($this) {
             self::KEPALA_DESA => 1,
             self::SEKRETARIS_DESA => 2,
-            self::KAUR_KEUANGAN => 3,
-            self::KAUR_UMUM_PERENCANAAN => 4,
-            self::KASI_PEMERINTAHAN => 5,
-            self::KASI_KESEJAHTERAAN => 6,
-            self::KASI_PELAYANAN => 7,
-            self::KEPALA_DUSUN => 8,
-            self::KETUA_RW => 9,
-            self::KETUA_RT => 10,
-            self::STAF => 11,
+            self::KAUR_TU_UMUM => 3,
+            self::KAUR_KEUANGAN => 4,
+            self::KAUR_PERENCANAAN => 5,
+            self::KAUR_UMUM_PERENCANAAN => 6,
+            self::KASI_PEMERINTAHAN => 7,
+            self::KASI_KESEJAHTERAAN => 8,
+            self::KASI_PELAYANAN => 9,
+            self::KEPALA_DUSUN => 10,
+            self::KETUA_RW => 11,
+            self::KETUA_RT => 12,
+            self::STAF => 13,
         };
     }
 

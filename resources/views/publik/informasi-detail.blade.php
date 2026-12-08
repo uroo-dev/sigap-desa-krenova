@@ -27,16 +27,16 @@
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {{-- Breadcrumb & Aksi Cepat --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-gsap="fade-up">
-            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs text-[#283830]">
                 <a href="{{ route('home') }}" class="hover:text-primary font-medium transition-colors">Beranda</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-muted"></i>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#4A5A52]"></i>
                 <a href="{{ route('publik.informasi', ['tipe' => $berita->tipe]) }}" class="hover:text-primary font-medium transition-colors">Informasi Desa</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-muted"></i>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#4A5A52]"></i>
                 <span class="font-semibold text-ink truncate max-w-[260px] sm:max-w-md">{{ $berita->judul }}</span>
             </nav>
 
             <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/[0.1] text-xs font-medium text-ink-soft">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-primary/[0.15] shadow-xs text-xs font-medium text-[#283830]">
                     <i data-lucide="clock" class="w-3.5 h-3.5 text-primary"></i>
                     <span>Estimasi baca {{ $readMinutes }} menit</span>
                 </span>
@@ -44,12 +44,12 @@
                     type="button"
                     x-data="{ copied: false }"
                     @click="navigator.clipboard?.writeText(@js($shareUrl)); copied = true; setTimeout(() => copied = false, 2000)"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/85 ring-1 ring-primary/15 text-xs font-semibold text-primary hover:bg-primary-light/60 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white ring-1 ring-primary/[0.15] shadow-xs text-xs font-semibold text-primary hover:bg-primary-light/60 transition-colors cursor-pointer"
                 >
                     <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
                     <span x-text="copied ? 'Tautan Tersalin' : 'Salin Tautan'"></span>
                 </button>
-                <x-button :href="route('publik.informasi', ['tipe' => $berita->tipe])" variant="outline" size="sm" icon="arrow-left">
+                <x-button :href="route('publik.informasi', ['tipe' => $berita->tipe])" variant="outline" size="sm" icon="arrow-left" class="bg-white">
                     Kembali
                 </x-button>
             </div>
@@ -57,7 +57,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {{-- Kolom Utama: Artikel Detail --}}
-            <article class="lg:col-span-8 rounded-[24px] bg-white/95 ring-1 ring-primary/[0.08] shadow-soft overflow-hidden" data-gsap="fade-up">
+            <article class="lg:col-span-8 rounded-[24px] sigap-batik-card overflow-hidden" data-gsap="fade-up">
                 <div class="p-6 sm:p-8 lg:p-10 space-y-6">
                     {{-- Header Metadata --}}
                     <div class="space-y-4">

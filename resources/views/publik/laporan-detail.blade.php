@@ -21,19 +21,19 @@
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {{-- Breadcrumb & Navigasi Kembali --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-gsap="fade-up">
-            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs text-[#283830]">
                 <a href="{{ route('home') }}" class="hover:text-primary font-medium transition-colors">Beranda</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-muted"></i>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#4A5A52]"></i>
                 <a href="{{ route('publik.laporan') }}" class="hover:text-primary font-medium transition-colors">Laporan Publik</a>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-ink-muted"></i>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#4A5A52]"></i>
                 <span class="font-mono font-semibold text-ink">{{ $laporan->nomor_laporan }}</span>
             </nav>
 
             <div class="flex items-center gap-2">
-                <x-button :href="route('publik.peta')" variant="ghost" size="sm" icon="map">
+                <x-button :href="route('publik.peta')" variant="ghost" size="sm" icon="map" class="bg-white ring-1 ring-primary/12">
                     Peta Desa
                 </x-button>
-                <x-button :href="route('publik.laporan')" variant="outline" size="sm" icon="arrow-left">
+                <x-button :href="route('publik.laporan')" variant="outline" size="sm" icon="arrow-left" class="bg-white">
                     Kembali ke Laporan Publik
                 </x-button>
             </div>

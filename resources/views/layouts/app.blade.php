@@ -6,7 +6,7 @@
     @livewireStyles
     @stack('styles')
 </head>
-<body class="min-h-screen flex flex-col bg-canvas text-ink antialiased selection:bg-primary-light selection:text-primary">
+<body class="min-h-screen flex flex-col bg-[#E4EDE8] text-ink antialiased selection:bg-primary-light selection:text-primary">
     <x-mesh-bg />
 
     {{-- Topbar Publik: full-width awal -> floating glass capsule saat scroll --}}
@@ -200,12 +200,8 @@
     </script>
 
     {{-- Konten Utama --}}
-    <main class="flex-1">
-        @if (session()->hasAny(['success', 'error', 'warning', 'info']) || $errors->any())
-            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-                <x-toast />
-            </div>
-        @endif
+    <main class="flex-1 sigap-batik-surface" style="background-image: url('{{ asset('images/landing/batik-bg.jpg') }}');">
+        <x-toast />
         @yield('content')
     </main>
 

@@ -529,7 +529,7 @@
     @endif
 
     @persist('sigap-ai-assistant')
-        <x-ai-assistant />
+        <x-ai-assistant :has-mobile-bottom-nav="auth()->user()?->hasRole('masyarakat') ?? false" />
     @endpersist
     <x-image-lightbox />
 

@@ -16,6 +16,7 @@ use App\Models\PotensiDesa;
 use App\Models\Surat;
 use App\Models\Warga;
 use App\Models\Wilayah;
+use App\Services\StrukturPemerintahanService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -61,42 +62,8 @@ class BerandaController extends Controller
             ];
         })->values();
 
-        $aparaturDesa = AparaturDesa::aktif()
-            ->with('wilayah:id,nama,tipe')
-            ->get(['id', 'nama_lengkap', 'jabatan', 'wilayah_id', 'foto', 'masa_jabatan_mulai', 'masa_jabatan_selesai'])
-            ->sortBy(static fn (AparaturDesa $item): array => [
-                $item->jabatan instanceof JabatanAparatur ? $item->jabatan->urutan() : 99,
-                $item->nama_lengkap,
-            ])
-            ->map(static function (AparaturDesa $item): array {
-                $jabatanEnum = $item->jabatan instanceof JabatanAparatur
-                    ? $item->jabatan
-                    : JabatanAparatur::tryFrom((string) $item->jabatan);
-
-                $fotoUrl = (filled($item->foto) && Storage::disk('public')->exists($item->foto))
-                    ? Storage::disk('public')->url($item->foto)
-                    : null;
-
-                $mulai = $item->masa_jabatan_mulai?->format('Y');
-                $selesai = $item->masa_jabatan_selesai?->format('Y');
-                $periode = match (true) {
-                    $mulai && $selesai => $mulai.' – '.$selesai,
-                    (bool) $mulai => 'Sejak '.$mulai,
-                    default => null,
-                };
-
-                return [
-                    'id' => $item->id,
-                    'nama' => $item->nama_lengkap,
-                    'jabatan' => $item->jabatan_label,
-                    'jabatan_kode' => $jabatanEnum?->value ?? (string) $item->jabatan,
-                    'kelompok' => $jabatanEnum?->requiresWilayah() ? 'wilayah' : 'perangkat',
-                    'wilayah' => $item->wilayah?->nama,
-                    'foto_url' => $fotoUrl,
-                    'periode' => $periode,
-                ];
-            })
-            ->values();
+        $strukturBagan = app(StrukturPemerintahanService::class)->buildBagan(forPublic: true);
+        $aparaturDesa = $strukturBagan['semua'];
 
         $laporanStats = Laporan::query()
             ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as selesai', [LaporanStatus::DIVALIDASI_KADES->value])
@@ -130,6 +97,7 @@ class BerandaController extends Controller
             'luasWilayah' => $this->luasWilayah($desa),
             'gisRt' => $gisRt,
             'ringkasanDusun' => $ringkasanDusun,
+            'strukturBagan' => $strukturBagan,
             'aparaturDesa' => $aparaturDesa,
             'gisFasilitas' => FasilitasDesa::query()
                 ->whereNotNull('latitude')

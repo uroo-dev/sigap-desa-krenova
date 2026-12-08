@@ -6,7 +6,7 @@
 ])
 
 <div {{ $attributes->merge([
-    'class' => 'bg-white/90 rounded-2xl shadow-soft ring-1 ring-black/[0.03] overflow-hidden'
+    'class' => 'bg-white rounded-2xl shadow-[0_12px_28px_-10px_rgba(15,61,38,0.12),0_2px_6px_-2px_rgba(15,26,20,0.04)] ring-1 ring-primary/[0.14] overflow-hidden'
         .($interactive ? ' transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift' : ''),
 ]) }}>
     @if ($title || isset($actions))

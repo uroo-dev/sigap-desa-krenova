@@ -8,6 +8,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import Chart from 'chart.js/auto';
+import Swal from 'sweetalert2';
 
 // Pastikan ikon marker default Leaflet selalu ter-resolve benar pada build Vite.
 delete L.Icon.Default.prototype._getIconUrl;
@@ -250,3 +251,196 @@ window.SigapMap = {
         return layer;
     },
 };
+
+const ALERT_META = {
+    success: {
+        title: 'Berhasil',
+        confirmClass: 'sigap-swal-confirm',
+        popupClass: 'sigap-swal-popup',
+        toastClass: 'sigap-swal-toast sigap-swal-toast--success',
+        progressClass: 'sigap-swal-progress',
+        timer: 4200,
+    },
+    error: {
+        title: 'Terjadi Kesalahan',
+        confirmClass: 'sigap-swal-confirm sigap-swal-confirm--error',
+        popupClass: 'sigap-swal-popup sigap-swal-popup--error',
+        toastClass: 'sigap-swal-toast sigap-swal-toast--error',
+        progressClass: 'sigap-swal-progress sigap-swal-progress--error',
+        timer: null,
+    },
+    warning: {
+        title: 'Perhatian',
+        confirmClass: 'sigap-swal-confirm sigap-swal-confirm--warning',
+        popupClass: 'sigap-swal-popup sigap-swal-popup--warning',
+        toastClass: 'sigap-swal-toast sigap-swal-toast--warning',
+        progressClass: 'sigap-swal-progress sigap-swal-progress--warning',
+        timer: null,
+    },
+    info: {
+        title: 'Informasi',
+        confirmClass: 'sigap-swal-confirm',
+        popupClass: 'sigap-swal-popup',
+        toastClass: 'sigap-swal-toast sigap-swal-toast--info',
+        progressClass: 'sigap-swal-progress sigap-swal-progress--info',
+        timer: 4200,
+    },
+};
+
+let lastToastSignature = '';
+let lastToastAt = 0;
+
+window.Swal = Swal;
+
+window.SigapAlert = {
+    flash(type = 'info', message = '') {
+        const cleanMsg = String(message ?? '').trim();
+        if (!cleanMsg) return Promise.resolve();
+
+        const key = ALERT_META[type] ? type : 'info';
+        const meta = ALERT_META[key];
+
+        return Swal.fire({
+            icon: key,
+            title: meta.title,
+            text: cleanMsg,
+            heightAuto: false,
+            confirmButtonText: 'Mengerti',
+            showCloseButton: true,
+            timer: meta.timer ?? undefined,
+            timerProgressBar: Boolean(meta.timer),
+            buttonsStyling: false,
+            backdrop: 'rgba(15, 26, 20, 0.34)',
+            customClass: {
+                container: 'sigap-swal-backdrop',
+                popup: meta.popupClass,
+                title: 'sigap-swal-title',
+                htmlContainer: 'sigap-swal-html',
+                actions: 'sigap-swal-actions',
+                confirmButton: meta.confirmClass,
+                closeButton: 'sigap-swal-close',
+                timerProgressBar: meta.progressClass,
+            },
+            didOpen: (popup) => {
+                popup.addEventListener('mouseenter', Swal.stopTimer);
+                popup.addEventListener('mouseleave', Swal.resumeTimer);
+            },
+        });
+    },
+
+    validationErrors(errors = []) {
+        const list = Array.isArray(errors) ? errors.filter((e) => String(e ?? '').trim() !== '') : [];
+        if (!list.length) return Promise.resolve();
+
+        const esc = window.SigapMap.escapeHtml;
+        const itemsHtml = list.map((err) => `<li>${esc(err)}</li>`).join('');
+        const html = `
+            <p>Terdapat kesalahan pada data yang dikirim:</p>
+            <div class="sigap-swal-error-box">
+                <ul>${itemsHtml}</ul>
+            </div>
+        `;
+
+        return Swal.fire({
+            icon: 'error',
+            title: 'Periksa Kembali Data',
+            html,
+            heightAuto: false,
+            confirmButtonText: 'Perbaiki',
+            showCloseButton: true,
+            buttonsStyling: false,
+            backdrop: 'rgba(15, 26, 20, 0.34)',
+            customClass: {
+                container: 'sigap-swal-backdrop',
+                popup: ALERT_META.error.popupClass,
+                title: 'sigap-swal-title',
+                htmlContainer: 'sigap-swal-html',
+                actions: 'sigap-swal-actions',
+                confirmButton: ALERT_META.error.confirmClass,
+                closeButton: 'sigap-swal-close',
+            },
+        });
+    },
+
+    toast(type = 'info', message = '') {
+        const cleanMsg = String(message ?? '').trim();
+        if (!cleanMsg) return Promise.resolve();
+
+        const now = Date.now();
+        const sig = `${type}:${cleanMsg}`;
+        if (sig === lastToastSignature && now - lastToastAt < 350) {
+            return Promise.resolve();
+        }
+        lastToastSignature = sig;
+        lastToastAt = now;
+
+        const key = ALERT_META[type] ? type : 'info';
+        const meta = ALERT_META[key];
+
+        return Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: key,
+            title: cleanMsg,
+            showConfirmButton: false,
+            showCloseButton: true,
+            timer: key === 'error' || key === 'warning' ? 6000 : 4200,
+            timerProgressBar: true,
+            customClass: {
+                container: 'sigap-swal-toast-container',
+                popup: meta.toastClass,
+                title: 'sigap-swal-toast-title',
+                closeButton: 'sigap-swal-close',
+                timerProgressBar: meta.progressClass,
+            },
+            didOpen: (toast) => {
+                toast.addEventListener('mouseenter', Swal.stopTimer);
+                toast.addEventListener('mouseleave', Swal.resumeTimer);
+            },
+        });
+    },
+
+    async consumeFlash() {
+        const el = document.getElementById('sigap-flash-alerts');
+        if (!el || el.dataset.consumed === '1') return;
+        el.dataset.consumed = '1';
+
+        let alerts = [];
+        let errors = [];
+
+        try {
+            alerts = JSON.parse(el.dataset.alerts || '[]');
+            errors = JSON.parse(el.dataset.errors || '[]');
+        } catch (_) {
+            alerts = [];
+            errors = [];
+        }
+
+        for (const item of alerts) {
+            await this.flash(item?.type || 'info', item?.message || '');
+        }
+
+        if (errors.length > 0) {
+            await this.validationErrors(errors);
+        }
+    },
+};
+
+if (!window.__sigapAlertBound) {
+    window.__sigapAlertBound = true;
+
+    window.addEventListener('sigap-toast', (event) => {
+        const detail = event?.detail || {};
+        window.SigapAlert.toast(detail.type || 'info', detail.message || '');
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => window.SigapAlert.consumeFlash(), { once: true });
+    } else {
+        window.SigapAlert.consumeFlash();
+    }
+
+    document.addEventListener('livewire:navigated', () => {
+        window.SigapAlert.consumeFlash();
+    });
+}

@@ -114,37 +114,6 @@
             <x-card
                 title="Layanan Pintar SIGAP (API Nyata &amp; Batasan Peran)"
                 subtitle="Hubungkan API LLM nyata (OpenRouter, Google Gemini, OpenAI, Groq, atau endpoint OpenAI-Compatible) agar SIGAP menjawab seluruh pertanyaan dengan guardrail privasi &amp; hak akses."
-                x-data="{
-                    testing: false,
-                    testResult: null,
-                    provider: @js(old('ai_provider', $pengaturan['ai_provider'] ?? 'auto')),
-                    async runAiTest() {
-                        this.testing = true;
-                        this.testResult = null;
-                        try {
-                            const form = this.$el.closest('form');
-                            const res = await fetch(@js(route('admin.pengaturan.test-ai')), {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
-                                },
-                                body: JSON.stringify({
-                                    ai_provider: form.querySelector('[name=ai_provider]')?.value || 'auto',
-                                    ai_model: form.querySelector('[name=ai_model]')?.value || '',
-                                    ai_base_url: form.querySelector('[name=ai_base_url]')?.value || '',
-                                    ai_api_key: form.querySelector('[name=ai_api_key]')?.value || '',
-                                }),
-                            });
-                            this.testResult = await res.json();
-                        } catch (_) {
-                            this.testResult = { ok: false, message: 'Gagal menghubungi server pengujian.' };
-                        } finally {
-                            this.testing = false;
-                        }
-                    }
-                }"
             >
                 <x-slot:actions>
                     @if (($aiStatus['configured'] ?? false) && ($aiStatus['enabled'] ?? false))
@@ -163,7 +132,40 @@
                     @endif
                 </x-slot:actions>
 
-                <div class="space-y-4">
+                <div
+                    class="space-y-4"
+                    x-data="{
+                        testing: false,
+                        testResult: null,
+                        provider: @js(old('ai_provider', $pengaturan['ai_provider'] ?? 'auto')),
+                        async runAiTest() {
+                            this.testing = true;
+                            this.testResult = null;
+                            try {
+                                const form = this.$el.closest('form');
+                                const res = await fetch(@js(route('admin.pengaturan.test-ai')), {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+                                    },
+                                    body: JSON.stringify({
+                                        ai_provider: form.querySelector('[name=ai_provider]')?.value || 'auto',
+                                        ai_model: form.querySelector('[name=ai_model]')?.value || '',
+                                        ai_base_url: form.querySelector('[name=ai_base_url]')?.value || '',
+                                        ai_api_key: form.querySelector('[name=ai_api_key]')?.value || '',
+                                    }),
+                                });
+                                this.testResult = await res.json();
+                            } catch (_) {
+                                this.testResult = { ok: false, message: 'Gagal menghubungi server pengujian.' };
+                            } finally {
+                                this.testing = false;
+                            }
+                        }
+                    }"
+                >
                     <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08]">
                         <div>
                             <p class="text-xs font-bold text-ink">Aktifkan API AI Nyata pada SIGAP</p>
@@ -250,6 +252,203 @@
                             :class="testResult.ok ? 'bg-success/10 ring-success/25 text-success' : 'bg-danger/10 ring-danger/25 text-danger'"
                             class="p-3 rounded-xl ring-1 text-xs font-medium"
                             x-text="testResult.message"
+                        ></div>
+                    </template>
+                </div>
+            </x-card>
+
+            {{-- Konfigurasi WhatsApp API (Notifikasi & Tautan Surat Setelah RT Approve & Kades Terbitkan) --}}
+            <x-card
+                title="WhatsApp Gateway API (Notifikasi & Tautan Surat)"
+                subtitle="Kirim otomatis notifikasi berisi tautan langsung unduh PDF (atau lampiran file bila diaktifkan) ke WhatsApp pemohon saat Ketua RT menyetujui pengantar dan saat Kepala Desa menerbitkan surat resmi."
+            >
+                <x-slot:actions>
+                    @if (($waStatus['configured'] ?? false) && ($waStatus['enabled'] ?? false))
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/15 text-success text-xs font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>
+                            Aktif: {{ $waStatus['label'] }}
+                        </span>
+                    @elseif (! ($waStatus['enabled'] ?? true))
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning/15 text-warning text-xs font-semibold">
+                            Dinonaktifkan
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-softer text-ink-soft text-xs font-semibold">
+                            Token WA Belum Diisi
+                        </span>
+                    @endif
+                </x-slot:actions>
+
+                <div
+                    class="space-y-4"
+                    x-data="{
+                        testingWa: false,
+                        waTestResult: null,
+                        waProvider: @js(old('wa_provider', $pengaturan['wa_provider'] ?? config('services.whatsapp.provider', 'auto'))),
+                        waTestPhone: '',
+                        async runWaTest() {
+                            this.testingWa = true;
+                            this.waTestResult = null;
+                            try {
+                                const form = this.$el.closest('form');
+                                const res = await fetch(@js(route('admin.pengaturan.test-whatsapp')), {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '',
+                                    },
+                                    body: JSON.stringify({
+                                        wa_provider: form.querySelector('[name=wa_provider]')?.value || 'auto',
+                                        wa_base_url: form.querySelector('[name=wa_base_url]')?.value || '',
+                                        wa_phone_number_id: form.querySelector('[name=wa_phone_number_id]')?.value || '',
+                                        wa_custom_url: form.querySelector('[name=wa_custom_url]')?.value || '',
+                                        wa_token: form.querySelector('[name=wa_token]')?.value || '',
+                                        wa_send_attachment: form.querySelector('input[type=checkbox][name=wa_send_attachment]')?.checked ? '1' : '0',
+                                        wa_test_phone: this.waTestPhone,
+                                    }),
+                                });
+                                this.waTestResult = await res.json();
+                            } catch (_) {
+                                this.waTestResult = { ok: false, message: 'Gagal menghubungi server pengujian WhatsApp.' };
+                            } finally {
+                                this.testingWa = false;
+                            }
+                        }
+                    }"
+                >
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-primary-softer/70 ring-1 ring-primary/[0.08]">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                            <input type="hidden" name="wa_enabled" value="0">
+                            <input type="checkbox" name="wa_enabled" value="1" @checked(old('wa_enabled', ($pengaturan['wa_enabled'] ?? '1') !== '0')) class="w-4 h-4 rounded border-primary/30 text-primary">
+                            <span>Aktifkan WhatsApp API</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                            <input type="hidden" name="wa_send_on_rt_approve" value="0">
+                            <input type="checkbox" name="wa_send_on_rt_approve" value="1" @checked(old('wa_send_on_rt_approve', ($pengaturan['wa_send_on_rt_approve'] ?? '1') !== '0')) class="w-4 h-4 rounded border-primary/30 text-primary">
+                            <span>Kirim WA Saat RT Approve</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                            <input type="hidden" name="wa_send_on_kades_terbit" value="0">
+                            <input type="checkbox" name="wa_send_on_kades_terbit" value="1" @checked(old('wa_send_on_kades_terbit', ($pengaturan['wa_send_on_kades_terbit'] ?? '1') !== '0')) class="w-4 h-4 rounded border-primary/30 text-primary">
+                            <span>Kirim WA Saat Kades Terbitkan</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
+                            <input type="hidden" name="wa_send_attachment" value="0">
+                            <input type="checkbox" name="wa_send_attachment" value="1" @checked(old('wa_send_attachment', ($pengaturan['wa_send_attachment'] ?? (config('services.whatsapp.send_attachment', false) ? '1' : '0')) !== '0')) class="w-4 h-4 rounded border-primary/30 text-primary">
+                            <span>Lampirkan File PDF (Nonaktif = Link Saja)</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div>
+                            <x-select label="Penyedia WA Gateway" name="wa_provider" x-on:change="waProvider = $event.target.value">
+                                @php
+                                    $curWaProv = old('wa_provider', $pengaturan['wa_provider'] ?? config('services.whatsapp.provider', 'auto'));
+                                    $waHasEnv = ! empty($waHasEnvToken);
+                                    $waTokenSet = ! empty($waHasSavedToken) || $waHasEnv;
+                                    $waTokenLabelSuffix = ! empty($waHasSavedToken)
+                                        ? 'Tersimpan Terenkripsi'
+                                        : ($waHasEnv ? 'Tersimpan di .env' : 'Isi Token / Key');
+                                @endphp
+                                <option value="auto" @selected($curWaProv === 'auto')>Otomatis (Deteksi URL)</option>
+                                <option value="fonnte" @selected($curWaProv === 'fonnte')>Fonnte (api.fonnte.com)</option>
+                                <option value="meta" @selected($curWaProv === 'meta')>Meta WhatsApp Cloud API</option>
+                                <option value="wablas" @selected($curWaProv === 'wablas')>Wablas Gateway</option>
+                                <option value="custom" @selected($curWaProv === 'custom')>Custom Gateway URL</option>
+                            </x-select>
+                        </div>
+
+                        <div>
+                            <x-input
+                                label="WA API Token ({{ $waTokenLabelSuffix }})"
+                                name="wa_token"
+                                type="password"
+                                autocomplete="new-password"
+                                placeholder="{{ $waTokenSet ? '•••••••••••• (kosongkan jika tidak ubah)' : 'Token Fonnte / EAAB... Meta Cloud API' }}"
+                            />
+                            @if (! empty($waHasSavedToken))
+                                <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-danger cursor-pointer">
+                                    <input type="checkbox" name="wa_clear_token" value="1" class="rounded border-danger/40 text-danger">
+                                    <span>Hapus Token WA tersimpan dari database</span>
+                                </label>
+                            @elseif ($waHasEnv)
+                                <p class="mt-1.5 text-[11px] text-success">Menggunakan <code class="font-mono">WA_TOKEN</code> dari file <code class="font-mono">.env</code> (atau isi form ini untuk override terenkripsi di database).</p>
+                            @endif
+                        </div>
+
+                        <x-input
+                            label="Phone Number ID (Wajib untuk Meta API)"
+                            name="wa_phone_number_id"
+                            :value="old('wa_phone_number_id', $pengaturan['wa_phone_number_id'] ?? config('services.whatsapp.phone_number_id', ''))"
+                            placeholder="Kosongkan jika pakai Fonnte"
+                        />
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <x-input
+                            label="Base URL API (Opsional)"
+                            name="wa_base_url"
+                            type="url"
+                            :value="old('wa_base_url', $pengaturan['wa_base_url'] ?? config('services.whatsapp.base_url', ''))"
+                            placeholder="Fonnte: https://api.fonnte.com/send · Meta: https://graph.facebook.com/v18.0"
+                        />
+                        <div x-show="waProvider === 'custom' || waProvider === 'wablas'" x-cloak>
+                            <x-input
+                                label="Endpoint Custom Gateway (Opsional)"
+                                name="wa_custom_url"
+                                type="url"
+                                :value="old('wa_custom_url', $pengaturan['wa_custom_url'] ?? config('services.whatsapp.custom_url', ''))"
+                                placeholder="https://gateway-anda.desa.id/api/send-document"
+                            />
+                        </div>
+                    </div>
+
+                    <div x-show="waProvider === 'fonnte'" class="rounded-2xl bg-surface-subtle/90 ring-1 ring-primary/10 p-4 text-xs text-ink-soft space-y-1.5">
+                        <p class="font-semibold text-ink flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-4 h-4 text-primary"></i>
+                            <span>Panduan Cepat Setup Fonnte (1 Token)</span>
+                        </p>
+                        <ol class="list-decimal list-inside space-y-1 leading-relaxed">
+                            <li>Daftar / masuk di <a href="https://md.fonnte.com" target="_blank" rel="noopener" class="text-primary font-semibold underline">md.fonnte.com</a>, buka menu <strong>Device → Add Device</strong>.</li>
+                            <li>Klik <strong>Connect</strong> lalu scan QR Code memakai menu <em>Perangkat Tertaut</em> di WhatsApp HP Anda sampai status perangkat <strong>Connected</strong>.</li>
+                            <li>Salin kode pada tombol <strong>Token</strong> device, lalu tempel ke kolom <strong>WA API Token</strong> di atas (atau ke <code class="font-mono">WA_TOKEN=</code> di <code class="font-mono">.env</code>) dan simpan.</li>
+                            <li>Masukkan nomor HP uji coba Anda di bawah lalu klik <strong>Uji Koneksi / Kirim WA</strong> untuk verifikasi pesan masuk.</li>
+                        </ol>
+                        <p class="text-[11px] text-ink-soft/80 pt-0.5">
+                            Catatan: Mode default mengirim pesan teks rapi berisi tautan unduh PDF langsung (kompatibel penuh dengan paket Free Fonnte). Centang opsi <em>Lampirkan File PDF</em> di atas hanya jika device Fonnte memakai paket berbayar atau memakai Meta Cloud API.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-primary/[0.06]">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input
+                                type="text"
+                                x-model="waTestPhone"
+                                placeholder="No. WA uji coba (mis. 08123456789)"
+                                class="h-9 px-3.5 rounded-full bg-primary-softer/70 ring-1 ring-primary/15 text-xs text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35"
+                            >
+                            <button
+                                type="button"
+                                @click="runWaTest()"
+                                :disabled="testingWa"
+                                class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white ring-1 ring-primary/20 text-xs font-semibold text-primary hover:bg-primary-light/60 disabled:opacity-50 transition cursor-pointer"
+                            >
+                                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                <span x-text="testingWa ? 'Mengirim uji WA...' : 'Uji Koneksi / Kirim WA'"></span>
+                            </button>
+                        </div>
+
+                        <x-button type="submit" variant="primary" size="md" icon="save">
+                            Simpan Semua Pengaturan
+                        </x-button>
+                    </div>
+
+                    <template x-if="waTestResult">
+                        <div
+                            :class="waTestResult.ok ? 'bg-success/10 ring-success/25 text-success' : 'bg-danger/10 ring-danger/25 text-danger'"
+                            class="p-3 rounded-xl ring-1 text-xs font-medium"
+                            x-text="waTestResult.message"
                         ></div>
                     </template>
                 </div>

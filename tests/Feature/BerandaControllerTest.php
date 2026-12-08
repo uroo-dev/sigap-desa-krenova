@@ -223,4 +223,15 @@ class BerandaControllerTest extends TestCase
         $this->assertStringNotContainsString('kades.private@sigap.test', $html);
         $this->assertStringNotContainsString('197001012000011001', $html);
     }
+
+    public function test_public_pages_render_batik_background_without_particles(): void
+    {
+        foreach ([route('home'), route('publik.peta'), route('publik.informasi'), route('publik.laporan')] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+
+            $this->assertStringContainsString('sigap-batik-surface', $html);
+            $this->assertStringContainsString('batik-bg.jpg', $html);
+            $this->assertStringNotContainsString('sigap-particles', $html);
+        }
+    }
 }

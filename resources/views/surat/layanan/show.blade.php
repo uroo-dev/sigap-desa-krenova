@@ -6,19 +6,19 @@
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <x-button :href="route('surat.layanan.index')" variant="outline" size="sm" icon="arrow-left">
+                <x-button :href="route('surat.layanan.index')" variant="outline" size="sm" icon="arrow-left" class="bg-white">
                     Kembali ke Layanan Surat
                 </x-button>
-                <h1 class="font-heading text-2xl font-extrabold tracking-tightest text-ink mt-2">
+                <h1 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tightest text-ink mt-2.5">
                     {{ $surat->jenis?->nama ?? 'Surat Keterangan' }}
                 </h1>
-                <p class="text-xs text-ink-soft">
+                <p class="text-sm text-[#283830] mt-0.5">
                     Periksa kecocokan data yang telah dikirim bersama pratinjau dokumen PDF DomPDF resmi.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <x-button :href="route('surat.layanan.pdf', $surat)" target="_blank" variant="secondary" size="md" icon="external-link">
+                <x-button :href="route('surat.layanan.pdf', $surat)" target="_blank" variant="secondary" size="md" icon="external-link" class="bg-white">
                     Buka PDF Penuh
                 </x-button>
                 <x-button :href="route('surat.layanan.pdf', ['surat' => $surat, 'download' => 1])" variant="primary" size="md" icon="download">
@@ -99,7 +99,7 @@
                         <iframe
                             src="{{ route('surat.layanan.pdf', $surat) }}"
                             title="Pratinjau PDF Surat #{{ $surat->id }}"
-                            class="w-full h-[680px] bg-white"
+                            class="w-full h-[440px] sm:h-[560px] lg:h-[680px] bg-white"
                         ></iframe>
                     </div>
                 </x-card>

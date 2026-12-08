@@ -1,6 +1,9 @@
+@props(['hasMobileBottomNav' => false])
+
 @unless (request()->routeIs('sigap.chat'))
 @php
     $clientConfig = app(\App\Services\SigapAssistantService::class)->getClientConfig(auth()->user());
+    $mobileBottomClass = $hasMobileBottomNav ? 'bottom-20 lg:bottom-8' : 'bottom-5 sm:bottom-8';
 @endphp
 
 <div
@@ -15,7 +18,7 @@
         x-show="activeGuide"
         x-cloak
         x-transition
-        class="fixed bottom-24 right-5 sm:bottom-8 sm:right-8 left-4 sm:left-auto sm:w-[400px] z-40 rounded-2xl bg-white/95 backdrop-blur-xl ring-2 ring-primary/25 shadow-lift p-4 space-y-3"
+        class="fixed {{ $mobileBottomClass }} right-4 sm:right-8 left-4 sm:left-auto sm:w-[400px] z-40 rounded-2xl bg-white/95 backdrop-blur-xl ring-2 ring-primary/25 shadow-lift p-4 space-y-3"
         role="region"
         aria-label="Panduan langkah demi langkah SIGAP"
     >
@@ -72,22 +75,22 @@
         </div>
     </div>
 
-    {{-- Floating Launcher Button (Logo SIGAP & berjarak lega dari sudut bawah) --}}
+    {{-- Floating Launcher Button (Hanya lingkaran logo SIGAP untuk mobile & desktop) --}}
     <button
         type="button"
         x-show="!open && !activeGuide"
         x-cloak
         @click="toggleOpen()"
-        class="group fixed bottom-24 right-5 sm:bottom-8 sm:right-8 z-40 inline-flex items-center gap-2.5 h-12 pl-2.5 pr-4 sm:pr-5 rounded-full bg-gradient-to-r from-primary-dark via-primary to-primary-mid text-white shadow-lift ring-2 ring-white/85 hover:shadow-green hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer"
+        title="Tanya SIGAP"
         aria-label="Buka SIGAP"
+        class="group fixed {{ $mobileBottomClass }} right-4 sm:right-8 z-40 inline-flex items-center justify-center w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] p-1 rounded-full bg-gradient-to-br from-primary-dark via-primary to-primary-mid shadow-lift ring-2 ring-white/90 hover:shadow-green hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer"
     >
         <img
             src="{{ asset('images/logo/sigap.png') }}"
             alt="Logo SIGAP"
-            class="w-8 h-8 rounded-full bg-white p-0.5 ring-1 ring-white/60 object-contain shrink-0"
+            class="w-full h-full rounded-full bg-white p-1 object-contain transition-transform duration-200 group-hover:scale-105"
         >
-        <span class="text-xs sm:text-sm font-bold tracking-tight">Tanya SIGAP</span>
-        <span class="w-2 h-2 rounded-full bg-secondary animate-pulse shrink-0"></span>
+        <span class="sr-only">Tanya SIGAP</span>
     </button>
 
     {{-- Compact Floating Chat Panel (dengan tombol Perbesar ke Halaman Penuh /tanya-sigap) --}}
@@ -95,7 +98,7 @@
         x-show="open"
         x-cloak
         x-transition
-        class="fixed bottom-24 right-4 left-4 sm:left-auto sm:bottom-8 sm:right-8 sm:w-[430px] h-[560px] max-h-[78dvh] z-50 rounded-[24px] flex flex-col bg-white/95 backdrop-blur-2xl ring-1 ring-primary/15 shadow-lift overflow-hidden"
+        class="fixed {{ $mobileBottomClass }} right-4 left-4 sm:left-auto sm:right-8 sm:w-[430px] h-[560px] max-h-[78dvh] z-50 rounded-[24px] flex flex-col bg-white/95 backdrop-blur-2xl ring-1 ring-primary/15 shadow-lift overflow-hidden"
         role="dialog"
         aria-label="SIGAP"
     >

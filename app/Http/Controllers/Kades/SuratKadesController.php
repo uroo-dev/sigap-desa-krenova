@@ -245,16 +245,28 @@ class SuratKadesController extends Controller
             'url' => route('surat.layanan.show', $surat),
         ]);
 
-        // Kirim notifikasi WhatsApp untuk surat diterbitkan
-        if ($tipe === 'success' && str_contains(strtolower($judul), 'diterbitkan')) {
+        // Kirim notifikasi & PDF resmi WhatsApp untuk surat diterbitkan
+        if ($tipe === 'success' && str_contains(strtolower($judul), 'diterbitkan') && $this->whatsappService->shouldSendOnKadesTerbit()) {
+            $surat->loadMissing(['user.warga', 'jenis']);
             $user = $surat->user;
-            if ($user && filled($user->no_hp)) {
+            $phone = $user?->no_hp ?: $user?->warga?->no_hp;
+            if ($user && filled($phone)) {
+                $pdfBytes = null;
+                if ($this->whatsappService->shouldSendAttachment()) {
+                    $pdfBytes = (filled($surat->file_pdf) && Storage::disk('public')->exists($surat->file_pdf))
+                        ? Storage::disk('public')->get($surat->file_pdf)
+                        : $this->suratService->renderPdfBytes($surat);
+                }
+
                 $this->whatsappService->sendSuratTerbitkanNotifikasi(
-                    $user->no_hp,
+                    (string) $phone,
                     $user->name,
                     $surat->nomor_surat ?? '-',
                     $surat->jenis?->nama ?? 'Surat',
-                    route('surat.layanan.show', $surat)
+                    route('surat.layanan.show', $surat),
+                    $pdfBytes,
+                    filled($surat->file_pdf) ? basename($surat->file_pdf) : null,
+                    route('surat.layanan.pdf', ['surat' => $surat, 'download' => 1])
                 );
             }
         }
