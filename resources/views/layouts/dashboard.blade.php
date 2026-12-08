@@ -116,7 +116,6 @@
                             ['label' => 'Kategori Laporan', 'href' => route('admin.kategori-laporan.index'), 'prefix' => '/admin/kategori-laporan', 'exact' => false, 'icon' => 'clipboard-list', 'perm' => 'admin.kategori_laporan.view'],
                             ['label' => 'Jenis & Template Surat', 'href' => route('admin.jenis-surat.index'), 'prefix' => '/admin/jenis-surat', 'exact' => false, 'icon' => 'file-text', 'perm' => 'admin.jenis_surat.view'],
                             ['label' => 'Pengajuan & Arsip Surat', 'href' => route('admin.surat.index'), 'prefix' => '/admin/surat', 'exact' => false, 'icon' => 'archive', 'perm' => 'admin.surat.view'],
-                            ['label' => 'Layanan Form Surat', 'href' => route('surat.layanan.index'), 'prefix' => '/layanan-surat', 'exact' => false, 'icon' => 'file-check', 'perm' => 'admin.surat.view|admin.dashboard.view'],
                             ['label' => 'Monitoring Laporan', 'href' => route('admin.laporan.index'), 'prefix' => '/admin/laporan', 'exact' => false, 'icon' => 'eye', 'perm' => 'admin.laporan.view'],
                         ],
                         'SISTEM & PUBLIKASI' => [
