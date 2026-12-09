@@ -426,7 +426,7 @@
                                 type="text"
                                 x-model="waTestPhone"
                                 placeholder="No. WA uji coba (mis. 08123456789)"
-                                class="h-9 px-3.5 rounded-full bg-primary-softer/70 ring-1 ring-primary/15 text-xs text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35"
+                                class="h-9 px-4 rounded-full bg-primary-softer/70 ring-1 ring-primary/15 text-xs text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35"
                             >
                             <button
                                 type="button"

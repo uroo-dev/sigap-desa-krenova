@@ -57,7 +57,7 @@
             placeholder="81234567890"
             maxlength="18"
             {{ $attributes->merge([
-                'class' => 'min-w-0 flex-1 h-10 px-4 rounded-full bg-white/90 text-sm text-ink placeholder-ink-muted ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all '
+                'class' => 'min-w-0 flex-1 h-10 px-5 rounded-full bg-white/90 text-sm text-ink placeholder-ink-muted ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all '
                     .($errors->has($dotName) ? 'ring-danger/50' : 'ring-primary/[0.12]'),
             ]) }}
         >
@@ -79,13 +79,13 @@
     >
         <div class="p-2 border-b border-primary/[0.06]">
             <div class="relative">
-                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-muted"></i>
+                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-muted"></i>
                 <input
                     type="search"
                     x-ref="search"
                     x-model="query"
                     placeholder="Cari negara atau kode (+62)..."
-                    class="w-full h-9 pl-8 pr-3 rounded-full bg-primary-softer/70 text-xs text-ink placeholder-ink-muted ring-1 ring-primary/[0.08] focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    class="w-full h-9 pl-9 pr-4 rounded-full bg-primary-softer/70 text-xs text-ink placeholder-ink-muted ring-1 ring-primary/[0.08] focus:outline-none focus:ring-2 focus:ring-primary/30"
                     aria-label="Cari negara"
                 >
             </div>

@@ -135,7 +135,7 @@
                 </div>
 
                 <div class="col-span-1 lg:col-span-3">
-                    <select name="kategori" class="w-full h-10 px-3.5 rounded-full bg-[#F5F9F6] ring-1 ring-primary/[0.16] text-xs sm:text-sm text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35">
+                    <select name="kategori" class="w-full h-10 px-4 rounded-full bg-[#F5F9F6] ring-1 ring-primary/[0.16] text-xs sm:text-sm text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35">
                         <option value="">Semua Kategori</option>
                         @foreach ($categories ?? collect() as $kat)
                             <option value="{{ $kat->id }}" @selected(($kategoriFilter ?? null) === $kat->id)>{{ $kat->nama }}</option>
@@ -144,7 +144,7 @@
                 </div>
 
                 <div class="col-span-1 lg:col-span-2">
-                    <select name="rt" class="w-full h-10 px-3.5 rounded-full bg-[#F5F9F6] ring-1 ring-primary/[0.16] text-xs sm:text-sm text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35">
+                    <select name="rt" class="w-full h-10 px-4 rounded-full bg-[#F5F9F6] ring-1 ring-primary/[0.16] text-xs sm:text-sm text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/35">
                         <option value="">Semua RT</option>
                         @foreach ($rts ?? collect() as $rt)
                             <option value="{{ $rt->id }}" @selected(($rtFilter ?? null) === $rt->id)>{{ $rt->nama }}</option>

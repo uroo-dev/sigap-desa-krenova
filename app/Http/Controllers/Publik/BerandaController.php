@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Publik;
 
-use App\Enums\JabatanAparatur;
 use App\Enums\LaporanStatus;
 use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
-use App\Models\AparaturDesa;
 use App\Models\Berita;
 use App\Models\FasilitasDesa;
 use App\Models\Keluarga;
@@ -17,7 +15,6 @@ use App\Models\Surat;
 use App\Models\Warga;
 use App\Models\Wilayah;
 use App\Services\StrukturPemerintahanService;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class BerandaController extends Controller
@@ -28,9 +25,9 @@ class BerandaController extends Controller
 
         $pengumuman = PengumumanDesa::aktif()
             ->semua()
-            ->with('publishedBy:id,name')
+            ->with(['publishedBy:id,name', 'rt:id,nama'])
             ->latest('published_at')
-            ->take(5)
+            ->take(6)
             ->get();
 
         $dusunItems = Wilayah::where('tipe', 'dusun')->orderBy('nama')->get(['id', 'nama', 'kode', 'luas_ha']);

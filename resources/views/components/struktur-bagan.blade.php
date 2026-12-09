@@ -382,14 +382,14 @@
             </div>
         </div>
 
-        {{-- TAMPILAN BAGAN MOBILE & TABLET (< lg): Pohon Vertikal Terstruktur --}}
-        <div class="lg:hidden space-y-5">
+        {{-- TAMPILAN BAGAN MOBILE & TABLET (< lg): Pohon Vertikal Terstruktur & Kompak --}}
+        <div class="lg:hidden space-y-3.5 sm:space-y-5">
             {{-- 1. Pimpinan --}}
-            <div class="space-y-2.5">
+            <div class="space-y-2">
                 <p class="text-[10.5px] font-bold uppercase tracking-[0.08em] text-primary">1. Pimpinan Pemerintahan</p>
                 @foreach ($pimpinan as $slot)
                     @forelse ($slot['members'] as $member)
-                        <div class="rounded-2xl bg-primary-dark bg-gradient-to-br from-primary-dark to-primary text-white p-4 sigap-shadow-green-card flex items-center justify-between gap-3">
+                        <div class="rounded-2xl bg-primary-dark bg-gradient-to-br from-primary-dark to-primary text-white p-3.5 sm:p-4 sigap-shadow-green-card flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
                                 {!! $renderMemberAvatar($member, true) !!}
                                 <div class="min-w-0">
@@ -402,7 +402,7 @@
                             @endif
                         </div>
                     @empty
-                        <div class="rounded-2xl border border-dashed border-primary/30 bg-white p-3.5 text-xs text-[#4A5A52] flex items-center justify-between">
+                        <div class="rounded-2xl border border-dashed border-primary/30 bg-white p-3 text-xs text-[#4A5A52] flex items-center justify-between">
                             <span>{{ $slot['nama'] }} — Belum terisi</span>
                             @if ($isAdmin && $slot['id'])
                                 <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
@@ -413,114 +413,122 @@
             </div>
 
             {{-- 2. Sekretariat & 3. Pelaksana Teknis & 4. Kewilayahan --}}
-            <div class="pl-4 border-l-2 border-primary/30 space-y-5">
+            <div class="pl-3 sm:pl-4 border-l-2 border-primary/30 space-y-3.5 sm:space-y-5">
                 @if ($sekdes || $sekretariatChildren->isNotEmpty())
-                    <div class="space-y-2.5">
+                    <div class="space-y-2">
                         <p class="text-[10.5px] font-bold uppercase tracking-[0.08em] text-primary">2. Sekretariat Desa</p>
-                        @foreach (collect([$sekdes])->filter()->concat($sekretariatChildren) as $slot)
-                            @forelse ($slot['members'] as $member)
-                                <div class="rounded-2xl sigap-batik-card p-3.5 flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        {!! $renderMemberAvatar($member, false) !!}
-                                        <div class="min-w-0">
-                                            <span class="inline-block px-2 py-0.5 rounded-full bg-[#EAF3ED] text-primary text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
-                                            <h5 class="font-heading text-xs font-bold text-ink mt-1 truncate">{{ $member['nama'] }}</h5>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach (collect([$sekdes])->filter()->concat($sekretariatChildren) as $slot)
+                                @forelse ($slot['members'] as $member)
+                                    <div class="rounded-xl sm:rounded-2xl sigap-batik-card p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            {!! $renderMemberAvatar($member, false) !!}
+                                            <div class="min-w-0">
+                                                <span class="inline-block px-2 py-0.5 rounded-full bg-[#EAF3ED] text-primary text-[9.5px] sm:text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
+                                                <h5 class="font-heading text-xs font-bold text-ink mt-0.5 sm:mt-1 truncate">{{ $member['nama'] }}</h5>
+                                            </div>
                                         </div>
+                                        @if ($isAdmin)
+                                            <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
+                                        @endif
                                     </div>
-                                    @if ($isAdmin)
-                                        <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
-                                    @endif
-                                </div>
-                            @empty
-                                <div class="rounded-xl border border-dashed border-primary/25 bg-white/80 px-3 py-2.5 text-xs text-[#4A5A52] flex justify-between">
-                                    <span>{{ $slot['nama'] }} — Belum terisi</span>
-                                    @if ($isAdmin && $slot['id'])
-                                        <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
-                                    @endif
-                                </div>
-                            @endforelse
-                        @endforeach
+                                @empty
+                                    <div class="rounded-xl border border-dashed border-primary/25 bg-white/80 px-3 py-2 text-xs text-[#4A5A52] flex justify-between">
+                                        <span>{{ $slot['nama'] }} — Belum terisi</span>
+                                        @if ($isAdmin && $slot['id'])
+                                            <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
+                                        @endif
+                                    </div>
+                                @endforelse
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 
                 @if ($teknis->isNotEmpty())
-                    <div class="space-y-2.5">
+                    <div class="space-y-2">
                         <p class="text-[10.5px] font-bold uppercase tracking-[0.08em] text-primary">3. Pelaksana Teknis (Kasi)</p>
-                        @foreach ($teknis as $slot)
-                            @forelse ($slot['members'] as $member)
-                                <div class="rounded-2xl sigap-batik-card p-3.5 flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        {!! $renderMemberAvatar($member, false) !!}
-                                        <div class="min-w-0">
-                                            <span class="inline-block px-2 py-0.5 rounded-full bg-[#EAF3ED] text-primary text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
-                                            <h5 class="font-heading text-xs font-bold text-ink mt-1 truncate">{{ $member['nama'] }}</h5>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach ($teknis as $slot)
+                                @forelse ($slot['members'] as $member)
+                                    <div class="rounded-xl sm:rounded-2xl sigap-batik-card p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            {!! $renderMemberAvatar($member, false) !!}
+                                            <div class="min-w-0">
+                                                <span class="inline-block px-2 py-0.5 rounded-full bg-[#EAF3ED] text-primary text-[9.5px] sm:text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
+                                                <h5 class="font-heading text-xs font-bold text-ink mt-0.5 sm:mt-1 truncate">{{ $member['nama'] }}</h5>
+                                            </div>
                                         </div>
+                                        @if ($isAdmin)
+                                            <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
+                                        @endif
                                     </div>
-                                    @if ($isAdmin)
-                                        <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
-                                    @endif
-                                </div>
-                            @empty
-                                <div class="rounded-xl border border-dashed border-primary/25 bg-white/80 px-3 py-2.5 text-xs text-[#4A5A52] flex justify-between">
-                                    <span>{{ $slot['nama'] }} — Belum terisi</span>
-                                    @if ($isAdmin && $slot['id'])
-                                        <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
-                                    @endif
-                                </div>
-                            @endforelse
-                        @endforeach
+                                @empty
+                                    <div class="rounded-xl border border-dashed border-primary/25 bg-white/80 px-3 py-2 text-xs text-[#4A5A52] flex justify-between">
+                                        <span>{{ $slot['nama'] }} — Belum terisi</span>
+                                        @if ($isAdmin && $slot['id'])
+                                            <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
+                                        @endif
+                                    </div>
+                                @endforelse
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 
                 @if ($kadus->isNotEmpty())
-                    <div class="space-y-2.5">
+                    <div class="space-y-2">
                         <p class="text-[10.5px] font-bold uppercase tracking-[0.08em] text-primary">4. Pelaksana Kewilayahan (Kadus)</p>
-                        @foreach ($kadus as $slot)
-                            @foreach ($slot['members'] as $member)
-                                <div class="rounded-2xl sigap-batik-card p-3.5 flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        {!! $renderMemberAvatar($member, false) !!}
-                                        <div class="min-w-0">
-                                            <span class="inline-block px-2 py-0.5 rounded-full bg-[#EAF3ED] text-primary text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
-                                            <h5 class="font-heading text-xs font-bold text-ink mt-1 truncate">{{ $member['nama'] }}</h5>
-                                            <p class="text-[11px] text-[#35443C]">{{ $member['wilayah'] ?? '-' }}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach ($kadus as $slot)
+                                @foreach ($slot['members'] as $member)
+                                    <div class="rounded-xl sm:rounded-2xl sigap-batik-card p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            {!! $renderMemberAvatar($member, false) !!}
+                                            <div class="min-w-0">
+                                                <span class="inline-block px-2 py-0.5 rounded-full bg-[#EAF3ED] text-primary text-[9.5px] sm:text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
+                                                <h5 class="font-heading text-xs font-bold text-ink mt-0.5 sm:mt-1 truncate">{{ $member['nama'] }}</h5>
+                                                <p class="text-[10.5px] sm:text-[11px] text-[#35443C] truncate">{{ $member['wilayah'] ?? '-' }}</p>
+                                            </div>
                                         </div>
+                                        @if ($isAdmin)
+                                            <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
+                                        @endif
                                     </div>
-                                    @if ($isAdmin)
-                                        <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
-                                    @endif
-                                </div>
+                                @endforeach
                             @endforeach
-                        @endforeach
+                        </div>
                     </div>
                 @endif
 
                 @if ($tambahan->isNotEmpty())
-                    <div class="space-y-2.5">
+                    <div class="space-y-2">
                         <p class="text-[10.5px] font-bold uppercase tracking-[0.08em] text-primary">5. Kelembagaan &amp; Pengurus Tambahan</p>
-                        @foreach ($tambahan as $slot)
-                            @forelse ($slot['members'] as $member)
-                                <div class="rounded-2xl sigap-batik-card p-3.5 flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        {!! $renderMemberAvatar($member, false) !!}
-                                        <div class="min-w-0">
-                                            <span class="inline-block px-2 py-0.5 rounded-full bg-secondary-light text-primary text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
-                                            <h5 class="font-heading text-xs font-bold text-ink mt-1 truncate">{{ $member['nama'] }}</h5>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach ($tambahan as $slot)
+                                @forelse ($slot['members'] as $member)
+                                    <div class="rounded-xl sm:rounded-2xl sigap-batik-card p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            {!! $renderMemberAvatar($member, false) !!}
+                                            <div class="min-w-0">
+                                                <span class="inline-block px-2 py-0.5 rounded-full bg-secondary-light text-primary text-[9.5px] sm:text-[10px] font-bold uppercase">{{ $slot['nama'] }}</span>
+                                                <h5 class="font-heading text-xs font-bold text-ink mt-0.5 sm:mt-1 truncate">{{ $member['nama'] }}</h5>
+                                            </div>
                                         </div>
+                                        @if ($isAdmin)
+                                            <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
+                                        @endif
                                     </div>
-                                    @if ($isAdmin)
-                                        <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="text-xs font-semibold text-primary shrink-0">Edit</a>
-                                    @endif
-                                </div>
-                            @empty
-                                <div class="rounded-xl border border-dashed border-primary/25 bg-white/80 px-3 py-2.5 text-xs text-[#4A5A52] flex justify-between">
-                                    <span>{{ $slot['nama'] }} — Belum terisi</span>
-                                    @if ($isAdmin && $slot['id'])
-                                        <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
-                                    @endif
-                                </div>
-                            @endforelse
-                        @endforeach
+                                @empty
+                                    <div class="rounded-xl border border-dashed border-primary/25 bg-white/80 px-3 py-2 text-xs text-[#4A5A52] flex justify-between">
+                                        <span>{{ $slot['nama'] }} — Belum terisi</span>
+                                        @if ($isAdmin && $slot['id'])
+                                            <a href="{{ route('admin.aparatur.create', ['struktur_jabatan_id' => $slot['id']]) }}" wire:navigate class="text-primary font-semibold">+ Isi</a>
+                                        @endif
+                                    </div>
+                                @endforelse
+                            @endforeach
+                        </div>
                     </div>
                 @endif
             </div>
@@ -528,15 +536,15 @@
 
         {{-- SUB-BAGAN KEWILAYAHAN: KETUA RW & KETUA RT --}}
         @if ($rwRtMembers->isNotEmpty())
-            <div class="rounded-2xl {{ $isAdmin ? 'bg-white ring-1 ring-primary/12' : 'sigap-batik-card' }} p-5 space-y-4">
+            <div class="rounded-2xl {{ $isAdmin ? 'bg-white ring-1 ring-primary/12' : 'sigap-batik-card' }} p-3.5 sm:p-5 space-y-3 sm:space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-[#EAF3ED] text-primary flex items-center justify-center">
+                        <span class="w-8 h-8 rounded-xl bg-[#EAF3ED] text-primary flex items-center justify-center shrink-0">
                             <i data-lucide="home" class="w-4 h-4"></i>
                         </span>
                         <div>
                             <h4 class="font-heading text-sm font-bold text-ink">Jajaran Ketua RW &amp; Ketua RT</h4>
-                            <p class="text-xs text-[#4A5A52]">Pengurus kewilayahan di bawah koordinasi Kepala Dusun ({{ $rwRtMembers->count() }} pengurus aktif).</p>
+                            <p class="text-[11px] sm:text-xs text-[#4A5A52]">Pengurus kewilayahan aktif ({{ $rwRtMembers->count() }} pengurus).</p>
                         </div>
                     </div>
                     @if ($isAdmin)
@@ -544,19 +552,19 @@
                     @endif
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                     @foreach ($rwRtMembers as $member)
-                        <div class="rounded-xl bg-[#F2F7F3] ring-1 ring-primary/[0.12] p-3 flex items-center justify-between gap-2.5">
-                            <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="rounded-xl bg-[#F2F7F3] ring-1 ring-primary/[0.12] p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
                                 {!! $renderMemberAvatar($member, false) !!}
                                 <div class="min-w-0">
-                                    <span class="inline-block px-2 py-0.5 rounded-full bg-white text-primary ring-1 ring-primary/12 text-[10px] font-bold uppercase">{{ $member['jabatan'] }}</span>
-                                    <p class="font-heading text-xs font-bold text-ink mt-1 truncate">{{ $member['nama'] }}</p>
-                                    <p class="text-[10.5px] text-[#35443C] truncate">{{ $member['wilayah'] ?? '-' }}</p>
+                                    <span class="inline-block px-1.5 py-0.5 sm:px-2 rounded-full bg-white text-primary ring-1 ring-primary/12 text-[9px] sm:text-[10px] font-bold uppercase">{{ $member['jabatan'] }}</span>
+                                    <p class="font-heading text-[11.5px] sm:text-xs font-bold text-ink mt-0.5 sm:mt-1 truncate">{{ $member['nama'] }}</p>
+                                    <p class="text-[10px] sm:text-[10.5px] text-[#35443C] truncate">{{ $member['wilayah'] ?? '-' }}</p>
                                 </div>
                             </div>
                             @if ($isAdmin)
-                                <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="px-2 py-1 rounded-full bg-white ring-1 ring-primary/15 text-[10.5px] font-semibold text-primary shrink-0">Edit</a>
+                                <a href="{{ route('admin.aparatur.edit', $member['id']) }}" wire:navigate class="px-2 py-0.5 sm:py-1 rounded-full bg-white ring-1 ring-primary/15 text-[10.5px] font-semibold text-primary shrink-0 self-end sm:self-center">Edit</a>
                             @endif
                         </div>
                     @endforeach

@@ -19,8 +19,8 @@ class StoreLaporanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'judul' => ['required', 'string', 'max:255'],
-            'deskripsi' => ['required', 'string', 'max:5000'],
+            'judul' => ['required', 'string'],
+            'deskripsi' => ['required', 'string'],
             'kategori_id' => ['required', 'integer', 'exists:kategori_laporan,id'],
             'rt_id' => ['required', 'integer', 'exists:wilayah,id'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],

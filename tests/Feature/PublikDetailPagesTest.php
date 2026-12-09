@@ -8,6 +8,7 @@ use App\Models\Berita;
 use App\Models\KategoriLaporan;
 use App\Models\Laporan;
 use App\Models\LaporanProgress;
+use App\Models\PengumumanDesa;
 use App\Models\User;
 use App\Models\Wilayah;
 use Database\Seeders\KadesTestSeeder;
@@ -117,5 +118,50 @@ class PublikDetailPagesTest extends TestCase
             ->assertSee('Pekerjaan pengurukan selesai dilaksanakan.')
             ->assertDontSee('Warga Rahasia Detail')
             ->assertDontSee('081122334455');
+    }
+
+    public function test_pengumuman_detail_shows_active_public_announcement_and_hides_private_or_inactive(): void
+    {
+        $kades = User::factory()->create(['name' => 'H. Ahmad Subandi (Kepala Desa)']);
+        $rt01 = Wilayah::create(['tipe' => 'rt', 'nama' => 'RT 01', 'kode' => 'RT-01']);
+
+        $aktifPublik = PengumumanDesa::create([
+            'judul' => 'Gebyar Pasar Murah & Donor Darah',
+            'isi' => '<p>Kegiatan dilaksanakan bersama PMI di Lapangan Krida Muda.<script>alert(1)</script></p>',
+            'tipe' => 'semua',
+            'published_by' => $kades->id,
+            'published_at' => now()->subHour(),
+            'expires_at' => now()->addDays(5),
+            'is_active' => true,
+        ]);
+
+        $khususRt = PengumumanDesa::create([
+            'judul' => 'Kerja Bakti Internal RT 01',
+            'isi' => 'Khusus warga RT 01.',
+            'tipe' => 'rt',
+            'rt_id' => $rt01->id,
+            'published_by' => $kades->id,
+            'published_at' => now()->subHour(),
+            'is_active' => true,
+        ]);
+
+        $nonaktif = PengumumanDesa::create([
+            'judul' => 'Draf Pengumuman Tidak Aktif',
+            'isi' => 'Belum dipublikasikan.',
+            'tipe' => 'semua',
+            'published_by' => $kades->id,
+            'published_at' => now()->subHour(),
+            'is_active' => false,
+        ]);
+
+        $this->get(route('publik.pengumuman.detail', $aktifPublik))
+            ->assertOk()
+            ->assertSee('Gebyar Pasar Murah &amp; Donor Darah', false)
+            ->assertSee('Kegiatan dilaksanakan bersama PMI di Lapangan Krida Muda.')
+            ->assertSee('H. Ahmad Subandi (Kepala Desa)')
+            ->assertDontSee('<script>alert(1)</script>', false);
+
+        $this->get(route('publik.pengumuman.detail', $khususRt))->assertNotFound();
+        $this->get(route('publik.pengumuman.detail', $nonaktif))->assertNotFound();
     }
 }

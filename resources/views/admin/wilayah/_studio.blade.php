@@ -285,7 +285,7 @@
                         id="shapefile-filter-input"
                         oninput="window.SigapWilayahStudio?.filterFeatureList(this.value)"
                         placeholder="Cari nama/kode RT atau RW di daftar..."
-                        class="w-full h-9 px-3.5 rounded-full bg-primary-softer/70 ring-1 ring-primary/[0.12] text-xs text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                        class="w-full h-9 px-4 rounded-full bg-primary-softer/70 ring-1 ring-primary/[0.12] text-xs text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
                     >
 
                     <div id="shapefile-feature-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
@@ -319,7 +319,7 @@
                                 id="wilayah-tipe-input"
                                 name="tipe"
                                 required
-                                class="w-full h-10 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
                             >
                                 @foreach (['rt' => 'RT', 'rw' => 'RW', 'dusun' => 'Dusun', 'desa' => 'Desa'] as $val => $label)
                                     <option value="{{ $val }}" @selected($currentTipe === $val)>{{ $label }}</option>

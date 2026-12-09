@@ -8,7 +8,7 @@
                     type="text"
                     wire:model="quickKkSearch"
                     placeholder="Ketik 16 digit No. KK, 4 digit terakhir, atau nama kepala keluarga..."
-                    class="w-full h-11 pl-10 pr-4 rounded-full bg-primary-softer/70 ring-1 ring-primary/15 text-sm text-ink placeholder-ink-muted font-mono focus:outline-none focus:ring-2 focus:ring-primary/35"
+                    class="w-full h-11 pl-11 pr-4 rounded-full bg-primary-softer/70 ring-1 ring-primary/15 text-sm text-ink placeholder-ink-muted font-mono focus:outline-none focus:ring-2 focus:ring-primary/35"
                 >
             </div>
             <x-button type="submit" variant="primary" size="md" icon="search">Cari KK</x-button>
@@ -246,7 +246,7 @@
                     type="search"
                     wire:model.live.debounce.300ms="search"
                     placeholder="Filter tabel KK: alamat, No. KK, atau anggota..."
-                    class="w-full h-10 pl-10 pr-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    class="w-full h-10 pl-11 pr-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
             </div>
 

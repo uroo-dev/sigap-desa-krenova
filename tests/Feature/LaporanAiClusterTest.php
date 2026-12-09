@@ -9,6 +9,7 @@ use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\LaporanAiTriageService;
 use Database\Seeders\KadesTestSeeder;
 use Database\Seeders\RtTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -245,5 +246,102 @@ class LaporanAiClusterTest extends TestCase
                     ->exists()
             );
         }
+    }
+
+    public function test_short_and_long_judul_deskripsi_submit_without_character_limits(): void
+    {
+        config()->set('services.ai.openrouter_key', '');
+        config()->set('services.ai.gemini_key', '');
+        config()->set('services.ai.openai_key', '');
+        config()->set('services.ai.groq_key', '');
+
+        $this->actingAs($this->warga1)
+            ->post(route('masyarakat.laporan.store'), [
+                'judul' => 'Bolong',
+                'deskripsi' => 'Parah',
+                'kategori_id' => $this->katJalan->id,
+                'rt_id' => $this->rt01->id,
+                'latitude' => -7.167000,
+                'longitude' => 110.167000,
+                'foto' => [UploadedFile::fake()->image('singkat.jpg')],
+            ])
+            ->assertRedirect(route('masyarakat.dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $shortLaporan = Laporan::where('judul', 'Bolong')->firstOrFail();
+        $this->assertTrue($shortLaporan->ai_verified);
+        $this->assertNotNull($shortLaporan->ai_analyzed_at);
+
+        $longJudul = str_repeat('Jalan utama depan pos ronda sangat berlubang ', 8);
+        $longDeskripsi = str_repeat('Kondisi aspal rusak parah tergenang air hujan dan licin. ', 120);
+
+        $this->actingAs($this->warga2)
+            ->post(route('masyarakat.laporan.store'), [
+                'judul' => trim($longJudul),
+                'deskripsi' => trim($longDeskripsi),
+                'kategori_id' => $this->katJalan->id,
+                'rt_id' => $this->rt01->id,
+                'latitude' => -7.169000,
+                'longitude' => 110.169000,
+                'foto' => [UploadedFile::fake()->image('panjang.jpg')],
+            ])
+            ->assertRedirect(route('masyarakat.dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('laporan', [
+            'user_id' => $this->warga2->id,
+            'judul' => trim($longJudul),
+        ]);
+    }
+
+    public function test_initial_submission_persists_without_blocking_and_artisan_command_completes_ai_triage(): void
+    {
+        config()->set('services.ai.provider', 'openrouter');
+        config()->set('services.ai.openrouter_key', 'sk-or-v1-fake-async-key');
+        config()->set('services.ai.openrouter_model', 'openrouter/free');
+
+        Http::fake([
+            'https://openrouter.ai/*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'valid' => true,
+                            'urgensi' => 'tinggi',
+                            'skor_urgensi' => 88,
+                            'ringkasan' => 'Foto memperlihatkan genangan tinggi menutup badan jalan.',
+                        ]),
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $triageService = app(LaporanAiTriageService::class);
+        $fotoPath = UploadedFile::fake()->image('banjir-async.jpg')->store('laporan', 'public');
+
+        $pending = $triageService->createInitialSubmission($this->warga1, [
+            'judul' => 'Banjir',
+            'deskripsi' => 'Tinggi',
+            'kategori_id' => $this->katJalan->id,
+            'rt_id' => $this->rt01->id,
+            'latitude' => -7.171000,
+            'longitude' => 110.171000,
+            'alamat_lokasi' => 'Gang Mawar',
+        ], [$fotoPath]);
+
+        // Tahap submit awal tidak menunggu AI HTTP call
+        Http::assertNothingSent();
+        $this->assertNull($pending->ai_analyzed_at);
+        $this->assertNull($pending->ai_urgensi);
+
+        // Worker background (via command) menuntaskan analisa AI setelah submit
+        $this->artisan('sigap:triage-laporan', ['laporanId' => $pending->id])
+            ->assertSuccessful();
+
+        Http::assertSentCount(1);
+        $pending->refresh();
+        $this->assertTrue($pending->ai_verified);
+        $this->assertSame('tinggi', $pending->ai_urgensi);
+        $this->assertSame(88, $pending->ai_skor_urgensi);
+        $this->assertNotNull($pending->ai_analyzed_at);
     }
 }

@@ -11,5 +11,6 @@ Route::get('/', [BerandaController::class, 'index'])->name('home');
 Route::get('/peta-desa', [PetaDesaController::class, 'index'])->name('publik.peta');
 Route::get('/informasi-desa', [InformasiDesaController::class, 'index'])->name('publik.informasi');
 Route::get('/informasi-desa/{slug}', [InformasiDesaController::class, 'show'])->name('publik.informasi.detail');
+Route::get('/pengumuman-desa/{pengumuman}', [InformasiDesaController::class, 'showPengumuman'])->name('publik.pengumuman.detail');
 Route::get('/laporan-publik', [LaporanPublikController::class, 'index'])->name('publik.laporan');
 Route::get('/laporan-publik/{laporan}', [LaporanPublikController::class, 'show'])->name('publik.laporan.detail');

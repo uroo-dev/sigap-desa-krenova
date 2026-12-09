@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Publik;
 
 use App\Http\Controllers\Controller;
 use App\Models\Berita;
+use App\Models\PengumumanDesa;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -53,5 +54,32 @@ class InformasiDesaController extends Controller
             ->get();
 
         return view('publik.informasi-detail', compact('berita', 'beritaTerkait', 'pengumuman', 'agenda'));
+    }
+
+    public function showPengumuman(PengumumanDesa $pengumuman): View
+    {
+        $isPublicActive = PengumumanDesa::aktif()
+            ->semua()
+            ->whereKey($pengumuman->id)
+            ->exists();
+
+        abort_unless($isPublicActive, 404);
+
+        $pengumuman->load(['publishedBy:id,name', 'rt:id,nama']);
+
+        $pengumumanLainnya = PengumumanDesa::aktif()
+            ->semua()
+            ->with('publishedBy:id,name')
+            ->whereKeyNot($pengumuman->id)
+            ->latest('published_at')
+            ->take(4)
+            ->get();
+
+        $beritaTerkait = Berita::published()
+            ->latest('published_at')
+            ->take(4)
+            ->get();
+
+        return view('publik.pengumuman-detail', compact('pengumuman', 'pengumumanLainnya', 'beritaTerkait'));
     }
 }

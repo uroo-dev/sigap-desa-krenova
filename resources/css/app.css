@@ -588,4 +588,13 @@
         border-color: rgba(37, 99, 235, 0.3) !important;
         color: var(--color-info) !important;
     }
+
+    /* Input pill halus pada panel auth agar terasa terangkat lembut di kartu putih */
+    .sigap-auth-panel input:not([type='checkbox']):not([type='hidden']) {
+        background-color: #f6faf8;
+    }
+
+    .sigap-auth-panel input:not([type='checkbox']):not([type='hidden']):focus {
+        background-color: #ffffff;
+    }
 }

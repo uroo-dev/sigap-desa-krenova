@@ -28,6 +28,11 @@
             <i data-lucide="sparkles" class="w-3 h-3"></i>
             <span>AI: {{ ucfirst($aiUrgensi) }}{{ $laporan->ai_skor_urgensi ? ' ('.$laporan->ai_skor_urgensi.')' : '' }}</span>
         </x-badge>
+    @elseif ($laporan->ai_analyzed_at === null && $laporan->status === \App\Enums\LaporanStatus::BARU && $laporan->created_at?->gt(now()->subMinutes(5)))
+        <x-badge tone="info">
+            <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
+            <span>Analisa AI Diproses</span>
+        </x-badge>
     @endif
 
     @if ($laporan->ai_verified === false)

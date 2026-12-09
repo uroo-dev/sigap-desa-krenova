@@ -123,7 +123,7 @@
                                     type="text"
                                     wire:model="persyaratan.{{ $idx }}"
                                     placeholder="Fotokopi KTP"
-                                    class="flex-1 h-9 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                    class="flex-1 h-9 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
                                 >
                                 <button type="button" wire:click="removeSyarat({{ $idx }})" class="h-9 w-9 rounded-full bg-white ring-1 ring-primary/[0.12] text-ink-soft hover:text-danger inline-flex items-center justify-center shrink-0">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -155,12 +155,12 @@
                                             type="text"
                                             wire:model.live.debounce.350ms="formFields.{{ $fIdx }}.label"
                                             placeholder="Contoh: Nama Usaha"
-                                            class="w-full h-9 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                            class="w-full h-9 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
                                         >
                                     </div>
                                     <div class="sm:col-span-3">
                                         <label class="block text-[10.5px] uppercase tracking-[0.06em] font-bold text-primary/60 mb-1">Tipe Input</label>
-                                        <select wire:model.live="formFields.{{ $fIdx }}.type" class="w-full h-9 px-3 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs focus:outline-none">
+                                        <select wire:model.live="formFields.{{ $fIdx }}.type" class="w-full h-9 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs focus:outline-none">
                                             <option value="text">Teks Singkat</option>
                                             <option value="textarea">Paragraf</option>
                                             <option value="number">Angka</option>
@@ -197,7 +197,7 @@
                                     type="text"
                                     wire:model="formFields.{{ $fIdx }}.placeholder"
                                     placeholder="Petunjuk pengisian untuk pemohon (opsional)"
-                                    class="w-full h-8 px-3.5 rounded-full bg-white/80 ring-1 ring-primary/[0.08] text-[11px] text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary/25"
+                                    class="w-full h-8 px-4 rounded-full bg-white/80 ring-1 ring-primary/[0.08] text-[11px] text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary/25"
                                 >
                             </div>
                         @endforeach
@@ -235,7 +235,7 @@
                         <input type="checkbox" wire:model.live="useTtdPemohon" @change="schedulePreview(80)" class="rounded border-primary/30 text-primary">
                         <span>TTD Pemohon</span>
                     </label>
-                    <select wire:model.live="paperSize" @change="schedulePreview(80)" class="h-8 px-2.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs font-medium">
+                    <select wire:model.live="paperSize" @change="schedulePreview(80)" class="h-8 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs font-medium">
                         <option value="a4">Kertas A4</option>
                         <option value="f4">Kertas F4</option>
                         <option value="letter">Letter</option>
@@ -392,11 +392,11 @@
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
                             <label class="block font-semibold text-ink mb-1">Nama Simulasi</label>
-                            <input type="text" wire:model.live.debounce.350ms="samplePemohon.nama" @input="schedulePreview(450)" class="w-full h-9 px-3 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs">
+                            <input type="text" wire:model.live.debounce.350ms="samplePemohon.nama" @input="schedulePreview(450)" class="w-full h-9 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs">
                         </div>
                         <div>
                             <label class="block font-semibold text-ink mb-1">NIK Simulasi</label>
-                            <input type="text" wire:model.live.debounce.350ms="samplePemohon.nik" @input="schedulePreview(450)" class="w-full h-9 px-3 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs font-mono">
+                            <input type="text" wire:model.live.debounce.350ms="samplePemohon.nik" @input="schedulePreview(450)" class="w-full h-9 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs font-mono">
                         </div>
                     </div>
 
@@ -408,7 +408,7 @@
                                     type="text"
                                     wire:model.live.debounce.350ms="sampleIsian.{{ $ff['key'] }}"
                                     @input="schedulePreview(450)"
-                                    class="w-full h-9 px-3 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs"
+                                    class="w-full h-9 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-xs"
                                 >
                             </div>
                         @endif

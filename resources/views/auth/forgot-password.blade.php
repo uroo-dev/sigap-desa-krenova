@@ -1,12 +1,23 @@
 @extends('layouts.guest')
 
 @section('title', 'Lupa Kata Sandi — SIGAP')
+@section('auth_image', asset('images/landing/cta-desa.jpg'))
+@section('auth_eyebrow', 'Pemulihan Akses Akun')
+@section('auth_heading', 'Pulihkan Akses Anda')
+@section('auth_subheading', 'Masukkan alamat email akun warga Anda untuk menerima tautan pengaturan ulang kata sandi secara aman.')
 
 @section('content')
-    <div class="mb-5 sm:mb-6">
-        <p class="uppercase tracking-[0.08em] text-[10px] sm:text-[10.5px] font-bold text-primary/55 mb-1">PEMULIHAN AKUN</p>
-        <h1 class="font-heading text-[22px] leading-[1.2] sm:text-2xl font-extrabold tracking-tightest text-ink">Lupa Kata Sandi</h1>
-        <p class="mt-1.5 text-[13px] sm:text-sm text-ink-soft leading-relaxed">Masukkan email akun Anda untuk menerima tautan atur ulang kata sandi.</p>
+    <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-softer text-primary ring-1 ring-primary/15 shadow-xs">
+            <i data-lucide="key-round" class="h-5 w-5"></i>
+        </div>
+        <p class="mb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-primary/70">PEMULIHAN AKUN</p>
+        <h1 class="font-heading text-2xl font-extrabold leading-tight tracking-tightest text-ink sm:text-[26px]">
+            Lupa Kata Sandi
+        </h1>
+        <p class="mt-1.5 text-[13px] leading-relaxed text-ink-soft sm:text-sm">
+            Kami akan mengirimkan tautan atur ulang kata sandi ke email Anda.
+        </p>
     </div>
 
     <form method="POST" action="{{ route('password.email') }}" class="space-y-4">
@@ -27,7 +38,9 @@
         </x-button>
     </form>
 
-    <p class="mt-5 sm:mt-6 text-center text-[13px] sm:text-sm text-ink-soft">
-        <a href="{{ route('login') }}" class="font-semibold text-primary hover:text-primary-dark">Kembali ke halaman masuk</a>
+    <p class="mt-6 text-center text-[13px] text-ink-soft sm:text-sm">
+        <a href="{{ route('login') }}" class="font-semibold text-primary hover:text-primary-dark hover:underline">
+            Kembali ke halaman masuk
+        </a>
     </p>
 @endsection

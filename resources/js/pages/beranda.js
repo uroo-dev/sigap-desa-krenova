@@ -172,12 +172,65 @@ function initKabarAgendaCoverflow() {
 
     var total = cards.length;
     var currentIndex = 0;
+    var visibleSides = total >= 5 ? 2 : (total >= 2 ? 1 : 0);
 
-    function update() {
+    function wrapIndex(index) {
+        return ((index % total) + total) % total;
+    }
+
+    function targetPosFor(index, activeIndex) {
+        if (total <= 1) return 0;
+
+        var diff = wrapIndex(index - activeIndex);
+        if (diff > total / 2) {
+            diff -= total;
+        }
+
+        if (total === 2) {
+            return diff === 0 ? 0 : 1;
+        }
+
+        if (total % 2 === 0 && Math.abs(diff) === total / 2) {
+            return 3;
+        }
+
+        if (Math.abs(diff) > visibleSides) {
+            return diff < 0 ? -3 : 3;
+        }
+
+        return diff;
+    }
+
+    function snapOffstage(card, stagePos) {
+        card.style.transition = 'none';
+        card.dataset.pos = String(stagePos);
+        void card.offsetWidth;
+        card.style.transition = '';
+    }
+
+    function update(dir) {
+        var stepDir = dir || 0;
+
         cards.forEach(function (card, index) {
-            var pos = index - currentIndex;
-            if (pos < -3) pos = -3;
-            if (pos > 3) pos = 3;
+            var prevRaw = card.dataset.pos;
+            var prevPos = prevRaw !== undefined && prevRaw !== '' ? parseInt(prevRaw, 10) : null;
+            var pos = targetPosFor(index, currentIndex);
+
+            if (stepDir !== 0 && prevPos !== null && !Number.isNaN(prevPos) && total > 2) {
+                if (stepDir > 0) {
+                    if (prevPos <= -visibleSides && pos === 3) {
+                        pos = -3;
+                    } else if (pos > 0 && pos < 3 && prevPos < 0) {
+                        snapOffstage(card, 3);
+                    }
+                } else {
+                    if (prevPos >= visibleSides && pos === 3) {
+                        pos = 3;
+                    } else if (pos < 0 && pos > -3 && prevPos > 0) {
+                        snapOffstage(card, -3);
+                    }
+                }
+            }
 
             card.dataset.pos = String(pos);
             card.classList.toggle('active', pos === 0);
@@ -187,32 +240,40 @@ function initKabarAgendaCoverflow() {
                 card.removeAttribute('tabindex');
             } else {
                 card.removeAttribute('aria-current');
-                card.setAttribute('tabindex', Math.abs(pos) <= 2 ? '0' : '-1');
+                card.setAttribute('tabindex', Math.abs(pos) <= visibleSides ? '0' : '-1');
             }
         });
 
-        if (prevBtn) prevBtn.disabled = currentIndex === 0;
-        if (nextBtn) nextBtn.disabled = currentIndex === total - 1;
+        if (prevBtn) prevBtn.disabled = total <= 1;
+        if (nextBtn) nextBtn.disabled = total <= 1;
     }
 
-    function go(index) {
-        var next = Math.max(0, Math.min(total - 1, index));
+    function go(index, explicitDir) {
+        if (total <= 1) return;
+        var next = wrapIndex(index);
         if (next === currentIndex) return;
+
+        var dir = explicitDir;
+        if (!dir) {
+            var forwardDist = wrapIndex(next - currentIndex);
+            dir = forwardDist <= total / 2 ? 1 : -1;
+        }
+
         currentIndex = next;
-        update();
+        update(dir);
     }
 
     if (prevBtn) {
         prevBtn.addEventListener('click', function (event) {
             event.preventDefault();
-            go(currentIndex - 1);
+            go(currentIndex - 1, -1);
         });
     }
 
     if (nextBtn) {
         nextBtn.addEventListener('click', function (event) {
             event.preventDefault();
-            go(currentIndex + 1);
+            go(currentIndex + 1, 1);
         });
     }
 
@@ -239,7 +300,8 @@ function initKabarAgendaCoverflow() {
 
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
             dragged = true;
-            go(dx < 0 ? currentIndex + 1 : currentIndex - 1);
+            var step = dx < 0 ? 1 : -1;
+            go(currentIndex + step, step);
         }
     });
 
@@ -260,7 +322,8 @@ function initKabarAgendaCoverflow() {
             }
             if (index !== currentIndex) {
                 event.preventDefault();
-                go(index);
+                var cardPos = parseInt(card.dataset.pos || '0', 10);
+                go(index, cardPos < 0 ? -1 : 1);
             }
         });
     });
@@ -268,14 +331,14 @@ function initKabarAgendaCoverflow() {
     root.addEventListener('keydown', function (event) {
         if (event.key === 'ArrowLeft') {
             event.preventDefault();
-            go(currentIndex - 1);
+            go(currentIndex - 1, -1);
         } else if (event.key === 'ArrowRight') {
             event.preventDefault();
-            go(currentIndex + 1);
+            go(currentIndex + 1, 1);
         }
     });
 
-    update();
+    update(0);
 }
 
 function initBeranda() {

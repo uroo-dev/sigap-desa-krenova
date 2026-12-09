@@ -95,13 +95,12 @@
                             <label for="judul" class="text-xs font-semibold text-ink">
                                 Judul Laporan <span class="text-danger">*</span>
                             </label>
-                            <span id="judulCount" class="font-mono text-[11px] text-ink-muted tabular-nums">0/100</span>
+                            <span id="judulCount" class="font-mono text-[11px] text-ink-muted tabular-nums">0 karakter</span>
                         </div>
                         <input
                             id="judul"
                             name="judul"
                             type="text"
-                            maxlength="100"
                             value="{{ old('judul') }}"
                             placeholder="Contoh: Jalan berlubang di depan Balai RT 03"
                             required
@@ -140,13 +139,12 @@
                             <label for="deskripsi" class="text-xs font-semibold text-ink">
                                 Deskripsi Kejadian <span class="text-danger">*</span>
                             </label>
-                            <span id="deskripsiCount" class="font-mono text-[11px] text-ink-muted tabular-nums">0/5000</span>
+                            <span id="deskripsiCount" class="font-mono text-[11px] text-ink-muted tabular-nums">0 karakter</span>
                         </div>
                         <textarea
                             id="deskripsi"
                             name="deskripsi"
                             rows="4"
-                            maxlength="5000"
                             placeholder="Ceritakan kondisi masalah dan patokan lokasi..."
                             required
                             class="w-full resize-none rounded-2xl border border-primary/15 bg-white px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -418,13 +416,24 @@
         const MAX_PHOTOS = 5;
 
         // ==================== INPUT COUNTERS ====================
-        document.getElementById('judul').addEventListener('input', (e) => {
-            document.getElementById('judulCount').textContent = `${e.target.value.length}/100`;
+        const syncCounters = () => {
+            const judulInput = document.getElementById('judul');
+            const deskripsiInput = document.getElementById('deskripsi');
+            if (judulInput) {
+                document.getElementById('judulCount').textContent = `${judulInput.value.length} karakter`;
+            }
+            if (deskripsiInput) {
+                document.getElementById('deskripsiCount').textContent = `${deskripsiInput.value.length} karakter`;
+            }
+        };
+
+        document.getElementById('judul').addEventListener('input', () => {
+            syncCounters();
             updateProgress();
         });
 
-        document.getElementById('deskripsi').addEventListener('input', (e) => {
-            document.getElementById('deskripsiCount').textContent = `${e.target.value.length}/5000`;
+        document.getElementById('deskripsi').addEventListener('input', () => {
+            syncCounters();
             updateProgress();
         });
 
@@ -436,7 +445,7 @@
             const judul = document.getElementById('judul').value.trim();
             const kategori = document.getElementById('kategori_id').value;
             const deskripsi = document.getElementById('deskripsi').value.trim();
-            const detailDone = judul.length >= 10 && kategori && deskripsi.length >= 20;
+            const detailDone = judul.length > 0 && kategori && deskripsi.length > 0;
 
             const fotoDone = state.photos.length > 0;
             const lokasiDone = state.lat && state.lng && document.getElementById('rt_id').value;
@@ -796,9 +805,9 @@
             const deskripsi = document.getElementById('deskripsi').value.trim();
             const rt = document.getElementById('rt_id').value;
 
-            if (!judul || judul.length < 10) return { ok: false, msg: 'Judul laporan minimal 10 karakter' };
+            if (!judul) return { ok: false, msg: 'Judul laporan wajib diisi' };
             if (!kategori) return { ok: false, msg: 'Pilih kategori masalah' };
-            if (!deskripsi || deskripsi.length < 20) return { ok: false, msg: 'Deskripsi minimal 20 karakter' };
+            if (!deskripsi) return { ok: false, msg: 'Deskripsi masalah wajib diisi' };
             if (state.photos.length === 0) return { ok: false, msg: 'Tambahkan minimal 1 foto bukti' };
             if (!state.lat || !state.lng) return { ok: false, msg: 'Tandai lokasi kejadian di peta' };
             if (!rt) return { ok: false, msg: 'Pilih RT/RW tujuan' };
@@ -918,6 +927,7 @@
             if (!document.getElementById('sigap-laporan-picker-map')) return;
             initMap();
             renderPhotoGrid();
+            syncCounters();
             updateProgress();
             document.getElementById('sigap-btn-gps')?.addEventListener('click', detectLocation);
         };

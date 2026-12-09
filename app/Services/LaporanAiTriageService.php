@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Enums\LaporanStatus;
+use App\Enums\RoleName;
 use App\Models\KategoriLaporan;
 use App\Models\Laporan;
 use App\Models\LaporanPendukung;
+use App\Models\Notifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
 use Illuminate\Database\QueryException;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\Models\Activity;
 
 class LaporanAiTriageService
 {
@@ -83,38 +86,16 @@ class LaporanAiTriageService
     ) {}
 
     /**
-     * Proses analisa AI (foto + lokasi + deskripsi) serta penggabungan otomatis ke laporan serupa dalam radius.
+     * Simpan laporan awal warga secepatnya agar submit form tidak menunggu panggilan API AI.
      *
      * @param  array<string, mixed>  $validated
      * @param  list<string>  $fotoPaths
-     * @return array{
-     *     merged: bool,
-     *     laporan: Laporan,
-     *     distance_meters: int|null,
-     *     triage: array{valid: bool, urgensi: string, skor: int, ringkasan: string, via: string}
-     * }
      */
-    public function processSubmission(User $user, array $validated, array $fotoPaths): array
+    public function createInitialSubmission(User $user, array $validated, array $fotoPaths): Laporan
     {
         $primaryFoto = $fotoPaths[0] ?? null;
-        $triage = $this->analyzeIncoming($validated, $primaryFoto);
 
-        $radiusMeters = max(30, (int) $this->safeSetting('laporan_radius_cluster_meter', (string) self::DEFAULT_RADIUS_METERS));
-        $clusterMatch = $this->findMatchingActiveCluster($validated, $triage, $radiusMeters);
-
-        if ($clusterMatch !== null) {
-            return $this->mergeIntoCluster(
-                $clusterMatch['laporan'],
-                $user,
-                $validated,
-                $primaryFoto,
-                $triage,
-                $clusterMatch['distance_meters'],
-                $clusterMatch['reason']
-            );
-        }
-
-        $laporan = DB::transaction(function () use ($user, $validated, $primaryFoto, $fotoPaths, $triage): Laporan {
+        return DB::transaction(function () use ($user, $validated, $primaryFoto, $fotoPaths): Laporan {
             $created = null;
             $lastNomor = '';
 
@@ -137,13 +118,13 @@ class LaporanAiTriageService
                         'alamat_lokasi' => $validated['alamat_lokasi'] ?? null,
                         'foto' => $primaryFoto,
                         'status' => LaporanStatus::BARU->value,
-                        'prioritas' => $this->mapUrgencyToPriority($triage['urgensi'], $triage['valid']),
+                        'prioritas' => 'sedang',
                         'poin_laporan' => 1,
-                        'ai_verified' => $triage['valid'],
-                        'ai_urgensi' => $triage['urgensi'],
-                        'ai_skor_urgensi' => $triage['skor'],
-                        'ai_ringkasan' => $triage['ringkasan'],
-                        'ai_analyzed_at' => now(),
+                        'ai_verified' => null,
+                        'ai_urgensi' => null,
+                        'ai_skor_urgensi' => null,
+                        'ai_ringkasan' => null,
+                        'ai_analyzed_at' => null,
                     ]);
                     break;
                 } catch (QueryException $e) {
@@ -165,25 +146,158 @@ class LaporanAiTriageService
                     ->log('Lampiran foto tambahan laporan warga.');
             }
 
-            activity('laporan_ai')
-                ->performedOn($created)
-                ->causedBy($user)
-                ->withProperties([
-                    'via' => $triage['via'],
-                    'valid' => $triage['valid'],
-                    'urgensi' => $triage['urgensi'],
-                    'skor' => $triage['skor'],
-                ])
-                ->log("Triase AI menilai laporan {$lastNomor} (urgensi: {$triage['urgensi']}, valid: ".($triage['valid'] ? 'ya' : 'tinjau').').');
-
             return $created;
         });
+    }
+
+    /**
+     * Jadwalkan analisa AI & pengecekan duplikasi berjalan setelah respons HTTP dikirim ke warga.
+     */
+    public function dispatchBackgroundTriage(int $laporanId): void
+    {
+        if (app()->runningUnitTests() || function_exists('fastcgi_finish_request')) {
+            dispatch(static function () use ($laporanId): void {
+                app(self::class)->processPersistedLaporan($laporanId, true);
+            })->afterResponse();
+
+            return;
+        }
+
+        if ($this->spawnDetachedTriageProcess($laporanId)) {
+            return;
+        }
+
+        dispatch(static function () use ($laporanId): void {
+            app(self::class)->processPersistedLaporan($laporanId, true);
+        })->afterResponse();
+    }
+
+    /**
+     * Jalankan analisa AI & penggabungan cluster untuk laporan yang sudah tersimpan di database.
+     *
+     * @return array{
+     *     merged: bool,
+     *     laporan: Laporan,
+     *     distance_meters: int|null,
+     *     triage: array{valid: bool, urgensi: string, skor: int, ringkasan: string, via: string}
+     * }|null
+     */
+    public function processPersistedLaporan(int $laporanId, bool $sendNotifications = true): ?array
+    {
+        /** @var Laporan|null $laporan */
+        $laporan = Laporan::query()->with(['user', 'kategori', 'rt'])->find($laporanId);
+        if ($laporan === null || $laporan->ai_analyzed_at !== null) {
+            return null;
+        }
+
+        $input = [
+            'judul' => $laporan->judul,
+            'deskripsi' => $laporan->deskripsi,
+            'kategori_id' => $laporan->kategori_id,
+            'rt_id' => $laporan->rt_id,
+            'latitude' => $laporan->latitude,
+            'longitude' => $laporan->longitude,
+            'alamat_lokasi' => $laporan->alamat_lokasi,
+        ];
+
+        $triage = $this->analyzeIncoming($input, $laporan->foto);
+        $radiusMeters = max(30, (int) $this->safeSetting('laporan_radius_cluster_meter', (string) self::DEFAULT_RADIUS_METERS));
+        $clusterMatch = $this->findMatchingActiveCluster($input, $triage, $radiusMeters, $laporan->id);
+
+        if ($clusterMatch !== null && $laporan->user !== null) {
+            $result = $this->mergeIntoCluster(
+                $clusterMatch['laporan'],
+                $laporan->user,
+                $input,
+                $laporan->foto,
+                $triage,
+                $clusterMatch['distance_meters'],
+                $clusterMatch['reason'],
+                $laporan
+            );
+
+            if ($sendNotifications) {
+                $this->notifyMergedReport(
+                    $result['laporan'],
+                    $laporan->user,
+                    $result['distance_meters'] ?? 0
+                );
+            }
+
+            return $result;
+        }
+
+        $updated = DB::transaction(function () use ($laporan, $triage): Laporan {
+            /** @var Laporan|null $locked */
+            $locked = Laporan::query()->whereKey($laporan->id)->lockForUpdate()->first();
+            if ($locked === null) {
+                return $laporan;
+            }
+
+            $locked->update([
+                'prioritas' => $this->mapUrgencyToPriority($triage['urgensi'], $triage['valid']),
+                'ai_verified' => $triage['valid'],
+                'ai_urgensi' => $triage['urgensi'],
+                'ai_skor_urgensi' => $triage['skor'],
+                'ai_ringkasan' => $triage['ringkasan'],
+                'ai_analyzed_at' => now(),
+            ]);
+
+            if ($laporan->user !== null) {
+                activity('laporan_ai')
+                    ->performedOn($locked)
+                    ->causedBy($laporan->user)
+                    ->withProperties([
+                        'via' => $triage['via'],
+                        'valid' => $triage['valid'],
+                        'urgensi' => $triage['urgensi'],
+                        'skor' => $triage['skor'],
+                    ])
+                    ->log("Triase AI menilai laporan {$locked->nomor_laporan} (urgensi: {$triage['urgensi']}, valid: ".($triage['valid'] ? 'ya' : 'tinjau').').');
+            }
+
+            return $locked->fresh(['user', 'kategori', 'rt']) ?? $locked;
+        });
+
+        if ($sendNotifications) {
+            $this->notifyNewReport($updated, $triage);
+        }
 
         return [
             'merged' => false,
-            'laporan' => $laporan,
+            'laporan' => $updated,
             'distance_meters' => null,
             'triage' => $triage,
+        ];
+    }
+
+    /**
+     * Proses analisa AI (foto + lokasi + deskripsi) serta penggabungan otomatis ke laporan serupa dalam radius.
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  list<string>  $fotoPaths
+     * @return array{
+     *     merged: bool,
+     *     laporan: Laporan,
+     *     distance_meters: int|null,
+     *     triage: array{valid: bool, urgensi: string, skor: int, ringkasan: string, via: string}
+     * }
+     */
+    public function processSubmission(User $user, array $validated, array $fotoPaths): array
+    {
+        $laporan = $this->createInitialSubmission($user, $validated, $fotoPaths);
+
+        return $this->processPersistedLaporan($laporan->id, false) ?? [
+            'merged' => false,
+            'laporan' => $laporan,
+            'distance_meters' => null,
+            'triage' => [
+                'valid' => true,
+                'urgensi' => 'sedang',
+                'skor' => 55,
+                'ringkasan' => 'Laporan tersimpan.',
+                'via' => 'heuristik',
+            ],
         ];
     }
 
@@ -219,7 +333,8 @@ class LaporanAiTriageService
     public function findMatchingActiveCluster(
         array $input,
         array $triage,
-        int $radiusMeters = self::DEFAULT_RADIUS_METERS
+        int $radiusMeters = self::DEFAULT_RADIUS_METERS,
+        ?int $excludeLaporanId = null
     ): ?array {
         $lat = (float) ($input['latitude'] ?? 0);
         $lng = (float) ($input['longitude'] ?? 0);
@@ -240,6 +355,7 @@ class LaporanAiTriageService
 
         $candidates = Laporan::query()
             ->with('kategori')
+            ->when($excludeLaporanId !== null, static fn ($q) => $q->whereKeyNot($excludeLaporanId))
             ->whereNotIn('status', $closedStatuses)
             ->whereBetween('latitude', [$lat - $degDelta, $lat + $degDelta])
             ->whereBetween('longitude', [$lng - $degDelta, $lng + $degDelta])
@@ -319,11 +435,22 @@ class LaporanAiTriageService
         ?string $primaryFoto,
         array $triage,
         int $distanceMeters,
-        string $reason
+        string $reason,
+        ?Laporan $pendingLaporan = null
     ): array {
-        $updated = DB::transaction(function () use ($cluster, $reporter, $validated, $primaryFoto, $triage, $distanceMeters, $reason): Laporan {
+        $updated = DB::transaction(function () use ($cluster, $reporter, $validated, $primaryFoto, $triage, $distanceMeters, $reason, $pendingLaporan): Laporan {
             /** @var Laporan $locked */
             $locked = Laporan::query()->whereKey($cluster->id)->lockForUpdate()->firstOrFail();
+
+            if ($pendingLaporan !== null) {
+                Activity::query()
+                    ->where('subject_type', Laporan::class)
+                    ->where('subject_id', $pendingLaporan->id)
+                    ->where('log_name', 'laporan_lampiran')
+                    ->update(['subject_id' => $locked->id]);
+
+                $pendingLaporan->forceDelete();
+            }
 
             LaporanPendukung::create([
                 'laporan_id' => $locked->id,
@@ -597,9 +724,9 @@ class LaporanAiTriageService
     {
         $hasFoto = filled($fotoPath) && Storage::disk('public')->exists($fotoPath);
         $text = Str::lower(trim(($input['judul'] ?? '').' '.($input['deskripsi'] ?? '').' '.$kategoriNama));
-        $descLength = mb_strlen(trim((string) ($input['deskripsi'] ?? '')));
+        $hasDesc = trim((string) ($input['deskripsi'] ?? '')) !== '';
 
-        $valid = $hasFoto && $descLength >= 10 && isset($input['latitude'], $input['longitude']);
+        $valid = $hasFoto && $hasDesc && isset($input['latitude'], $input['longitude']);
 
         $urgensi = 'sedang';
         $skor = 55;
@@ -757,5 +884,145 @@ class LaporanAiTriageService
         } catch (\Throwable) {
             return $default;
         }
+    }
+
+    /**
+     * Jalankan analisa AI di proses CLI terpisah agar PHP CLI server / mod_php tidak menahan respons HTTP.
+     */
+    private function spawnDetachedTriageProcess(int $laporanId): bool
+    {
+        try {
+            $phpBinary = $this->resolveCliPhpBinary();
+            $artisanPath = base_path('artisan');
+            if ($phpBinary === '' || ! file_exists($artisanPath)) {
+                return false;
+            }
+
+            if (DIRECTORY_SEPARATOR === '\\') {
+                if (! function_exists('popen') || ! function_exists('pclose')) {
+                    return false;
+                }
+
+                $command = sprintf(
+                    'start /B "" %s %s sigap:triage-laporan %s > NUL 2>&1',
+                    escapeshellarg($phpBinary),
+                    escapeshellarg($artisanPath),
+                    escapeshellarg((string) $laporanId)
+                );
+                $handle = @popen($command, 'r');
+                if ($handle === false) {
+                    return false;
+                }
+                @pclose($handle);
+
+                return true;
+            }
+
+            if (! function_exists('exec')) {
+                return false;
+            }
+
+            $command = sprintf(
+                '%s %s sigap:triage-laporan %s > /dev/null 2>&1 &',
+                escapeshellarg($phpBinary),
+                escapeshellarg($artisanPath),
+                escapeshellarg((string) $laporanId)
+            );
+            @exec($command);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::debug('Fallback ke afterResponse untuk analisa AI laporan: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    private function resolveCliPhpBinary(): string
+    {
+        if (in_array(PHP_SAPI, ['cli', 'cli-server', 'phpdbg'], true) && PHP_BINARY !== '' && is_executable(PHP_BINARY)) {
+            return PHP_BINARY;
+        }
+
+        $binSuffix = DIRECTORY_SEPARATOR === '\\' ? '\\php.exe' : '/php';
+        $candidate = PHP_BINDIR.$binSuffix;
+        if (is_executable($candidate)) {
+            return $candidate;
+        }
+
+        return 'php';
+    }
+
+    /**
+     * Kirim notifikasi laporan baru ke Admin & Ketua RT setelah triase AI selesai.
+     *
+     * @param  array{valid: bool, urgensi: string, skor: int, ringkasan: string, via: string}  $triage
+     */
+    private function notifyNewReport(Laporan $laporan, array $triage = []): void
+    {
+        $urgensiTag = filled($triage['urgensi'] ?? null) ? ' [Urgensi '.ucfirst((string) $triage['urgensi']).']' : '';
+        $judul = Str::limit('Laporan Baru'.$urgensiTag.': '.$laporan->judul, 250);
+        $pesan = "Laporan {$laporan->nomor_laporan} dari warga ".($laporan->user?->name ?? 'warga').": {$laporan->judul}";
+
+        foreach (User::role(RoleName::ADMIN->value)->get() as $adminUser) {
+            Notifikasi::create([
+                'user_id' => $adminUser->id,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => 'laporan',
+                'url' => route('admin.laporan.index'),
+            ]);
+        }
+
+        $ketuaRtRecipients = User::role(RoleName::KETUA_RT->value)
+            ->where('rt_id', $laporan->rt_id)
+            ->get();
+
+        foreach ($ketuaRtRecipients as $ketuaRtUser) {
+            Notifikasi::create([
+                'user_id' => $ketuaRtUser->id,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => 'laporan',
+                'url' => route('rt.laporan.show', $laporan),
+            ]);
+        }
+    }
+
+    /**
+     * Beritahu Admin, Ketua RT, dan warga pelapor bahwa aduan digabung ke cluster laporan aktif.
+     */
+    private function notifyMergedReport(Laporan $laporan, User $reporter, int $distanceMeters): void
+    {
+        $judul = Str::limit("Tambahan Poin Laporan ({$laporan->poin_laporan}x): {$laporan->judul}", 250);
+        $pesan = "{$reporter->name} melaporkan masalah serupa pada radius {$distanceMeters} m dari {$laporan->nomor_laporan}. Total poin kini {$laporan->poin_laporan} pelapor.";
+
+        foreach (User::role(RoleName::ADMIN->value)->get() as $adminUser) {
+            Notifikasi::create([
+                'user_id' => $adminUser->id,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => 'laporan',
+                'url' => route('admin.laporan.index'),
+            ]);
+        }
+
+        foreach (User::role(RoleName::KETUA_RT->value)->where('rt_id', $laporan->rt_id)->get() as $rtUser) {
+            Notifikasi::create([
+                'user_id' => $rtUser->id,
+                'judul' => $judul,
+                'pesan' => $pesan,
+                'tipe' => 'warning',
+                'url' => route('rt.laporan.show', $laporan),
+            ]);
+        }
+
+        Notifikasi::create([
+            'user_id' => $reporter->id,
+            'judul' => Str::limit("Laporan Digabung ke {$laporan->nomor_laporan}", 250),
+            'pesan' => "Aduan Anda terdeteksi serupa pada radius {$distanceMeters} m dengan {$laporan->nomor_laporan} dan telah digabung menjadi {$laporan->poin_laporan} poin pelapor.",
+            'tipe' => 'info',
+            'url' => route('masyarakat.laporan-saya.show', $laporan),
+        ]);
     }
 }

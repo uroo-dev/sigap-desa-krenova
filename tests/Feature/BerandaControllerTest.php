@@ -12,6 +12,7 @@ use App\Models\JenisSurat;
 use App\Models\KategoriLaporan;
 use App\Models\Keluarga;
 use App\Models\Laporan;
+use App\Models\PengumumanDesa;
 use App\Models\PotensiDesa;
 use App\Models\Surat;
 use App\Models\User;
@@ -65,6 +66,12 @@ class BerandaControllerTest extends TestCase
         $this->assertStringContainsString('data-coverflow-track', $html);
         $this->assertStringContainsString('class="coverflow-card', $html);
         $this->assertSame(6, substr_count($html, 'data-coverflow-card'));
+        $this->assertStringContainsString('data-pos="0"', $html);
+        $this->assertStringContainsString('data-pos="-1"', $html);
+        $this->assertStringContainsString('data-pos="-2"', $html);
+        $this->assertStringContainsString('data-pos="1"', $html);
+        $this->assertStringContainsString('data-pos="2"', $html);
+        $this->assertStringContainsString('aria-current="true"', $html);
         $this->assertLessThan(strpos($html, 'Kabar Desa Nomor 6'), strpos($html, 'Kabar Desa Nomor 1'));
         $this->assertStringNotContainsString('Kabar Terjadwal', $html);
         $this->assertStringNotContainsString('Kabar Draf', $html);
@@ -233,5 +240,48 @@ class BerandaControllerTest extends TestCase
             $this->assertStringContainsString('batik-bg.jpg', $html);
             $this->assertStringNotContainsString('sigap-particles', $html);
         }
+    }
+
+    public function test_home_footer_renders_full_bleed_without_plain_top_gap(): void
+    {
+        $this->seed(RoleSeeder::class);
+
+        $html = $this->get(route('home'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<footer class="relative z-0 mt-0 w-full"', $html);
+        $this->assertStringNotContainsString('rounded-t-[1.5rem] sm:rounded-t-[2rem]', $html);
+        $this->assertStringContainsString('footer.jpg', $html);
+        $this->assertStringContainsString('-mb-10 sm:-mb-16', $html);
+        $this->assertStringContainsString('Tim Developer', $html);
+        $this->assertStringContainsString('Klik Untuk Lihat Detail', $html);
+        $this->assertStringContainsString('sigap-developer-modal-title', $html);
+        $this->assertStringContainsString('SehariJadi', $html);
+        $this->assertStringContainsString('images/developer/seharijadi.jpg', $html);
+        $this->assertStringContainsString('touch-none', $html);
+        $this->assertStringNotContainsString('Laravel · Livewire · Tailwind CSS · GIS &amp; AI', $html);
+        $this->assertStringNotContainsString('dimaseuro0706@gmail.com', $html);
+    }
+
+    public function test_home_renders_aligned_pengumuman_cards_with_read_more_links(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $admin = User::where('email', 'admin@sigap.test')->firstOrFail();
+
+        $pengumuman = PengumumanDesa::create([
+            'judul' => 'Gebyar Pasar Murah & Donor Darah',
+            'isi' => 'Pemerintah desa menggelar kegiatan sosial di balai desa.',
+            'tipe' => 'semua',
+            'published_by' => $admin->id,
+            'published_at' => now()->subMinutes(10),
+            'is_active' => true,
+        ]);
+
+        $html = $this->get(route('home'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="pengumuman-desa-heading"', $html);
+        $this->assertStringContainsString(route('publik.pengumuman.detail', $pengumuman), $html);
+        $this->assertStringContainsString('Baca Selengkapnya', $html);
+        $this->assertStringContainsString('flex items-stretch md:grid md:grid-cols-2 lg:grid-cols-3', $html);
+        $this->assertStringContainsString('mt-auto pt-4', $html);
     }
 }

@@ -71,7 +71,7 @@
                 type="search"
                 wire:model.live.debounce.250ms="moduleSearch"
                 placeholder="Cari modul atau fitur (misal: Warga, Surat, Wilayah)..."
-                class="w-full h-10 pl-10 pr-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                class="w-full h-10 pl-11 pr-4 rounded-full bg-white/85 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
             >
         </div>
 

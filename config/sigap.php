@@ -17,4 +17,28 @@ return [
         'telepon_desa' => env('SIGAP_TELEPON_DESA', ''),
         'alamat_kantor' => env('SIGAP_ALAMAT_KANTOR', ''),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Informasi Tim Developer
+    |--------------------------------------------------------------------------
+    | Profil tim pengembang aplikasi SIGAP yang ditampilkan pada popup footer.
+    */
+    'developer' => [
+        'team_name' => env('SIGAP_DEV_TEAM', 'SehariJadi'),
+        'role' => env('SIGAP_DEV_ROLE', 'Tim Pengembang Web & Desain SIGAP'),
+        'tagline' => 'Sistem Informasi Geografis & Aspirasi Publik (SIGAP)',
+        'stack' => env('SIGAP_DEV_STACK', ''),
+        'email' => env('SIGAP_DEV_EMAIL', ''),
+        'team_photo' => env('SIGAP_DEV_PHOTO', 'images/developer/seharijadi.jpg'),
+        'members' => [
+            [
+                'name' => env('SIGAP_DEV_NAME', 'Tim SehariJadi'),
+                'role' => 'Tim Pengembang Web & Desain SIGAP',
+                'stack' => env('SIGAP_DEV_STACK', ''),
+                'email' => env('SIGAP_DEV_EMAIL', ''),
+                'foto' => env('SIGAP_DEV_PHOTO', 'images/developer/seharijadi.jpg'),
+            ],
+        ],
+    ],
 ];

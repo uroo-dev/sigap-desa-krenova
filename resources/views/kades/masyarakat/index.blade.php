@@ -48,7 +48,7 @@
                     name="q"
                     value="{{ $search }}"
                     placeholder="Cari nama warga..."
-                    class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    class="w-full h-11 pl-11 pr-4 rounded-2xl bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
             </div>
 

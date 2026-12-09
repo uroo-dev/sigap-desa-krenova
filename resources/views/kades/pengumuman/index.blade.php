@@ -36,7 +36,7 @@
                             name="q"
                             value="{{ $search }}"
                             placeholder="Cari pengumuman..."
-                            class="h-10 pl-9 pr-4 rounded-full bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            class="h-10 pl-10 pr-4 rounded-full bg-white/90 ring-1 ring-primary/[0.12] shadow-soft text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
                     </div>
                 </form>

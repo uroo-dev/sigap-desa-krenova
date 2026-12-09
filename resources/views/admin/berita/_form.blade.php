@@ -139,7 +139,7 @@
                             type="datetime-local"
                             name="published_at"
                             x-model="pubAt"
-                            class="w-full h-10 px-3.5 rounded-full bg-white ring-1 ring-primary/[0.14] text-xs font-mono text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
+                            class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.14] text-xs font-mono text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
                         @error('published_at')
                             <p class="mt-1 text-xs text-danger font-medium">{{ $message }}</p>

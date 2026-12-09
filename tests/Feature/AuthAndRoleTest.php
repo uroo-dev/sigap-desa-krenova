@@ -223,4 +223,42 @@ class AuthAndRoleTest extends TestCase
             $this->post('/logout')->assertRedirect(route('home'));
         }
     }
+
+    public function test_auth_pages_render_split_card_design_with_sigap_assets(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('md:min-h-[630px]')
+            ->assertSee('sigap-auth-panel')
+            ->assertSee('hero-desa.jpg')
+            ->assertSee('batik-bg.jpg')
+            ->assertSee('sigap.png')
+            ->assertSee('pl-5 pr-12')
+            ->assertSee('px-5')
+            ->assertSee('Masuk ke SIGAP')
+            ->assertSee('Masuk dengan Google');
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('md:min-h-[630px]')
+            ->assertSee('sigap-auth-panel')
+            ->assertSee('footer.jpg')
+            ->assertSee('pl-5 pr-12')
+            ->assertSee('px-5')
+            ->assertSee('Buat Akun SIGAP')
+            ->assertSee('Daftar Cepat dengan Google')
+            ->assertSee('data-step-badge="3"', false)
+            ->assertSee('registerInlineAlert')
+            ->assertDontSee('alert(errors[0])', false);
+
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('cta-desa.jpg')
+            ->assertSee('Lupa Kata Sandi');
+
+        $this->get(route('password.reset', ['token' => 'demo-token', 'email' => 'warga@sigap.test']))
+            ->assertOk()
+            ->assertSee('cta-desa.jpg')
+            ->assertSee('Atur Ulang Kata Sandi');
+    }
 }

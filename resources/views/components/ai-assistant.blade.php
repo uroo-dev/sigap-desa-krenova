@@ -249,7 +249,7 @@
                     x-model="draft"
                     maxlength="1000"
                     :placeholder="isGuest ? 'Tanya nama kades, jumlah dusun, fasilitas, atau cara daftar…' : 'Tanyakan apa saja sesuai wewenang Anda…'"
-                    class="flex-1 h-10 px-3.5 rounded-full bg-primary-softer/70 ring-1 ring-primary/[0.14] text-xs sm:text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/35"
+                    class="flex-1 h-10 px-4.5 rounded-full bg-primary-softer/70 ring-1 ring-primary/[0.14] text-xs sm:text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-primary/35"
                 >
                 <button
                     type="submit"

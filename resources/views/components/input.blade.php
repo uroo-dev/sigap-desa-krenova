@@ -12,7 +12,7 @@
 
 @php
     $dotName = trim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
-    $rightPad = $toggleable ? 'pr-12' : 'px-4';
+    $padClass = $toggleable ? 'pl-5 pr-12' : 'px-5';
     $id = 'fi-'.md5($name.uniqid('', true));
 @endphp
 
@@ -36,7 +36,7 @@
             @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
             @if ($placeholder) placeholder="{{ $placeholder }}" @endif
             {{ $attributes->merge([
-                'class' => 'w-full h-11 sm:h-10 rounded-full bg-white/90 text-base sm:text-sm text-ink placeholder-ink-muted ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all '.$rightPad.' '
+                'class' => 'w-full h-11 sm:h-10 rounded-full bg-white/90 text-base sm:text-sm text-ink placeholder-ink-muted ring-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all '.$padClass.' '
                     .($errors->has($dotName) ? 'ring-danger/50' : 'ring-primary/[0.12]'),
             ]) }}
         >
