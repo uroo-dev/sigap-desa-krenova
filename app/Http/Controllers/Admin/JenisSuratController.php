@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AlurPersetujuanSurat;
 use App\Http\Controllers\Controller;
 use App\Models\JenisSurat;
 use App\Services\HtmlSanitizerService;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class JenisSuratController extends Controller
@@ -39,6 +41,7 @@ class JenisSuratController extends Controller
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
             'kode_klasifikasi' => ['nullable', 'string', 'max:32'],
+            'alur_persetujuan' => ['nullable', Rule::enum(AlurPersetujuanSurat::class)],
             'deskripsi' => ['nullable', 'string'],
             'persyaratan' => ['nullable', 'array'],
             'persyaratan.*' => ['string', 'max:100'],
@@ -65,6 +68,7 @@ class JenisSuratController extends Controller
 
         unset($data['template_pdf']);
         $data['slug'] = $this->generateUniqueSlug($data['nama']);
+        $data['alur_persetujuan'] = $data['alur_persetujuan'] ?? AlurPersetujuanSurat::RT->value;
         $data['aktif'] = $request->has('aktif') ? $request->boolean('aktif') : true;
 
         JenisSurat::create($data);
@@ -83,6 +87,7 @@ class JenisSuratController extends Controller
         $data = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
             'kode_klasifikasi' => ['nullable', 'string', 'max:32'],
+            'alur_persetujuan' => ['nullable', Rule::enum(AlurPersetujuanSurat::class)],
             'deskripsi' => ['nullable', 'string'],
             'persyaratan' => ['nullable', 'array'],
             'persyaratan.*' => ['string', 'max:100'],
@@ -114,6 +119,7 @@ class JenisSuratController extends Controller
 
         unset($data['template_pdf']);
         $data['slug'] = $this->generateUniqueSlug($data['nama'], $jenisSurat->id);
+        $data['alur_persetujuan'] = $data['alur_persetujuan'] ?? $jenisSurat->alurPersetujuan()->value;
         $data['aktif'] = $request->boolean('aktif');
 
         $jenisSurat->update($data);

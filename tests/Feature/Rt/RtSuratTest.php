@@ -5,11 +5,13 @@ namespace Tests\Feature\Rt;
 use App\Enums\SuratStatus;
 use App\Models\Notifikasi;
 use App\Models\Surat;
+use App\Models\SuratVerifikasi;
 use App\Models\User;
 use Database\Seeders\KadesTestSeeder;
 use Database\Seeders\RtTestSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RtSuratTest extends TestCase
@@ -24,6 +26,7 @@ class RtSuratTest extends TestCase
     {
         parent::setUp();
 
+        Storage::fake('public');
         $this->seed(KadesTestSeeder::class);
         $this->seed(RtTestSeeder::class);
         $this->rt1 = User::where('email', 'rt1@sigap.test')->firstOrFail();
@@ -49,13 +52,18 @@ class RtSuratTest extends TestCase
         $suratApprove = $suratList[0];
         $this->actingAs($this->rt1)
             ->post(route('rt.surat.approve', $suratApprove), [
-                'catatan_rt' => 'Benar warga domisili tetap RT 01, diteruskan ke Kades.',
+                'catatan_rt' => 'Benar warga domisili tetap RT 01, disetujui untuk langsung terbit.',
             ])
             ->assertRedirect(route('rt.surat.show', $suratApprove));
 
-        $this->assertSame(SuratStatus::MENUNGGU_KADES, $suratApprove->fresh()->status);
-        $this->assertTrue(Notifikasi::where('user_id', $suratApprove->user_id)->where('judul', 'Pengantar Surat Disetujui RT')->exists());
-        $this->assertTrue(Notifikasi::where('user_id', $this->kades->id)->where('judul', 'Surat Menunggu Persetujuan Kades')->exists());
+        $suratApprove->refresh();
+        $this->assertSame(SuratStatus::DITERBITKAN, $suratApprove->status);
+        $this->assertNotNull($suratApprove->nomor_surat);
+        $this->assertNotNull($suratApprove->file_pdf);
+        Storage::disk('public')->assertExists($suratApprove->file_pdf);
+        $this->assertTrue(SuratVerifikasi::where('surat_id', $suratApprove->id)->exists());
+        $this->assertTrue(Notifikasi::where('user_id', $suratApprove->user_id)->where('judul', 'Surat Resmi Telah Diterbitkan')->exists());
+        $this->assertFalse(Notifikasi::where('user_id', $this->kades->id)->where('judul', 'Surat Menunggu Persetujuan Kades')->exists());
         $this->assertNull(Cache::get('rt_sidebar_counts_'.$this->rt1->id));
 
         $suratReject = $suratList[1];

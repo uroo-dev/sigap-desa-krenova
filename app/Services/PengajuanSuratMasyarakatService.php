@@ -331,6 +331,9 @@ class PengajuanSuratMasyarakatService
      */
     public function buildRiwayatStatus(Surat $surat): array
     {
+        $surat->loadMissing('jenis');
+        $kadesOnly = $surat->jenis?->requiresKadesApproval() ?? false;
+
         $logs = Activity::query()
             ->where('subject_type', Surat::class)
             ->where('subject_id', $surat->id)
@@ -342,8 +345,10 @@ class PengajuanSuratMasyarakatService
         $timeline = [
             [
                 'waktu' => $surat->tanggal_pengajuan ?? $surat->created_at,
-                'status_label' => SuratStatus::DIAJUKAN->label(),
-                'judul' => 'Pengajuan surat dikirim oleh warga',
+                'status_label' => ($kadesOnly ? SuratStatus::MENUNGGU_KADES : SuratStatus::DIAJUKAN)->label(),
+                'judul' => $kadesOnly
+                    ? 'Pengajuan surat dikirim langsung ke Kepala Desa'
+                    : 'Pengajuan surat dikirim oleh warga',
                 'catatan' => null,
                 'oleh' => 'Anda (Pemohon)',
                 'tone' => 'warning',
@@ -415,7 +420,7 @@ class PengajuanSuratMasyarakatService
                     'status_label' => SuratStatus::DITERBITKAN->label(),
                     'judul' => 'Surat resmi diterbitkan dengan nomor surat & QR verifikasi',
                     'catatan' => filled($surat->nomor_surat) ? 'Nomor Surat: '.$surat->nomor_surat : null,
-                    'oleh' => 'Kepala Desa',
+                    'oleh' => $kadesOnly ? 'Kepala Desa' : 'Ketua RT',
                     'tone' => 'success',
                 ];
             }

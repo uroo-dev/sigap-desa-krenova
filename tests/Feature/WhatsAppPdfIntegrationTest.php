@@ -24,8 +24,9 @@ class WhatsAppPdfIntegrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_rt_approve_sends_pdf_via_meta_whatsapp_api_without_breaking_kades_flow(): void
+    public function test_rt_approve_auto_publishes_and_sends_official_pdf_via_meta_whatsapp_api(): void
     {
+        Storage::fake('public');
         config()->set('services.whatsapp.provider', 'meta');
         config()->set('services.whatsapp.base_url', 'https://graph.facebook.com/v18.0');
         config()->set('services.whatsapp.token', 'meta-test-token-123');
@@ -53,8 +54,10 @@ class WhatsAppPdfIntegrationTest extends TestCase
             ->assertSessionHas('success');
 
         $surat->refresh();
-        $this->assertSame(SuratStatus::MENUNGGU_KADES, $surat->status);
-        $this->assertNull($surat->file_pdf);
+        $this->assertSame(SuratStatus::DITERBITKAN, $surat->status);
+        $this->assertNotNull($surat->nomor_surat);
+        $this->assertNotNull($surat->file_pdf);
+        Storage::disk('public')->assertExists($surat->file_pdf);
 
         Http::assertSent(function (HttpClientRequest $req): bool {
             return str_ends_with($req->url(), '/9988776655/media')
@@ -198,9 +201,9 @@ class WhatsAppPdfIntegrationTest extends TestCase
             return $req->url() === 'https://api.fonnte.com/send'
                 && $req->hasHeader('Authorization', 'fonnte-link-token')
                 && ! str_contains($req->body(), '%PDF-')
-                && str_contains($msg, '*SIGAP — Layanan Surat Desa*')
-                && str_contains($msg, '*Rincian Pengajuan:*')
-                && str_contains($msg, 'Unduh Pengantar PDF')
+                && str_contains($msg, '*SIGAP — Surat Resmi Diterbitkan*')
+                && str_contains($msg, '*Rincian Dokumen:*')
+                && str_contains($msg, 'Unduh PDF Resmi')
                 && str_contains($msg, route('surat.layanan.pdf', ['surat' => $suratRt, 'download' => 1]));
         });
 

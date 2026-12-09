@@ -1,5 +1,6 @@
 @persist('rt-sidebar')
 @php
+    use App\Enums\AlurPersetujuanSurat;
     use App\Enums\LaporanStatus;
     use App\Enums\SuratStatus;
     use App\Models\Laporan;
@@ -30,7 +31,11 @@
                 ->where('status', LaporanStatus::DIVERIFIKASI_RT->value)
                 ->where('jalur_penanganan', 'kades')
                 ->count(),
-            'surat' => Surat::query()->where('rt_id', $rtWilayahId)->where('status', SuratStatus::DIAJUKAN->value)->count(),
+            'surat' => Surat::query()
+                ->where('rt_id', $rtWilayahId)
+                ->where('status', SuratStatus::DIAJUKAN->value)
+                ->whereHas('jenis', fn ($jq) => $jq->where('alur_persetujuan', AlurPersetujuanSurat::RT->value))
+                ->count(),
             'peninjauan' => Laporan::query()->where('rt_id', $rtWilayahId)->where('status', LaporanStatus::DITINJAU_ULANG->value)->count(),
             'notifikasi' => $rtUserId
                 ? Notifikasi::query()->where('user_id', $rtUserId)->whereNull('read_at')->count()

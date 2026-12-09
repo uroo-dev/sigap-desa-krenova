@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\RoleName;
 use App\Enums\SuratStatus;
 use App\Models\JenisSurat;
+use App\Models\Notifikasi;
 use App\Models\Surat;
 use App\Models\SuratPenomoran;
 use App\Models\SuratVerifikasi;
@@ -14,7 +15,9 @@ use App\Models\Wilayah;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -91,6 +94,150 @@ class SuratService
         $surat->save();
 
         return $path;
+    }
+
+    /**
+     * Terbitkan surat secara resmi: ubah status menjadi DITERBITKAN, hasilkan nomor surat, QR verifikasi, dan berkas PDF.
+     *
+     * @param  array<string, mixed>  $extraUpdates
+     */
+    public function terbitkanSurat(Surat $surat, array $extraUpdates = []): Surat
+    {
+        return DB::transaction(function () use ($surat, $extraUpdates): Surat {
+            $surat->forceFill(array_merge($extraUpdates, [
+                'status' => SuratStatus::DITERBITKAN,
+                'tanggal_terbit' => $surat->tanggal_terbit ?? now(),
+            ]))->save();
+
+            $this->generatePdf($surat->fresh());
+
+            return $surat->fresh(['jenis', 'user.warga', 'rt', 'verifikasi']);
+        });
+    }
+
+    /**
+     * Kirim notifikasi WhatsApp beserta PDF atau tautan unduh resmi untuk surat berstatus DITERBITKAN.
+     *
+     * @return array{sent: bool, attachment_sent: bool, warning: ?string}
+     */
+    public function kirimWhatsAppTerbitkan(Surat $surat, WhatsAppService $whatsappService): array
+    {
+        if (! $whatsappService->isConfigured()) {
+            return ['sent' => false, 'attachment_sent' => false, 'warning' => null];
+        }
+
+        $fresh = $surat->fresh(['user.warga', 'jenis', 'rt']);
+        $user = $fresh?->user;
+        $phone = $user?->no_hp ?: $user?->warga?->no_hp;
+
+        if (! $fresh || ! $user || blank($phone)) {
+            return ['sent' => false, 'attachment_sent' => false, 'warning' => null];
+        }
+
+        try {
+            $pdfBytes = null;
+            if ($whatsappService->shouldSendAttachment()) {
+                $pdfBytes = (filled($fresh->file_pdf) && Storage::disk('public')->exists($fresh->file_pdf))
+                    ? Storage::disk('public')->get($fresh->file_pdf)
+                    : $this->renderPdfBytes($fresh);
+            }
+
+            $waRes = $whatsappService->sendSuratTerbitkanNotifikasi(
+                (string) $phone,
+                (string) ($user->name ?? 'Warga'),
+                (string) ($fresh->nomor_surat ?? '-'),
+                (string) ($fresh->jenis?->nama ?? 'Surat'),
+                route('surat.layanan.show', $fresh),
+                $pdfBytes,
+                filled($fresh->file_pdf) ? basename($fresh->file_pdf) : null,
+                route('surat.layanan.pdf', ['surat' => $fresh, 'download' => 1])
+            );
+
+            $sent = (bool) ($waRes['success'] ?? false);
+            $attachmentSent = $sent && (bool) ($waRes['attachment_sent'] ?? false);
+            $warning = (! $sent || filled($waRes['warning'] ?? null))
+                ? ($waRes['warning'] ?? $waRes['error'] ?? null)
+                : null;
+
+            return [
+                'sent' => $sent,
+                'attachment_sent' => $attachmentSent,
+                'warning' => $warning,
+            ];
+        } catch (Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi penerbitan surat via WhatsApp: '.$e->getMessage(), [
+                'surat_id' => $surat->id,
+            ]);
+
+            return [
+                'sent' => false,
+                'attachment_sent' => false,
+                'warning' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Kirim notifikasi pengajuan masuk sesuai alur persetujuan jenis surat (RT atau langsung Kepala Desa).
+     */
+    public function notifyPetugasOnSubmission(
+        Surat $surat,
+        JenisSurat $jenis,
+        string $judul = 'Pengajuan Surat Baru',
+        ?string $nomorPengajuan = null,
+    ): void {
+        $pemohonNama = (string) ($surat->data_isian['_pemohon']['nama'] ?? $surat->user?->name ?? 'Warga');
+        $kodeInfo = filled($nomorPengajuan) ? " ({$nomorPengajuan})" : '';
+
+        User::role(RoleName::ADMIN->value)
+            ->where('is_active', true)
+            ->get()
+            ->each(function (User $adminUser) use ($surat, $jenis, $judul, $pemohonNama, $kodeInfo): void {
+                Notifikasi::create([
+                    'user_id' => $adminUser->id,
+                    'judul' => $judul,
+                    'pesan' => "{$pemohonNama} mengajukan {$jenis->nama}{$kodeInfo}.",
+                    'tipe' => 'info',
+                    'url' => route('admin.surat.show', $surat),
+                ]);
+            });
+
+        if ($jenis->requiresKadesApproval()) {
+            $kadesJudul = $judul === 'Perbaikan Pengajuan Surat'
+                ? 'Perbaikan Surat Menunggu Kades'
+                : 'Surat Menunggu Persetujuan Kades';
+
+            User::role(RoleName::KEPALA_DESA->value)
+                ->where('is_active', true)
+                ->get()
+                ->each(function (User $kadesUser) use ($surat, $jenis, $kadesJudul, $pemohonNama, $kodeInfo): void {
+                    Notifikasi::create([
+                        'user_id' => $kadesUser->id,
+                        'judul' => $kadesJudul,
+                        'pesan' => "{$pemohonNama} mengajukan {$jenis->nama}{$kodeInfo} langsung ke Kepala Desa.",
+                        'tipe' => 'info',
+                        'url' => route('kades.surat.show', $surat),
+                    ]);
+                    Cache::forget('kades_sidebar_counts_'.$kadesUser->id);
+                });
+
+            return;
+        }
+
+        User::role(RoleName::KETUA_RT->value)
+            ->where('rt_id', $surat->rt_id)
+            ->where('is_active', true)
+            ->get()
+            ->each(function (User $rtUser) use ($surat, $jenis, $judul, $pemohonNama, $kodeInfo): void {
+                Notifikasi::create([
+                    'user_id' => $rtUser->id,
+                    'judul' => $judul,
+                    'pesan' => "{$pemohonNama} mengajukan {$jenis->nama}{$kodeInfo}.",
+                    'tipe' => 'info',
+                    'url' => route('rt.surat.show', $surat),
+                ]);
+                Cache::forget('rt_sidebar_counts_'.$rtUser->id);
+            });
     }
 
     /**
@@ -340,12 +487,13 @@ class SuratService
 
         $ttdRtBase64 = null;
         $namaRt = null;
+        $requiresRt = ! ($jenis?->requiresKadesApproval() ?? false);
         $rtApprovedStatuses = [
             SuratStatus::MENUNGGU_KADES,
             SuratStatus::DISETUJUI_KADES,
             SuratStatus::DITERBITKAN,
         ];
-        if ($surat->rt_id && $surat->exists && in_array($surat->status, $rtApprovedStatuses, true)) {
+        if ($requiresRt && $surat->rt_id && $surat->exists && in_array($surat->status, $rtApprovedStatuses, true)) {
             $ketuaRtUser = User::role(RoleName::KETUA_RT->value)
                 ->where('rt_id', $surat->rt_id)
                 ->where('is_active', true)

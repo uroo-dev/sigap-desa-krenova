@@ -1,8 +1,8 @@
 @extends('layouts.dashboard-rt')
 
-@section('title', 'Pengantar Surat RT — SIGAP')
-@section('page-title', 'Pengantar Surat Warga RT')
-@section('page-subtitle', 'Verifikasi pengantar RT untuk pengajuan surat warga sebelum diteruskan ke Kepala Desa')
+@section('title', 'Persetujuan Surat RT — SIGAP')
+@section('page-title', 'Persetujuan Surat Warga RT')
+@section('page-subtitle', 'Verifikasi pengajuan surat yang memerlukan persetujuan Ketua RT untuk langsung diterbitkan')
 
 @section('content')
     @php
@@ -12,7 +12,7 @@
 
         $tabs = [
             'menunggu' => 'Menunggu',
-            'disetujui' => 'Disetujui / Diteruskan',
+            'disetujui' => 'Disetujui & Terbit',
             'ditolak' => 'Ditolak',
             'semua' => 'Semua',
         ];

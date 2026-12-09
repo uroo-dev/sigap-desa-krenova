@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Rt;
 
+use App\Enums\AlurPersetujuanSurat;
 use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Rt\Concerns\InteractsWithRtScope;
@@ -14,12 +15,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class SuratRtController extends Controller
 {
@@ -38,6 +37,7 @@ class SuratRtController extends Controller
         $query = Surat::query()
             ->with(['jenis', 'user.warga'])
             ->where('rt_id', $rtId)
+            ->whereHas('jenis', fn ($jq) => $jq->where('alur_persetujuan', AlurPersetujuanSurat::RT->value))
             ->when($request->filled('jenis_surat_id'), fn ($q) => $q->where('jenis_surat_id', $request->integer('jenis_surat_id')))
             ->when($request->filled('tanggal_dari'), fn ($q) => $q->whereDate('created_at', '>=', $request->string('tanggal_dari')->toString()))
             ->when($request->filled('tanggal_sampai'), fn ($q) => $q->whereDate('created_at', '<=', $request->string('tanggal_sampai')->toString()));
@@ -60,13 +60,16 @@ class SuratRtController extends Controller
         return view('rt.surat.index', [
             'surat' => $query->latest()->paginate(15)->withQueryString(),
             'activeTab' => $activeTab,
-            'jenisList' => JenisSurat::query()->orderBy('nama')->get(),
+            'jenisList' => JenisSurat::query()
+                ->where('alur_persetujuan', AlurPersetujuanSurat::RT->value)
+                ->orderBy('nama')
+                ->get(),
         ]);
     }
 
     public function show(Surat $surat): View
     {
-        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->ensureRtHandlesSurat($surat);
         $this->authorize('view', $surat);
 
         $surat->load(['jenis', 'user.warga', 'rt']);
@@ -86,7 +89,7 @@ class SuratRtController extends Controller
 
     public function preview(Surat $surat): Response
     {
-        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->ensureRtHandlesSurat($surat);
         $this->authorize('view', $surat);
 
         return $this->suratService->renderPreview($surat);
@@ -94,7 +97,7 @@ class SuratRtController extends Controller
 
     public function berkas(Request $request, Surat $surat, int $index): StreamedResponse
     {
-        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->ensureRtHandlesSurat($surat);
         $this->authorize('view', $surat);
 
         $berkasList = is_array($surat->data_isian['_berkas'] ?? null) ? $surat->data_isian['_berkas'] : [];
@@ -117,11 +120,11 @@ class SuratRtController extends Controller
 
     public function approve(Request $request, Surat $surat): RedirectResponse
     {
-        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->ensureRtHandlesSurat($surat);
         $this->authorize('view', $surat);
 
         if ($surat->status !== SuratStatus::DIAJUKAN) {
-            return back()->with('error', 'Hanya permohonan surat berstatus Diajukan yang dapat disetujui pengantar RT.');
+            return back()->with('error', 'Hanya permohonan surat berstatus Diajukan yang dapat disetujui RT.');
         }
 
         $validated = $request->validate([
@@ -130,77 +133,44 @@ class SuratRtController extends Controller
 
         $catatan = filled($validated['catatan_rt'] ?? null)
             ? $validated['catatan_rt']
-            : 'Disetujui dan diberi pengantar Ketua RT.';
+            : 'Disetujui Ketua RT dan diterbitkan otomatis.';
 
-        $surat->update([
-            'status' => SuratStatus::MENUNGGU_KADES,
+        $surat = $this->suratService->terbitkanSurat($surat, [
             'catatan_rt' => $catatan,
         ]);
 
         activity('rt_surat')
             ->performedOn($surat)
             ->causedBy(Auth::user())
-            ->withProperties(['surat_id' => $surat->id, 'jenis' => $surat->jenis?->nama])
-            ->log("RT menyetujui pengantar surat #{$surat->id} ({$surat->jenis?->nama}).");
+            ->withProperties([
+                'surat_id' => $surat->id,
+                'jenis' => $surat->jenis?->nama,
+                'nomor_surat' => $surat->nomor_surat,
+                'file_pdf' => $surat->file_pdf,
+            ])
+            ->log("RT menyetujui dan menerbitkan otomatis surat #{$surat->id} ({$surat->nomor_surat}).");
 
         $this->notifyWargaPemohon(
             $surat,
-            'Pengantar Surat Disetujui RT',
-            "Pengajuan {$surat->jenis?->nama} Anda telah disetujui Ketua RT dan diteruskan ke Kepala Desa.",
+            'Surat Resmi Telah Diterbitkan',
+            "Pengajuan {$surat->jenis?->nama} Anda telah disetujui Ketua RT dan langsung diterbitkan resmi ({$surat->nomor_surat}) dengan QR Verifikasi. Unduh di menu Layanan Surat.",
             'success'
         );
 
-        $this->notifyKepalaDesa(
-            'Surat Menunggu Persetujuan Kades',
-            "Ketua RT menyetujui pengantar surat #{$surat->id} ({$surat->jenis?->nama}) untuk diputuskan Kepala Desa.",
-            'info',
-            route('kades.surat.show', $surat)
-        );
-
-        $waSent = false;
-        $waAttachmentSent = false;
-        $waWarning = null;
-        if ($this->whatsappService->shouldSendOnRtApprove() && $this->whatsappService->isConfigured()) {
-            $freshSurat = $surat->fresh(['jenis', 'rt', 'user.warga']);
-            $pemohonPhone = $freshSurat->user?->no_hp ?: $freshSurat->user?->warga?->no_hp;
-
-            if (filled($pemohonPhone)) {
-                try {
-                    $pdfBytes = $this->whatsappService->shouldSendAttachment()
-                        ? $this->suratService->renderPdfBytes($freshSurat)
-                        : null;
-                    $waRes = $this->whatsappService->sendSuratPengantarRtPdf(
-                        (string) $pemohonPhone,
-                        (string) ($freshSurat->user?->name ?? 'Warga'),
-                        $freshSurat,
-                        $pdfBytes,
-                        route('surat.layanan.show', $freshSurat),
-                        route('surat.layanan.pdf', ['surat' => $freshSurat, 'download' => 1])
-                    );
-                    $waSent = (bool) ($waRes['success'] ?? false);
-                    $waAttachmentSent = $waSent && ($waRes['attachment_sent'] ?? false);
-                    if (! $waSent || filled($waRes['warning'] ?? null)) {
-                        $waWarning = $waRes['warning'] ?? $waRes['error'] ?? null;
-                    }
-                } catch (Throwable $e) {
-                    Log::warning('Gagal mengirim notifikasi surat via WhatsApp saat RT approve: '.$e->getMessage(), [
-                        'surat_id' => $surat->id,
-                    ]);
-                    $waWarning = $e->getMessage();
-                }
-            }
-        }
+        $waResult = ($this->whatsappService->shouldSendOnRtApprove() || $this->whatsappService->shouldSendOnKadesTerbit())
+            ? $this->suratService->kirimWhatsAppTerbitkan($surat, $this->whatsappService)
+            : ['sent' => false, 'attachment_sent' => false, 'warning' => null];
 
         $this->clearRtSidebarCache();
 
-        $flashMessage = $waAttachmentSent
-            ? 'Pengantar surat disetujui, file PDF berhasil dikirim ke WhatsApp pemohon dan diteruskan ke Kepala Desa.'
-            : ($waSent
-                ? 'Pengantar surat disetujui, notifikasi & tautan unduh surat dikirim ke WhatsApp pemohon dan diteruskan ke Kepala Desa.'
-                : 'Pengantar surat disetujui dan diteruskan ke Kepala Desa.');
+        $flashMessage = $waResult['attachment_sent']
+            ? "Surat disetujui RT dan langsung diterbitkan ({$surat->nomor_surat}). File PDF resmi berhasil dikirim ke WhatsApp pemohon."
+            : ($waResult['sent']
+                ? "Surat disetujui RT dan langsung diterbitkan ({$surat->nomor_surat}). Notifikasi & tautan unduh PDF dikirim ke WhatsApp pemohon."
+                : "Surat disetujui RT dan langsung diterbitkan resmi ({$surat->nomor_surat}) beserta QR Verifikasi.");
 
-        if ($waWarning) {
-            $flashMessage .= " (Catatan WA: {$waWarning})";
+        if ($waResult['warning']) {
+            $flashMessage .= " (Catatan WA: {$waResult['warning']})";
         }
 
         return redirect()
@@ -210,7 +180,7 @@ class SuratRtController extends Controller
 
     public function reject(Request $request, Surat $surat): RedirectResponse
     {
-        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $this->ensureRtHandlesSurat($surat);
         $this->authorize('view', $surat);
 
         if ($surat->status !== SuratStatus::DIAJUKAN) {
@@ -247,6 +217,18 @@ class SuratRtController extends Controller
         return redirect()
             ->route('rt.surat.show', $surat)
             ->with('info', 'Pengajuan surat ditolak dengan catatan untuk pemohon.');
+    }
+
+    private function ensureRtHandlesSurat(Surat $surat): void
+    {
+        $this->ensureOwnedByCurrentRt($surat->rt_id);
+        $surat->loadMissing('jenis');
+
+        abort_if(
+            $surat->jenis?->requiresKadesApproval() ?? false,
+            403,
+            'Jenis surat ini diproses langsung oleh Kepala Desa tanpa melalui Ketua RT.'
+        );
     }
 
     private function notifyWargaPemohon(Surat $surat, string $judul, string $pesan, string $tipe): void

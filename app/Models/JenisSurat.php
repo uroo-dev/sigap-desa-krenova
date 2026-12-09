@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AlurPersetujuanSurat;
+use App\Enums\SuratStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -13,6 +15,7 @@ class JenisSurat extends Model
         'nama',
         'slug',
         'kode_klasifikasi',
+        'alur_persetujuan',
         'deskripsi',
         'persyaratan',
         'template_isi',
@@ -27,6 +30,7 @@ class JenisSurat extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'alur_persetujuan' => AlurPersetujuanSurat::RT->value,
         'aktif' => true,
     ];
 
@@ -36,6 +40,7 @@ class JenisSurat extends Model
     protected function casts(): array
     {
         return [
+            'alur_persetujuan' => AlurPersetujuanSurat::class,
             'persyaratan' => 'array',
             'form_fields' => 'array',
             'template_settings' => 'array',
@@ -137,6 +142,28 @@ class JenisSurat extends Model
             'nama_desa' => ['token' => '[[nama_desa]]', 'label' => 'Nama Desa'],
             'nama_kades' => ['token' => '[[nama_kades]]', 'label' => 'Nama Kepala Desa'],
         ];
+    }
+
+    public function alurPersetujuan(): AlurPersetujuanSurat
+    {
+        return $this->alur_persetujuan instanceof AlurPersetujuanSurat
+            ? $this->alur_persetujuan
+            : (AlurPersetujuanSurat::tryFrom((string) $this->alur_persetujuan) ?? AlurPersetujuanSurat::RT);
+    }
+
+    public function requiresRtApproval(): bool
+    {
+        return $this->alurPersetujuan() === AlurPersetujuanSurat::RT;
+    }
+
+    public function requiresKadesApproval(): bool
+    {
+        return $this->alurPersetujuan() === AlurPersetujuanSurat::KADES;
+    }
+
+    public function initialSuratStatus(): SuratStatus
+    {
+        return $this->alurPersetujuan()->initialSuratStatus();
     }
 
     public function surat(): HasMany

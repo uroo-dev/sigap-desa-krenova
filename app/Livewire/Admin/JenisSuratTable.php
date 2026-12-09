@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\AlurPersetujuanSurat;
 use App\Livewire\Concerns\WithSigapAlerts;
 use App\Models\JenisSurat;
 use App\Services\PdfTemplateImporterService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -45,6 +47,8 @@ class JenisSuratTable extends Component
 
     public string $kode_klasifikasi = '';
 
+    public string $alur_persetujuan = 'rt';
+
     public string $deskripsi = '';
 
     /** @var array<int, string> */
@@ -70,6 +74,7 @@ class JenisSuratTable extends Component
         $this->editingId = $item->id;
         $this->nama = $item->nama;
         $this->kode_klasifikasi = $item->kode_klasifikasi ?? '';
+        $this->alur_persetujuan = $item->alurPersetujuan()->value;
         $this->deskripsi = $item->deskripsi ?? '';
         $this->persyaratan = count($item->persyaratan ?? []) > 0 ? array_values($item->persyaratan) : [''];
         $this->template_isi = $item->template_isi ?? '';
@@ -110,6 +115,7 @@ class JenisSuratTable extends Component
         $validated = $this->validate([
             'nama' => ['required', 'string', 'max:100'],
             'kode_klasifikasi' => ['nullable', 'string', 'max:32'],
+            'alur_persetujuan' => ['required', Rule::enum(AlurPersetujuanSurat::class)],
             'deskripsi' => ['nullable', 'string'],
             'persyaratan' => ['nullable', 'array'],
             'persyaratan.*' => ['nullable', 'string', 'max:100'],
@@ -127,6 +133,7 @@ class JenisSuratTable extends Component
             'nama' => $validated['nama'],
             'slug' => $this->generateUniqueSlug($validated['nama'], $this->editingId),
             'kode_klasifikasi' => ($validated['kode_klasifikasi'] ?? '') !== '' ? $validated['kode_klasifikasi'] : null,
+            'alur_persetujuan' => $validated['alur_persetujuan'],
             'deskripsi' => $validated['deskripsi'] !== '' ? $validated['deskripsi'] : null,
             'persyaratan' => $cleanPersyaratan,
             'template_isi' => $validated['template_isi'] !== '' ? $validated['template_isi'] : null,
@@ -241,6 +248,7 @@ class JenisSuratTable extends Component
         $this->previewFieldsCount = 0;
         $this->nama = '';
         $this->kode_klasifikasi = '';
+        $this->alur_persetujuan = AlurPersetujuanSurat::RT->value;
         $this->deskripsi = '';
         $this->persyaratan = ['Fotokopi KTP', 'Fotokopi KK'];
         $this->template_isi = '';

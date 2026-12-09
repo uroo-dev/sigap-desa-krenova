@@ -1,6 +1,9 @@
 @php
+    use App\Enums\AlurPersetujuanSurat;
+
     $isEdit = isset($jenis);
     $persyaratanList = array_values(array_filter(old('persyaratan', $isEdit ? ($jenis->persyaratan ?? []) : ['Fotokopi KTP', 'Fotokopi KK'])));
+    $selectedAlur = old('alur_persetujuan', $isEdit ? $jenis->alurPersetujuan()->value : AlurPersetujuanSurat::RT->value);
 @endphp
 
 <div class="space-y-5">
@@ -12,6 +15,27 @@
     </div>
 
     <x-textarea label="Deskripsi" name="deskripsi" rows="2" :value="$jenis->deskripsi ?? null" placeholder="Keterangan kegunaan surat ini bagi warga..." />
+
+    <div>
+        <label class="block text-sm font-medium text-[#1F2937] mb-2">Alur Persetujuan &amp; Penerbitan</label>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            @foreach (AlurPersetujuanSurat::cases() as $alurOption)
+                <label class="flex items-start gap-2.5 p-3.5 rounded-xl border border-[#D1D5DB] bg-white cursor-pointer hover:border-[#1B5E3B]/50 transition">
+                    <input
+                        type="radio"
+                        name="alur_persetujuan"
+                        value="{{ $alurOption->value }}"
+                        @checked($selectedAlur === $alurOption->value)
+                        class="mt-0.5 text-[#1B5E3B] focus:ring-[#1B5E3B]/30"
+                    >
+                    <span class="text-xs leading-relaxed">
+                        <strong class="block text-sm text-[#1F2937]">{{ $alurOption->label() }}</strong>
+                        <span class="text-[#6B7280]">{{ $alurOption->description() }}</span>
+                    </span>
+                </label>
+            @endforeach
+        </div>
+    </div>
 
     {{-- Daftar Persyaratan Dinamis --}}
     <div x-data="{ items: @js(count($persyaratanList) ? $persyaratanList : ['']) }">

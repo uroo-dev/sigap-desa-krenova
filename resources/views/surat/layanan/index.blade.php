@@ -67,11 +67,11 @@
                         </span>
                         <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-white/12 ring-1 ring-white/15">
                             <span class="w-4 h-4 rounded-full bg-secondary text-primary-dark font-extrabold text-[10px] inline-flex items-center justify-center shrink-0">2</span>
-                            <span>Persetujuan RT &amp; Kirim WA</span>
+                            <span>Persetujuan RT / Kepala Desa</span>
                         </span>
                         <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-white/12 ring-1 ring-white/15">
                             <span class="w-4 h-4 rounded-full bg-secondary text-primary-dark font-extrabold text-[10px] inline-flex items-center justify-center shrink-0">3</span>
-                            <span>TTD QR Resmi Kepala Desa</span>
+                            <span>Terbit Otomatis + QR &amp; Kirim WA</span>
                         </span>
                     </div>
                 </div>
@@ -201,9 +201,14 @@
                                     @endif
                                 </div>
 
-                                <p class="text-[10.5px] font-bold uppercase tracking-[0.06em] text-primary mb-1">
-                                    {{ $katBadgeLabel }}
-                                </p>
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <p class="text-[10.5px] font-bold uppercase tracking-[0.06em] text-primary">
+                                        {{ $katBadgeLabel }}
+                                    </p>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $item->requiresKadesApproval() ? 'bg-warning/15 text-warning' : 'bg-primary-light text-primary' }}">
+                                        {{ $item->alurPersetujuan()->shortLabel() }}
+                                    </span>
+                                </div>
 
                                 <h3 class="font-heading text-base font-extrabold tracking-tightest text-ink group-hover:text-primary transition-colors leading-snug">
                                     {{ $item->nama }}

@@ -2,7 +2,7 @@
 
 @section('title', 'Persetujuan Surat — Kepala Desa')
 @section('page-title', 'Persetujuan &amp; Penerbitan Surat')
-@section('page-subtitle', 'Tinjau pengajuan surat warga, setujui, dan terbitkan PDF resmi dengan TTD & QR Verifikasi')
+@section('page-subtitle', 'Tinjau pengajuan surat yang memerlukan persetujuan Kepala Desa dan otomatis terbit dengan QR Verifikasi')
 
 @section('content')
     <div class="space-y-5" data-gsap="fade-up">

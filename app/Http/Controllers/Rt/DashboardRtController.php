@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Rt;
 
+use App\Enums\AlurPersetujuanSurat;
 use App\Enums\LaporanStatus;
 use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
@@ -29,7 +30,11 @@ class DashboardRtController extends Controller
                 ->where('rt_id', $rtId)
                 ->whereIn('status', [LaporanStatus::SELESAI_RT->value, LaporanStatus::DIVALIDASI_KADES->value])
                 ->count(),
-            'surat_menunggu' => Surat::query()->where('rt_id', $rtId)->where('status', SuratStatus::DIAJUKAN->value)->count(),
+            'surat_menunggu' => Surat::query()
+                ->where('rt_id', $rtId)
+                ->where('status', SuratStatus::DIAJUKAN->value)
+                ->whereHas('jenis', fn ($jq) => $jq->where('alur_persetujuan', AlurPersetujuanSurat::RT->value))
+                ->count(),
         ];
 
         $laporanTerbaru = Laporan::query()
@@ -44,6 +49,7 @@ class DashboardRtController extends Controller
             ->with(['jenis', 'user'])
             ->where('rt_id', $rtId)
             ->where('status', SuratStatus::DIAJUKAN->value)
+            ->whereHas('jenis', fn ($jq) => $jq->where('alur_persetujuan', AlurPersetujuanSurat::RT->value))
             ->latest()
             ->take(5)
             ->get();

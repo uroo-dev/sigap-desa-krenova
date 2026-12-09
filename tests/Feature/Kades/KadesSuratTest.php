@@ -45,13 +45,19 @@ class KadesSuratTest extends TestCase
         $preview->assertOk();
         $this->assertStringStartsWith('%PDF-', $preview->getContent());
 
-        // Approve
+        // Approve langsung menerbitkan surat resmi beserta nomor surat, PDF, & QR Verifikasi
         $this->actingAs($this->kades)
             ->post(route('kades.surat.approve', $menunggu))
             ->assertRedirect(route('kades.surat.show', $menunggu))
             ->assertSessionHas('success');
 
-        $this->assertSame(SuratStatus::DISETUJUI_KADES, $menunggu->fresh()->status);
+        $menunggu->refresh();
+        $this->assertSame(SuratStatus::DITERBITKAN, $menunggu->status);
+        $this->assertNotNull($menunggu->nomor_surat);
+        $this->assertNotNull($menunggu->file_pdf);
+        Storage::disk('public')->assertExists($menunggu->file_pdf);
+        $this->assertTrue(SuratVerifikasi::where('surat_id', $menunggu->id)->exists());
+        $this->assertTrue(Notifikasi::where('user_id', $menunggu->user_id)->where('judul', 'Surat Resmi Telah Diterbitkan')->exists());
 
         // Test reject surat menunggu lainnya
         $suratReject = $menunggu->replicate();

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rt;
 
+use App\Enums\CatatanVerifikasiRt;
 use App\Enums\LaporanStatus;
 use App\Models\Laporan;
 use App\Models\Notifikasi;
@@ -78,22 +79,48 @@ class RtVerifikasiTest extends TestCase
             'foto_verifikasi' => [UploadedFile::fake()->image('x.jpg')],
         ])->assertNotFound();
 
-        // Negative validation: foto wajib & catatan min 20 karakter
+        // Negative validation: foto wajib; catatan verifikasi boleh kosong atau pendek tanpa batas min 20
         $this->actingAs($this->rt1)
             ->post(route('rt.laporan.verifikasi', $laporanRt1), [
                 'jalur_penanganan' => 'mandiri',
-                'catatan_rt' => 'Terlalu singkat',
+                'catatan_rt' => '',
             ])
-            ->assertSessionHasErrors(['catatan_rt', 'foto_verifikasi']);
+            ->assertSessionHasErrors(['foto_verifikasi'])
+            ->assertSessionDoesntHaveErrors(['catatan_rt']);
 
-        // Tolak laporan sah
+        // Tolak laporan sah tanpa catatan (kosong diperbolehkan) & pastikan enum preset tersedia di UI
+        $this->actingAs($this->rt1)
+            ->get(route('rt.laporan.show', $laporanRt1))
+            ->assertOk()
+            ->assertSee('Template Catatan Cepat (Enum)')
+            ->assertSee(CatatanVerifikasiRt::SESUAI_LAPANGAN->value)
+            ->assertDontSee('(min. 20 karakter)');
+
         $this->actingAs($this->rt1)
             ->post(route('rt.laporan.tolak', $laporanRt1), [
-                'catatan_rt' => 'Lokasi yang dilaporkan bukan fasilitas umum melainkan lahan pribadi tertutup.',
+                'catatan_rt' => '',
             ])
             ->assertRedirect(route('rt.laporan.show', $laporanRt1));
 
         $this->assertSame(LaporanStatus::DITOLAK_RT, $laporanRt1->fresh()->status);
+        $this->assertNull($laporanRt1->fresh()->catatan_rt);
+
+        // Setujui laporan sah milik RT1 dengan nilai Enum & tanpa batasan karakter
+        $laporanRt1Baru = Laporan::query()
+            ->where('rt_id', $this->rt1->rt_id)
+            ->where('status', LaporanStatus::BARU->value)
+            ->whereKeyNot($laporanRt1->id)
+            ->firstOrFail();
+
+        $this->actingAs($this->rt1)
+            ->post(route('rt.laporan.verifikasi', $laporanRt1Baru), [
+                'jalur_penanganan' => 'mandiri',
+                'catatan_rt' => CatatanVerifikasiRt::SESUAI_LAPANGAN->value,
+                'foto_verifikasi' => [UploadedFile::fake()->image('enum-ok.jpg')],
+            ])
+            ->assertRedirect(route('rt.laporan.show', $laporanRt1Baru));
+
+        $this->assertSame(CatatanVerifikasiRt::SESUAI_LAPANGAN->value, $laporanRt1Baru->fresh()->catatan_rt);
 
         // Guard status: laporan yang sudah ditolak tidak boleh diverifikasi ulang
         $this->actingAs($this->rt1)
@@ -103,5 +130,64 @@ class RtVerifikasiTest extends TestCase
                 'foto_verifikasi' => [UploadedFile::fake()->image('ulang.jpg')],
             ])
             ->assertSessionHas('error');
+    }
+
+    public function test_rt_verification_auto_fills_foto_cek_lapangan_from_laporan_photos(): void
+    {
+        $fotoUtama = UploadedFile::fake()->image('aduan-1.jpg', 800, 600)->store('laporan', 'public');
+        $fotoKedua = UploadedFile::fake()->image('aduan-2.jpg', 800, 600)->store('laporan', 'public');
+
+        $laporan = Laporan::where('nomor_laporan', 'LAP-RT-BARU-001')->firstOrFail();
+        $laporan->update(['foto' => $fotoUtama]);
+
+        activity('laporan_lampiran')
+            ->performedOn($laporan)
+            ->causedBy($this->rt1)
+            ->withProperties(['foto_paths' => [$fotoUtama, $fotoKedua]])
+            ->log('Lampiran foto laporan warga');
+
+        $this->actingAs($this->rt1)
+            ->get(route('rt.laporan.show', $laporan))
+            ->assertOk()
+            ->assertSee('Otomatis dari Foto Laporan')
+            ->assertSee('Gunakan foto dari laporan warga (2 foto)');
+
+        // Jika eksplisit menolak pakai foto laporan (0) tanpa unggah baru -> wajib gagal validasi
+        $this->actingAs($this->rt1)
+            ->post(route('rt.laporan.verifikasi', $laporan), [
+                'jalur_penanganan' => 'mandiri',
+                'gunakan_foto_laporan' => '0',
+                'catatan_rt' => '',
+            ])
+            ->assertSessionHasErrors(['foto_verifikasi']);
+
+        // Kirim verifikasi tanpa unggah file baru -> foto cek lapangan otomatis terisi sama dengan foto laporan
+        $this->actingAs($this->rt1)
+            ->post(route('rt.laporan.verifikasi', $laporan), [
+                'jalur_penanganan' => 'mandiri',
+                'catatan_rt' => '',
+            ])
+            ->assertRedirect(route('rt.laporan.show', $laporan))
+            ->assertSessionHas('success');
+
+        $fresh = $laporan->fresh();
+        $this->assertSame(LaporanStatus::DIVERIFIKASI_RT, $fresh->status);
+        $this->assertSame([$fotoUtama, $fotoKedua], $fresh->foto_verifikasi);
+
+        // Jika RT tetap mengunggah foto baru meski laporan punya foto -> pakai foto baru hasil cek lapangan
+        $laporanBaru2 = Laporan::where('nomor_laporan', 'LAP-RT-BARU-002')->firstOrFail();
+        $laporanBaru2->update(['foto' => $fotoUtama]);
+
+        $this->actingAs($this->rt1)
+            ->post(route('rt.laporan.verifikasi', $laporanBaru2), [
+                'jalur_penanganan' => 'kades',
+                'gunakan_foto_laporan' => '0',
+                'foto_verifikasi' => [UploadedFile::fake()->image('cek-lapangan-baru.jpg', 800, 600)],
+            ])
+            ->assertRedirect(route('rt.laporan.show', $laporanBaru2));
+
+        $fresh2 = $laporanBaru2->fresh();
+        $this->assertCount(1, $fresh2->foto_verifikasi);
+        $this->assertStringStartsWith('verifikasi/', $fresh2->foto_verifikasi[0]);
     }
 }

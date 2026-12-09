@@ -51,6 +51,14 @@
             <div class="lg:col-span-7 space-y-5">
                 <x-card title="Ringkasan Pengajuan" subtitle="Informasi status dan nomor pengajuan surat">
                     <dl class="space-y-2.5 text-sm">
+                        <div class="flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-primary-softer/80 ring-1 ring-primary/[0.08] text-xs text-ink">
+                            <x-badge :tone="($surat->jenis?->requiresKadesApproval() ?? false) ? 'warning' : 'primary'">
+                                {{ $surat->jenis?->alurPersetujuan()->label() ?? 'Persetujuan Ketua RT' }}
+                            </x-badge>
+                            <span class="text-ink-soft">
+                                {{ $surat->jenis?->alurPersetujuan()->description() }}
+                            </span>
+                        </div>
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 border-b border-primary/[0.06]">
                             <dt class="text-ink-soft">Status Saat Ini</dt>
                             <dd><x-badge :status="$surat->status" /></dd>
@@ -153,7 +161,7 @@
 
             {{-- Kolom Kanan: Riwayat Status & Dokumen Resmi --}}
             <div class="lg:col-span-5 space-y-5">
-                <x-card title="Dokumen Surat Resmi" subtitle="Tersedia setelah pengajuan disetujui dan diterbitkan Kepala Desa">
+                <x-card title="Dokumen Surat Resmi" subtitle="Tersedia otomatis setelah pengajuan disetujui pejabat berwenang">
                     @if ($surat->status === SuratStatus::DITERBITKAN)
                         <div class="space-y-4">
                             <div class="p-4 rounded-2xl bg-success/10 ring-1 ring-success/20 text-xs text-ink space-y-1">
@@ -174,7 +182,7 @@
                     @endif
                 </x-card>
 
-                <x-card title="Riwayat Status Pengajuan" subtitle="Catatan verifikasi dari Ketua RT dan Kepala Desa">
+                <x-card title="Riwayat Status Pengajuan" subtitle="Catatan verifikasi dan penerbitan otomatis">
                     <ol class="relative border-s border-primary/15 ml-2.5 space-y-4">
                         @foreach ($riwayatStatus as $row)
                             <li class="ms-5">

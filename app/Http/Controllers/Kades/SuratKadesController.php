@@ -102,28 +102,31 @@ class SuratKadesController extends Controller
             return back()->with('error', 'Hanya surat berstatus Menunggu Persetujuan Kades yang dapat disetujui.');
         }
 
-        $surat->update([
-            'status' => SuratStatus::DISETUJUI_KADES,
-        ]);
+        $surat = $this->suratService->terbitkanSurat($surat);
 
         activity('kades_surat')
             ->performedOn($surat)
             ->causedBy(Auth::user())
-            ->withProperties(['surat_id' => $surat->id, 'jenis' => $surat->jenis?->nama])
-            ->log("Kades menyetujui pengajuan surat #{$surat->id} ({$surat->jenis?->nama}).");
+            ->withProperties([
+                'surat_id' => $surat->id,
+                'jenis' => $surat->jenis?->nama,
+                'nomor_surat' => $surat->nomor_surat,
+                'file_pdf' => $surat->file_pdf,
+            ])
+            ->log("Kades menyetujui dan menerbitkan otomatis surat #{$surat->id} ({$surat->nomor_surat}).");
 
         $this->notifyPemohon(
             $surat,
-            'Surat Disetujui Kepala Desa',
-            "Pengajuan {$surat->jenis?->nama} Anda telah disetujui Kepala Desa, menunggu penerbitan dokumen PDF resmi.",
-            'info'
+            'Surat Resmi Telah Diterbitkan',
+            "Surat {$surat->jenis?->nama} Anda telah disetujui Kepala Desa dan diterbitkan resmi ({$surat->nomor_surat}) dengan TTD Digital & QR Verifikasi. Unduh di menu Layanan Surat.",
+            'success'
         );
 
         $this->clearSidebarCache();
 
         return redirect()
             ->route('kades.surat.show', $surat)
-            ->with('success', 'Surat disetujui. Silakan terbitkan surat untuk membubuhkan TTD & QR Verifikasi.');
+            ->with('success', "Surat disetujui dan langsung diterbitkan resmi ({$surat->nomor_surat}) beserta QR Verifikasi.");
     }
 
     public function reject(Request $request, Surat $surat): RedirectResponse
@@ -162,19 +165,21 @@ class SuratKadesController extends Controller
             'danger'
         );
 
-        User::role(RoleName::KETUA_RT->value)
-            ->where('rt_id', $surat->rt_id)
-            ->where('is_active', true)
-            ->get()
-            ->each(function (User $rtUser) use ($surat, $validated): void {
-                Notifikasi::create([
-                    'user_id' => $rtUser->id,
-                    'judul' => 'Pembaruan Pengajuan Surat RT',
-                    'pesan' => "Surat #{$surat->id} ({$surat->jenis?->nama}) catatan Kades: {$validated['catatan_kades']}",
-                    'tipe' => 'warning',
-                    'url' => route('surat.layanan.show', $surat),
-                ]);
-            });
+        if (! ($surat->jenis?->requiresKadesApproval() ?? false)) {
+            User::role(RoleName::KETUA_RT->value)
+                ->where('rt_id', $surat->rt_id)
+                ->where('is_active', true)
+                ->get()
+                ->each(function (User $rtUser) use ($surat, $validated): void {
+                    Notifikasi::create([
+                        'user_id' => $rtUser->id,
+                        'judul' => 'Pembaruan Pengajuan Surat RT',
+                        'pesan' => "Surat #{$surat->id} ({$surat->jenis?->nama}) catatan Kades: {$validated['catatan_kades']}",
+                        'tipe' => 'warning',
+                        'url' => route('rt.surat.show', $surat),
+                    ]);
+                });
+        }
 
         $this->clearSidebarCache();
 
@@ -195,27 +200,18 @@ class SuratKadesController extends Controller
             return back()->with('error', 'Surat harus berstatus Disetujui Kepala Desa terlebih dahulu sebelum diterbitkan.');
         }
 
-        $surat->forceFill([
-            'status' => SuratStatus::DITERBITKAN,
-            'tanggal_terbit' => now(),
-        ])->save();
-
-        $filePdfPath = $this->suratService->generatePdf($surat->fresh());
-
-        $surat->forceFill([
-            'file_pdf' => $filePdfPath,
-            'status' => SuratStatus::DITERBITKAN,
-        ])->save();
+        $surat = $this->suratService->terbitkanSurat($surat);
+        $filePdfPath = $surat->file_pdf;
 
         activity('kades_surat')
             ->performedOn($surat)
             ->causedBy($kades)
             ->withProperties([
                 'surat_id' => $surat->id,
-                'nomor_surat' => $surat->fresh()->nomor_surat,
+                'nomor_surat' => $surat->nomor_surat,
                 'file_pdf' => $filePdfPath,
             ])
-            ->log("Kades menerbitkan surat #{$surat->id} ({$surat->fresh()->nomor_surat}).");
+            ->log("Kades menerbitkan surat #{$surat->id} ({$surat->nomor_surat}).");
 
         $this->notifyPemohon(
             $surat,
@@ -228,7 +224,7 @@ class SuratKadesController extends Controller
 
         return redirect()
             ->route('kades.surat.show', $surat)
-            ->with('success', "Surat berhasil diterbitkan ({$surat->fresh()->nomor_surat}) beserta TTD Digital dan QR Verifikasi.");
+            ->with('success', "Surat berhasil diterbitkan ({$surat->nomor_surat}) beserta TTD Digital dan QR Verifikasi.");
     }
 
     private function notifyPemohon(Surat $surat, string $judul, string $pesan, string $tipe): void
@@ -247,28 +243,7 @@ class SuratKadesController extends Controller
 
         // Kirim notifikasi & PDF resmi WhatsApp untuk surat diterbitkan
         if ($tipe === 'success' && str_contains(strtolower($judul), 'diterbitkan') && $this->whatsappService->shouldSendOnKadesTerbit()) {
-            $surat->loadMissing(['user.warga', 'jenis']);
-            $user = $surat->user;
-            $phone = $user?->no_hp ?: $user?->warga?->no_hp;
-            if ($user && filled($phone)) {
-                $pdfBytes = null;
-                if ($this->whatsappService->shouldSendAttachment()) {
-                    $pdfBytes = (filled($surat->file_pdf) && Storage::disk('public')->exists($surat->file_pdf))
-                        ? Storage::disk('public')->get($surat->file_pdf)
-                        : $this->suratService->renderPdfBytes($surat);
-                }
-
-                $this->whatsappService->sendSuratTerbitkanNotifikasi(
-                    (string) $phone,
-                    $user->name,
-                    $surat->nomor_surat ?? '-',
-                    $surat->jenis?->nama ?? 'Surat',
-                    route('surat.layanan.show', $surat),
-                    $pdfBytes,
-                    filled($surat->file_pdf) ? basename($surat->file_pdf) : null,
-                    route('surat.layanan.pdf', ['surat' => $surat, 'download' => 1])
-                );
-            }
+            $this->suratService->kirimWhatsAppTerbitkan($surat, $this->whatsappService);
         }
     }
 

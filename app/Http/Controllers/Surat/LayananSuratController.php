@@ -6,9 +6,7 @@ use App\Enums\RoleName;
 use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
 use App\Models\JenisSurat;
-use App\Models\Notifikasi;
 use App\Models\Surat;
-use App\Models\User;
 use App\Models\Wilayah;
 use App\Services\SignatureStorageService;
 use App\Services\SuratService;
@@ -242,19 +240,11 @@ class LayananSuratController extends Controller
             'jenis_surat_id' => $jenisSurat->id,
             'rt_id' => (int) $validated['rt_id'],
             'data_isian' => $cleanIsian,
-            'status' => SuratStatus::DIAJUKAN,
+            'status' => $jenisSurat->initialSuratStatus(),
             'tanggal_pengajuan' => now(),
         ]);
 
-        // Kirim notifikasi pemberitahuan ke Admin agar pengajuan tampil di antrean
-        User::role(RoleName::ADMIN->value)->get()->each(function (User $adminUser) use ($surat, $jenisSurat, $cleanPemohon): void {
-            Notifikasi::create([
-                'user_id' => $adminUser->id,
-                'judul' => 'Pengajuan Surat Baru',
-                'pesan' => "{$cleanPemohon['nama']} mengajukan {$jenisSurat->nama}.",
-                'tautan' => route('admin.surat.show', $surat),
-            ]);
-        });
+        $this->suratService->notifyPetugasOnSubmission($surat, $jenisSurat);
 
         return redirect()
             ->route('surat.layanan.show', $surat)

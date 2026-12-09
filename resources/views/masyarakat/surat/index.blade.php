@@ -90,6 +90,11 @@
                                         @endif
                                     </div>
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] text-ink-soft tabular-nums">
+                                        <span class="inline-flex items-center gap-1 font-semibold {{ $item->requiresKadesApproval() ? 'text-warning' : 'text-primary' }}">
+                                            <i data-lucide="{{ $item->requiresKadesApproval() ? 'stamp' : 'user-check' }}" class="w-3 h-3"></i>
+                                            {{ $item->alurPersetujuan()->shortLabel() }}
+                                        </span>
+                                        <span aria-hidden="true" class="text-primary/25">&bull;</span>
                                         <span class="inline-flex items-center gap-1">
                                             <i data-lucide="clock" class="w-3 h-3 text-primary/70"></i>
                                             {{ $estimasiHari }} hari kerja

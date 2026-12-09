@@ -63,10 +63,19 @@ class LaporanController extends Controller
         }
 
         $laporan = $this->triageService->createInitialSubmission($user, $validated, $fotoPaths);
-        $this->triageService->dispatchBackgroundTriage($laporan->id);
+
+        if (config('sigap.ai_triage_enabled', false)) {
+            $this->triageService->dispatchBackgroundTriage($laporan->id);
+
+            return redirect()
+                ->route('masyarakat.dashboard')
+                ->with('success', "Laporan berhasil dikirim! Nomor tiket: {$laporan->nomor_laporan}. Analisa foto, urgensi & duplikasi AI sedang berjalan otomatis.");
+        }
+
+        $this->triageService->notifyDirectSubmission($laporan);
 
         return redirect()
             ->route('masyarakat.dashboard')
-            ->with('success', "Laporan berhasil dikirim! Nomor tiket: {$laporan->nomor_laporan}. Analisa foto, urgensi & duplikasi AI sedang berjalan otomatis.");
+            ->with('success', "Laporan berhasil dikirim! Nomor tiket: {$laporan->nomor_laporan}. Laporan langsung diteruskan ke Ketua RT & pihak berwenang.");
     }
 }

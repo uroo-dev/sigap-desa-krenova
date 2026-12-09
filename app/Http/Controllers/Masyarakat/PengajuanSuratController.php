@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers\Masyarakat;
 
-use App\Enums\RoleName;
 use App\Enums\SuratStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Masyarakat\StorePengajuanSuratRequest;
 use App\Http\Requests\Masyarakat\UpdatePengajuanSuratRequest;
 use App\Models\JenisSurat;
-use App\Models\Notifikasi;
 use App\Models\Surat;
-use App\Models\User;
 use App\Models\Wilayah;
 use App\Services\PengajuanSuratMasyarakatService;
 use App\Services\SuratService;
@@ -97,17 +94,19 @@ class PengajuanSuratController extends Controller
 
         $dataIsian = $this->pengajuanService->prepareDataIsian($request, $validated, $jenisSurat, $user);
 
+        $initialStatus = $jenisSurat->initialSuratStatus();
+
         $surat = Surat::create([
             'user_id' => $user->id,
             'jenis_surat_id' => $jenisSurat->id,
             'rt_id' => (int) $validated['rt_id'],
             'data_isian' => $dataIsian,
-            'status' => SuratStatus::DIAJUKAN,
+            'status' => $initialStatus,
             'tanggal_pengajuan' => now(),
         ]);
 
         $nomorPengajuan = (string) ($dataIsian['_nomor_pengajuan'] ?? '#'.$surat->id);
-        $this->kirimNotifikasiPetugas($surat, $jenisSurat, $nomorPengajuan, 'Pengajuan Surat Baru');
+        $this->suratService->notifyPetugasOnSubmission($surat, $jenisSurat, 'Pengajuan Surat Baru', $nomorPengajuan);
 
         return redirect()
             ->route('masyarakat.pengajuan.show', $surat)
@@ -193,10 +192,12 @@ class PengajuanSuratController extends Controller
 
         $dataIsian = $this->pengajuanService->prepareDataIsian($request, $validated, $surat->jenis, $user, $surat);
 
+        $nextStatus = $surat->jenis->initialSuratStatus();
+
         $surat->update([
             'rt_id' => (int) $validated['rt_id'],
             'data_isian' => $dataIsian,
-            'status' => SuratStatus::DIAJUKAN,
+            'status' => $nextStatus,
             'tanggal_pengajuan' => now(),
         ]);
 
@@ -205,12 +206,12 @@ class PengajuanSuratController extends Controller
             ->causedBy($user)
             ->withProperties([
                 'surat_id' => $surat->id,
-                'status_baru' => SuratStatus::DIAJUKAN->value,
+                'status_baru' => $nextStatus->value,
             ])
             ->log("Warga memperbaiki dan mengirim ulang pengajuan {$surat->jenis?->nama}.");
 
         $nomorPengajuan = (string) ($dataIsian['_nomor_pengajuan'] ?? '#'.$surat->id);
-        $this->kirimNotifikasiPetugas($surat, $surat->jenis, $nomorPengajuan, 'Perbaikan Pengajuan Surat');
+        $this->suratService->notifyPetugasOnSubmission($surat, $surat->jenis, 'Perbaikan Pengajuan Surat', $nomorPengajuan);
 
         return redirect()
             ->route('masyarakat.pengajuan.show', $surat)
@@ -263,36 +264,5 @@ class PengajuanSuratController extends Controller
         return Storage::disk('public')->download($surat->file_pdf, basename($surat->file_pdf), [
             'Content-Type' => 'application/pdf',
         ]);
-    }
-
-    private function kirimNotifikasiPetugas(Surat $surat, JenisSurat $jenis, string $nomorPengajuan, string $judul): void
-    {
-        $namaPemohon = $surat->data_isian['_pemohon']['nama'] ?? Auth::user()?->name ?? 'Warga';
-
-        User::role(RoleName::ADMIN->value)->where('is_active', true)->get()->each(
-            function (User $adminUser) use ($surat, $jenis, $nomorPengajuan, $judul, $namaPemohon): void {
-                Notifikasi::create([
-                    'user_id' => $adminUser->id,
-                    'judul' => $judul,
-                    'pesan' => "{$namaPemohon} mengajukan {$jenis->nama} ({$nomorPengajuan}).",
-                    'tipe' => 'info',
-                    'url' => route('admin.surat.show', $surat),
-                ]);
-            }
-        );
-
-        User::role(RoleName::KETUA_RT->value)
-            ->where('rt_id', $surat->rt_id)
-            ->where('is_active', true)
-            ->get()
-            ->each(function (User $rtUser) use ($surat, $jenis, $nomorPengajuan, $judul, $namaPemohon): void {
-                Notifikasi::create([
-                    'user_id' => $rtUser->id,
-                    'judul' => $judul,
-                    'pesan' => "{$namaPemohon} mengajukan {$jenis->nama} ({$nomorPengajuan}).",
-                    'tipe' => 'info',
-                    'url' => route('surat.layanan.show', $surat),
-                ]);
-            });
     }
 }

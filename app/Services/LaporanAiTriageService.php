@@ -954,6 +954,15 @@ class LaporanAiTriageService
     }
 
     /**
+     * Kirim notifikasi laporan baru secara langsung ke Admin & Ketua RT tanpa analisa AI.
+     */
+    public function notifyDirectSubmission(Laporan $laporan): void
+    {
+        $laporan->loadMissing('user');
+        $this->notifyNewReport($laporan);
+    }
+
+    /**
      * Kirim notifikasi laporan baru ke Admin & Ketua RT setelah triase AI selesai.
      *
      * @param  array{valid: bool, urgensi: string, skor: int, ringkasan: string, via: string}  $triage

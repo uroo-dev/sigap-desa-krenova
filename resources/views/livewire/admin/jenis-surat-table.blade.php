@@ -57,6 +57,9 @@
                                         @if ($item->source_pdf_path)
                                             <x-badge tone="info">Impor PDF</x-badge>
                                         @endif
+                                        <x-badge :tone="$item->requiresKadesApproval() ? 'warning' : 'primary'">
+                                            {{ $item->alurPersetujuan()->shortLabel() }}
+                                        </x-badge>
                                         <span class="tabular-nums">{{ count($item->effectiveFormFields()) }} kolom isian</span>
                                     </div>
                                 </td>
@@ -90,7 +93,7 @@
                             </button>
                         </div>
                         <p class="text-xs text-ink-soft tabular-nums">
-                            {{ count($item->persyaratan ?? []) }} syarat · {{ count($item->effectiveFormFields()) }} kolom isian
+                            {{ $item->alurPersetujuan()->shortLabel() }} · {{ count($item->persyaratan ?? []) }} syarat · {{ count($item->effectiveFormFields()) }} kolom isian
                         </p>
                         <div class="flex flex-wrap items-center gap-2 pt-1">
                             <x-button :href="route('admin.jenis-surat.edit', $item)" :navigate="true" variant="secondary" size="sm" class="flex-1">Edit DomPDF</x-button>
@@ -136,6 +139,30 @@
                 <label class="block text-xs font-semibold text-ink mb-1.5">Deskripsi</label>
                 <textarea wire:model="deskripsi" rows="2" placeholder="Keterangan kegunaan surat..." class="w-full p-4 rounded-2xl bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"></textarea>
                 @error('deskripsi') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-ink mb-2">Alur Persetujuan &amp; Penerbitan <span class="text-danger">*</span></label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    @foreach (\App\Enums\AlurPersetujuanSurat::cases() as $alurOption)
+                        <label
+                            wire:key="modal-alur-{{ $alurOption->value }}"
+                            class="flex items-start gap-2.5 p-3 rounded-2xl ring-1 transition cursor-pointer {{ $alur_persetujuan === $alurOption->value ? 'bg-primary-softer/80 ring-primary/40' : 'bg-white ring-primary/[0.12] hover:ring-primary/25' }}"
+                        >
+                            <input
+                                type="radio"
+                                wire:model.live="alur_persetujuan"
+                                value="{{ $alurOption->value }}"
+                                class="mt-0.5 text-primary focus:ring-primary/30"
+                            >
+                            <span class="text-xs leading-relaxed">
+                                <strong class="block text-ink">{{ $alurOption->label() }}</strong>
+                                <span class="text-[11px] text-ink-soft">{{ $alurOption->description() }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('alur_persetujuan') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
 
             <div>

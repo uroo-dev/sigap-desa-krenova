@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\AlurPersetujuanSurat;
 use App\Livewire\Concerns\WithSigapAlerts;
 use App\Models\JenisSurat;
 use App\Services\HtmlSanitizerService;
@@ -9,6 +10,7 @@ use App\Services\PdfTemplateImporterService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Throwable;
@@ -23,6 +25,8 @@ class JenisSuratStudio extends Component
     public string $nama = '';
 
     public string $kode_klasifikasi = '470';
+
+    public string $alur_persetujuan = 'rt';
 
     public string $deskripsi = '';
 
@@ -77,6 +81,7 @@ class JenisSuratStudio extends Component
             $this->jenisId = $jenis->id;
             $this->nama = $jenis->nama;
             $this->kode_klasifikasi = $jenis->kode_klasifikasi ?? '470';
+            $this->alur_persetujuan = $jenis->alurPersetujuan()->value;
             $this->deskripsi = $jenis->deskripsi ?? '';
             $this->aktif = (bool) $jenis->aktif;
             $this->persyaratan = count($jenis->persyaratan ?? []) > 0
@@ -281,6 +286,7 @@ HTML;
         $validated = $this->validate([
             'nama' => ['required', 'string', 'max:100'],
             'kode_klasifikasi' => ['nullable', 'string', 'max:32'],
+            'alur_persetujuan' => ['required', Rule::enum(AlurPersetujuanSurat::class)],
             'deskripsi' => ['nullable', 'string'],
             'aktif' => ['boolean'],
             'persyaratan' => ['nullable', 'array'],
@@ -342,6 +348,7 @@ HTML;
             'nama' => $validated['nama'],
             'slug' => $this->generateUniqueSlug($validated['nama'], $this->jenisId),
             'kode_klasifikasi' => filled($validated['kode_klasifikasi'] ?? null) ? trim((string) $validated['kode_klasifikasi']) : null,
+            'alur_persetujuan' => $validated['alur_persetujuan'],
             'deskripsi' => filled($validated['deskripsi'] ?? null) ? trim((string) $validated['deskripsi']) : null,
             'persyaratan' => $cleanPersyaratan,
             'template_html' => $cleanHtml,

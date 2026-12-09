@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -164,6 +165,67 @@ class Laporan extends Model
     }
 
     /**
+     * Ambil 1–3 path foto bawaan dari laporan warga untuk pengisian otomatis foto cek lapangan RT.
+     *
+     * @return list<string>
+     */
+    public function defaultVerifikasiFotoPaths(int $limit = 3): array
+    {
+        $paths = [];
+        $pushPath = static function (mixed $candidate) use (&$paths): void {
+            if (! is_string($candidate)) {
+                return;
+            }
+            $trimmed = ltrim(trim($candidate), '/');
+            if ($trimmed !== '' && ! in_array($trimmed, $paths, true)) {
+                $paths[] = $trimmed;
+            }
+        };
+
+        $pushPath($this->foto);
+
+        if ($this->exists && count($paths) < $limit) {
+            $lampiranLogs = Activity::query()
+                ->where('subject_type', self::class)
+                ->where('subject_id', $this->id)
+                ->where('log_name', 'laporan_lampiran')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($lampiranLogs as $log) {
+                $extraPaths = data_get($log->properties, 'foto_paths', []);
+                if (is_array($extraPaths)) {
+                    foreach ($extraPaths as $p) {
+                        $pushPath($p);
+                    }
+                }
+            }
+        }
+
+        return array_slice($paths, 0, max(1, $limit));
+    }
+
+    /**
+     * Resolusi URL publik dari path relatif foto di disk public atau folder public/images.
+     */
+    public static function resolvePublicPathUrl(?string $path): ?string
+    {
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        $normalized = ltrim(trim($path), '/');
+        if (Storage::disk('public')->exists($normalized)) {
+            return Storage::disk('public')->url($normalized);
+        }
+        if (str_starts_with($normalized, 'images/') && is_file(public_path($normalized))) {
+            return asset($normalized);
+        }
+
+        return null;
+    }
+
+    /**
      * URL foto laporan utama (atau foto progres/verifikasi pertama) di storage publik.
      */
     public function resolvedFotoUrl(): ?string
@@ -176,15 +238,9 @@ class Laporan extends Model
         $candidates[] = $this->foto_sesudah;
 
         foreach ($candidates as $path) {
-            if (! is_string($path) || trim($path) === '') {
-                continue;
-            }
-            $normalized = ltrim($path, '/');
-            if (Storage::disk('public')->exists($normalized)) {
-                return Storage::disk('public')->url($normalized);
-            }
-            if (str_starts_with($normalized, 'images/') && is_file(public_path($normalized))) {
-                return asset($normalized);
+            $url = self::resolvePublicPathUrl(is_string($path) ? $path : null);
+            if ($url !== null) {
+                return $url;
             }
         }
 

@@ -6,11 +6,14 @@
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <x-button :href="route('surat.layanan.index')" variant="outline" size="sm" icon="arrow-left" class="bg-white">Kembali</x-button>
                     @if ($jenis->kode_klasifikasi)
                         <x-badge tone="primary">Kode {{ $jenis->kode_klasifikasi }}</x-badge>
                     @endif
+                    <x-badge :tone="$jenis->requiresKadesApproval() ? 'warning' : 'primary'">
+                        {{ $jenis->alurPersetujuan()->label() }}
+                    </x-badge>
                 </div>
                 <h1 class="font-heading text-2xl sm:text-3xl font-extrabold tracking-tightest text-ink mt-2.5">{{ $jenis->nama }}</h1>
                 <p class="text-sm text-[#283830] mt-1">{{ $jenis->deskripsi ?: 'Ketik data pada formulir di kiri — pratinjau PDF DomPDF asli di kanan otomatis mengikuti perubahan Anda.' }}</p>

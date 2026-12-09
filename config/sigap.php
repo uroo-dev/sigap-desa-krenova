@@ -3,6 +3,15 @@
 return [
     /*
     |--------------------------------------------------------------------------
+    | Pengaturan Triase AI Laporan Warga
+    |--------------------------------------------------------------------------
+    | Secara default dimatikan agar laporan warga langsung diteruskan ke RT
+    | dan pengelola desa tanpa menunggu analisa AI.
+    */
+    'ai_triage_enabled' => filter_var(env('SIGAP_AI_TRIAGE_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
     | Identitas Desa Default
     |--------------------------------------------------------------------------
     | Nilai default pengaturan desa sebelum disimpan ke database pada tahap lanjut.

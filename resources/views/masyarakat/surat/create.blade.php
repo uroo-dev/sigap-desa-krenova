@@ -24,13 +24,16 @@
 @section('content')
     <div class="space-y-5" data-gsap="fade-up" x-data="{ mobileTab: 'form' }">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <x-button :href="route('masyarakat.surat.persyaratan', $jenis)" :navigate="true" variant="outline" size="sm" icon="arrow-left">
                     Lihat Persyaratan
                 </x-button>
                 @if ($jenis->kode_klasifikasi)
                     <x-badge tone="primary">Kode {{ $jenis->kode_klasifikasi }}</x-badge>
                 @endif
+                <x-badge :tone="$jenis->requiresKadesApproval() ? 'warning' : 'primary'">
+                    {{ $jenis->alurPersetujuan()->label() }}
+                </x-badge>
             </div>
         </div>
 

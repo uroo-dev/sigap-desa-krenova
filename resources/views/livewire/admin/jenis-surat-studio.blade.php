@@ -109,6 +109,30 @@
                 </div>
 
                 <div class="mt-4">
+                    <label class="block text-xs font-semibold text-ink mb-2">Alur Persetujuan &amp; Penerbitan Otomatis <span class="text-danger">*</span></label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        @foreach (\App\Enums\AlurPersetujuanSurat::cases() as $alurOption)
+                            <label
+                                wire:key="studio-alur-{{ $alurOption->value }}"
+                                class="flex items-start gap-2.5 p-3.5 rounded-2xl ring-1 transition cursor-pointer {{ $alur_persetujuan === $alurOption->value ? 'bg-primary-softer/80 ring-primary/40 shadow-xs' : 'bg-white ring-primary/[0.12] hover:ring-primary/25' }}"
+                            >
+                                <input
+                                    type="radio"
+                                    wire:model.live="alur_persetujuan"
+                                    value="{{ $alurOption->value }}"
+                                    class="mt-0.5 text-primary focus:ring-primary/30"
+                                >
+                                <span class="text-xs leading-relaxed">
+                                    <strong class="block text-ink">{{ $alurOption->label() }}</strong>
+                                    <span class="text-[11px] text-ink-soft">{{ $alurOption->description() }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('alur_persetujuan') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="mt-4">
                     <div class="flex items-center justify-between mb-2">
                         <label class="block text-xs font-semibold text-ink">Syarat Dokumen Pengajuan</label>
                         <button type="button" wire:click="addSyarat" class="text-xs font-semibold text-primary hover:text-primary-dark inline-flex items-center gap-1">

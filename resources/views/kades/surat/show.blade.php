@@ -46,9 +46,17 @@
                             <dt class="text-ink-soft">Wilayah RT</dt>
                             <dd class="text-ink text-right">{{ $surat->rt?->nama ?? '-' }}</dd>
                         </div>
+                        <div class="flex justify-between gap-4 py-1.5 border-b border-primary/[0.06]">
+                            <dt class="text-ink-soft">Alur Persetujuan</dt>
+                            <dd class="text-right">
+                                <x-badge :tone="($surat->jenis?->requiresKadesApproval() ?? false) ? 'warning' : 'primary'">
+                                    {{ $surat->jenis?->alurPersetujuan()->label() ?? 'Persetujuan Ketua RT' }}
+                                </x-badge>
+                            </dd>
+                        </div>
                         <div class="flex justify-between gap-4 py-1.5">
                             <dt class="text-ink-soft">Nomor Register</dt>
-                            <dd class="font-mono font-semibold text-primary text-right">{{ $surat->nomor_surat ?? 'Diterbitkan saat terbit' }}</dd>
+                            <dd class="font-mono font-semibold text-primary text-right">{{ $surat->nomor_surat ?? 'Diterbitkan saat disetujui' }}</dd>
                         </div>
                     </dl>
 
@@ -83,11 +91,21 @@
 
                 {{-- Panel Aksi Persetujuan / Penerbitan --}}
                 @if ($surat->status === SuratStatus::MENUNGGU_KADES)
-                    <x-card title="Keputusan Persetujuan Surat" subtitle="Setujui pengajuan atau kembalikan dengan catatan penolakan/revisi">
+                    <x-card title="Keputusan Persetujuan Surat" subtitle="Setujui untuk langsung menerbitkan PDF resmi beserta QR Verifikasi, atau kembalikan dengan catatan penolakan/revisi">
+                        @if (! $kadesHasTtd)
+                            <div class="p-3 rounded-2xl bg-warning/10 ring-1 ring-warning/25 text-xs text-ink space-y-1.5 mb-4">
+                                <p class="font-semibold text-warning">Tips: Tanda Tangan Kepala Desa Belum Diunggah</p>
+                                <p class="text-ink-soft">Surat tetap langsung diterbitkan saat disetujui (dengan QR Verifikasi). Unggah spesimen TTD di profil agar gambar tanda tangan ikut tercetak di PDF.</p>
+                                <x-button :href="route('kades.profil.edit')" :navigate="true" variant="secondary" size="sm" icon="upload">
+                                    Unggah TTD di Profil
+                                </x-button>
+                            </div>
+                        @endif
+
                         <form method="POST" action="{{ route('kades.surat.approve', $surat) }}" class="pb-4 border-b border-primary/[0.08]">
                             @csrf
                             <x-button type="submit" variant="primary" size="md" icon="check-circle" class="w-full">
-                                Setujui Pengajuan Surat
+                                Setujui &amp; Terbitkan Surat
                             </x-button>
                         </form>
 

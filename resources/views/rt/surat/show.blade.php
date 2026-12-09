@@ -299,7 +299,7 @@
 
                 {{-- Pratinjau Dokumen PDF --}}
                 <div x-show="isDesktop || mobileTab === 'pdf'" x-cloak>
-                    <x-card title="Pratinjau Dokumen PDF" subtitle="Contoh tampilan surat yang akan diterbitkan kepala desa">
+                    <x-card title="Pratinjau Dokumen PDF" subtitle="Contoh tampilan surat resmi yang akan diterbitkan otomatis">
                         <x-slot:actions>
                             <x-button :href="route('rt.surat.preview', $surat)" target="_blank" variant="outline" size="sm" icon="external-link">
                                 Buka Tab Baru
@@ -381,18 +381,18 @@
                                 <input type="hidden" name="_action_mode" value="setujui">
 
                                 <div class="rounded-xl bg-primary-softer/70 ring-1 ring-primary/10 px-3.5 py-2.5 text-xs text-ink-soft leading-relaxed">
-                                    Klik tombol hijau di bawah jika pemohon benar warga RT Anda dan data surat sudah sesuai. Pengajuan akan langsung dikirim ke Kepala Desa.
+                                    Klik tombol hijau di bawah jika pemohon benar warga RT Anda dan data surat sudah sesuai. Surat akan disetujui dan langsung diterbitkan secara otomatis.
                                 </div>
 
                                 <x-textarea
-                                    label="Catatan untuk Kepala Desa / Warga (Boleh dikosongkan)"
+                                    label="Catatan Ketua RT (Boleh dikosongkan)"
                                     name="catatan_rt"
                                     rows="2"
-                                    placeholder="Contoh: Benar warga RT kami, surat pengantar disetujui..."
+                                    placeholder="Contoh: Benar warga RT kami, surat disetujui..."
                                 />
 
                                 <x-button type="submit" variant="primary" size="md" icon="check-circle" class="w-full">
-                                    Setujui &amp; Kirim ke Kepala Desa
+                                    Setujui &amp; Terbitkan Surat
                                 </x-button>
                             </form>
 

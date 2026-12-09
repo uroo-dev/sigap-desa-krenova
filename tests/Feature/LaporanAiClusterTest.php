@@ -64,6 +64,7 @@ class LaporanAiClusterTest extends TestCase
 
     public function test_ai_triage_evaluates_photo_and_location_and_sets_urgency(): void
     {
+        config()->set('sigap.ai_triage_enabled', true);
         config()->set('services.ai.provider', 'openrouter');
         config()->set('services.ai.openrouter_key', 'sk-or-v1-fake-triage-key');
         config()->set('services.ai.openrouter_model', 'openrouter/free');
@@ -108,6 +109,7 @@ class LaporanAiClusterTest extends TestCase
 
     public function test_similar_reports_within_radius_merge_into_single_point_ticket_and_sync_resolution_for_all_reporters(): void
     {
+        config()->set('sigap.ai_triage_enabled', true);
         config()->set('services.ai.openrouter_key', '');
         config()->set('services.ai.gemini_key', '');
         config()->set('services.ai.openai_key', '');
@@ -269,8 +271,8 @@ class LaporanAiClusterTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $shortLaporan = Laporan::where('judul', 'Bolong')->firstOrFail();
-        $this->assertTrue($shortLaporan->ai_verified);
-        $this->assertNotNull($shortLaporan->ai_analyzed_at);
+        $this->assertSame(LaporanStatus::BARU, $shortLaporan->status);
+        $this->assertNull($shortLaporan->ai_analyzed_at);
 
         $longJudul = str_repeat('Jalan utama depan pos ronda sangat berlubang ', 8);
         $longDeskripsi = str_repeat('Kondisi aspal rusak parah tergenang air hujan dan licin. ', 120);
@@ -343,5 +345,43 @@ class LaporanAiClusterTest extends TestCase
         $this->assertSame('tinggi', $pending->ai_urgensi);
         $this->assertSame(88, $pending->ai_skor_urgensi);
         $this->assertNotNull($pending->ai_analyzed_at);
+    }
+
+    public function test_default_submission_disables_ai_and_notifies_rt_immediately(): void
+    {
+        config()->set('services.ai.provider', 'openrouter');
+        config()->set('services.ai.openrouter_key', 'sk-or-v1-should-not-be-called');
+        Http::fake();
+
+        $this->assertFalse((bool) config('sigap.ai_triage_enabled'));
+
+        $this->actingAs($this->warga1)
+            ->post(route('masyarakat.laporan.store'), [
+                'judul' => 'Saluran Tersumbat',
+                'deskripsi' => 'Air meluap',
+                'kategori_id' => $this->katJalan->id,
+                'rt_id' => $this->rt01->id,
+                'latitude' => -7.173000,
+                'longitude' => 110.173000,
+                'foto' => [UploadedFile::fake()->image('got-langsung.jpg')],
+            ])
+            ->assertRedirect(route('masyarakat.dashboard'))
+            ->assertSessionHas('success');
+
+        Http::assertNothingSent();
+
+        $laporan = Laporan::where('judul', 'Saluran Tersumbat')->firstOrFail();
+        $this->assertNull($laporan->ai_analyzed_at);
+        $this->assertNull($laporan->ai_urgensi);
+        $this->assertTrue(
+            Notifikasi::where('user_id', $this->rt1->id)
+                ->where('judul', 'Laporan Baru: Saluran Tersumbat')
+                ->exists()
+        );
+
+        $this->actingAs($this->rt1)
+            ->get(route('rt.laporan.show', $laporan))
+            ->assertOk()
+            ->assertDontSee('Analisa AI Diproses');
     }
 }
