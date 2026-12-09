@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\PrioritasLaporan;
 use App\Livewire\Concerns\WithSigapAlerts;
 use App\Models\KategoriLaporan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -30,6 +32,8 @@ class KategoriLaporanTable extends Component
 
     public string $ikon = '';
 
+    public string $prioritas_bawaan = 'sedang';
+
     public string $deskripsi = '';
 
     public bool $aktif = true;
@@ -48,6 +52,7 @@ class KategoriLaporanTable extends Component
         $this->editingId = $item->id;
         $this->nama = $item->nama;
         $this->ikon = $item->ikon ?? '';
+        $this->prioritas_bawaan = $item->prioritasBawaan()->value;
         $this->deskripsi = $item->deskripsi ?? '';
         $this->aktif = (bool) $item->aktif;
         $this->showFormModal = true;
@@ -58,6 +63,7 @@ class KategoriLaporanTable extends Component
         $validated = $this->validate([
             'nama' => ['required', 'string', 'max:100'],
             'ikon' => ['nullable', 'string', 'max:64'],
+            'prioritas_bawaan' => ['required', Rule::enum(PrioritasLaporan::class)],
             'deskripsi' => ['nullable', 'string'],
             'aktif' => ['boolean'],
         ]);
@@ -68,6 +74,7 @@ class KategoriLaporanTable extends Component
             'nama' => $validated['nama'],
             'slug' => $slug,
             'ikon' => $validated['ikon'] !== '' ? $validated['ikon'] : null,
+            'prioritas_bawaan' => $validated['prioritas_bawaan'],
             'deskripsi' => $validated['deskripsi'] !== '' ? $validated['deskripsi'] : null,
             'aktif' => $this->aktif,
         ];
@@ -139,6 +146,7 @@ class KategoriLaporanTable extends Component
         $this->deleteName = '';
         $this->nama = '';
         $this->ikon = '';
+        $this->prioritas_bawaan = PrioritasLaporan::SEDANG->value;
         $this->deskripsi = '';
         $this->aktif = true;
     }

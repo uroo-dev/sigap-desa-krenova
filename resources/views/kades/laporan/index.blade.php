@@ -151,7 +151,8 @@
                                         <td class="px-6 py-4">
                                             <div class="font-mono text-xs font-bold text-primary">{{ $item->nomor_laporan }}</div>
                                             <a href="{{ route('kades.laporan.show', $item) }}" wire:navigate class="font-semibold text-ink hover:text-primary">{{ $item->judul }}</a>
-                                            <div class="mt-1">
+                                            <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                                <x-badge :tone="$item->prioritasEnum()->tone()">{{ $item->prioritasBadgeLabel() }}</x-badge>
                                                 <x-laporan-ai-badges :laporan="$item" />
                                             </div>
                                         </td>
@@ -202,7 +203,10 @@
                                     <span aria-hidden="true">&middot;</span>
                                     <span class="tabular-nums">{{ $item->created_at?->format('d M Y') }}</span>
                                 </div>
-                                <x-laporan-ai-badges :laporan="$item" />
+                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    <x-badge :tone="$item->prioritasEnum()->tone()">{{ $item->prioritasBadgeLabel() }}</x-badge>
+                                    <x-laporan-ai-badges :laporan="$item" />
+                                </div>
 
                                 @if ($activeTab === 'proses')
                                     <div class="rounded-xl bg-primary-softer/70 px-3 py-2 text-xs">
@@ -281,7 +285,7 @@
                                 ${p.foto_url ? `<div style="margin-bottom:6px;"><img src="${esc(p.foto_url)}" alt="${esc(p.judul)}" style="width:100%;height:88px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;" /></div>` : ''}
                                 <div style="font-weight:700;color:${color};font-size:11px;">${esc(p.nomor)} • ${esc(p.status)}</div>
                                 <div style="font-weight:700;color:#111827;margin:3px 0;">${esc(p.judul)}</div>
-                                <div style="color:#6B7280;font-size:11px;margin-bottom:6px;">${esc(p.kategori)} · ${esc(p.rt)} · Prioritas ${esc(p.prioritas)}${Number(p.poin_laporan || 1) > 1 ? ` · ${Number(p.poin_laporan)} Poin` : ''}</div>
+                                <div style="color:#6B7280;font-size:11px;margin-bottom:6px;">${esc(p.kategori)} · ${esc(p.rt)} · ${p.peringkat_prioritas ? `Peringkat #${Number(p.peringkat_prioritas)} · ` : 'Prioritas '}${esc(p.prioritas)}${Number(p.poin_laporan || 1) > 1 ? ` · ${Number(p.poin_laporan)} Poin` : ''}</div>
                                 <a href="${esc(p.url)}" style="display:inline-block;padding:4px 10px;border-radius:999px;background:#1B5E3B;color:#fff;font-weight:600;text-decoration:none;font-size:11px;">Buka Detail &rarr;</a>
                             </div>`
                         );

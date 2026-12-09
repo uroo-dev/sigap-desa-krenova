@@ -1,9 +1,21 @@
-@php $isEdit = isset($kategori); @endphp
+@php
+    use App\Enums\PrioritasLaporan;
+
+    $isEdit = isset($kategori);
+    $selectedPrioritas = old('prioritas_bawaan', $isEdit ? $kategori->prioritasBawaan()->value : PrioritasLaporan::SEDANG->value);
+@endphp
 
 <div class="space-y-5">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <x-input label="Nama Kategori" name="nama" :value="$kategori->nama ?? null" placeholder="Contoh: Jalan & Jembatan" required />
         <x-input label="Nama Ikon Lucide (Opsional)" name="ikon" :value="$kategori->ikon ?? null" placeholder="Contoh: alert-triangle" helper="Gunakan nama ikon dari lucide.dev." />
+        <x-select label="Prioritas Bawaan Laporan" name="prioritas_bawaan">
+            @foreach (PrioritasLaporan::orderedCases() as $prio)
+                <option value="{{ $prio->value }}" @selected($selectedPrioritas === $prio->value)>
+                    {{ $prio->rankOptionLabel() }}
+                </option>
+            @endforeach
+        </x-select>
     </div>
 
     <x-textarea label="Deskripsi" name="deskripsi" rows="3" :value="$kategori->deskripsi ?? null" placeholder="Penjelasan singkat jenis laporan untuk kategori ini..." />

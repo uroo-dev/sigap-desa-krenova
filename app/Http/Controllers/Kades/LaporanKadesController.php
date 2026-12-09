@@ -10,6 +10,7 @@ use App\Models\Laporan;
 use App\Models\Notifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Services\LaporanPrioritasService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,9 @@ class LaporanKadesController extends Controller
 {
     public function __construct(
         private readonly WhatsAppService $whatsappService,
+        private readonly LaporanPrioritasService $prioritasService,
     ) {}
+
     /**
      * Daftar laporan untuk Kepala Desa (tab status, filter wilayah/kategori/tanggal, dan tampilan peta).
      */
@@ -91,6 +94,7 @@ class LaporanKadesController extends Controller
                 'status_code' => $item->status->value,
                 'warna' => $item->status->mapColor(),
                 'prioritas' => ucfirst((string) ($item->prioritas ?? 'sedang')),
+                'peringkat_prioritas' => $item->peringkat_prioritas,
                 'poin_laporan' => (int) ($item->poin_laporan ?? 1),
                 'ai_urgensi' => $item->ai_urgensi,
                 'foto_url' => $item->resolvedFotoUrl(),
@@ -100,7 +104,7 @@ class LaporanKadesController extends Controller
             ])->values()->all()
             : [];
 
-        $laporan = $query->latest()->paginate(15)->withQueryString();
+        $laporan = $query->orderByPrioritasDanPeringkat()->paginate(15)->withQueryString();
 
         return view('kades.laporan.index', [
             'laporan' => $laporan,
@@ -154,12 +158,22 @@ class LaporanKadesController extends Controller
             'instruksi_target_selesai.required' => 'Tentukan target tanggal selesai.',
         ]);
 
-        $laporan->update([
+        $priorityInput = $this->prioritasService->validateInput($request, false);
+
+        $updatePayload = [
             'status' => LaporanStatus::DIINSTRUKSIKAN,
             'catatan_kades' => $validated['catatan_kades'],
             'instruksi_penanggung_jawab' => $validated['instruksi_penanggung_jawab'],
             'instruksi_target_selesai' => $validated['instruksi_target_selesai'],
-        ]);
+        ];
+        if ($priorityInput['has_prioritas']) {
+            $updatePayload['prioritas'] = $priorityInput['prioritas']->value;
+        }
+        if ($priorityInput['has_peringkat']) {
+            $updatePayload['peringkat_prioritas'] = $priorityInput['peringkat_prioritas'];
+        }
+
+        $laporan->update($updatePayload);
 
         activity('kades_laporan')
             ->performedOn($laporan)
@@ -273,6 +287,30 @@ class LaporanKadesController extends Controller
         return redirect()
             ->route('kades.laporan.show', $laporan)
             ->with('success', "Laporan {$laporan->nomor_laporan} berhasil divalidasi selesai.");
+    }
+
+    /**
+     * Atur tingkat & peringkat prioritas untuk laporan yang diteruskan ke Kepala Desa.
+     */
+    public function updatePrioritas(Request $request, Laporan $laporan): RedirectResponse
+    {
+        if (! $laporan->isEditableByKadesForPrioritas()) {
+            return back()->with('error', 'Peringkat prioritas Kepala Desa hanya dapat diatur untuk laporan yang diteruskan ke Kepala Desa.');
+        }
+
+        $parsed = $this->prioritasService->validateInput($request, true);
+        $this->prioritasService->updateByOfficer(
+            $laporan,
+            $parsed['prioritas'],
+            $parsed['peringkat_prioritas'],
+            Auth::user(),
+            'kades_laporan',
+            'Kepala Desa'
+        );
+
+        return redirect()
+            ->route('kades.laporan.show', $laporan)
+            ->with('success', "Peringkat prioritas {$laporan->nomor_laporan} berhasil diperbarui.");
     }
 
     private function notifyStakeholders(Laporan $laporan, string $judul, string $pesan, string $tipe): void

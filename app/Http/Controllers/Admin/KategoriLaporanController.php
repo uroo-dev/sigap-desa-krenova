@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PrioritasLaporan;
 use App\Http\Controllers\Controller;
 use App\Models\KategoriLaporan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class KategoriLaporanController extends Controller
@@ -29,10 +31,12 @@ class KategoriLaporanController extends Controller
             'nama' => ['required', 'string', 'max:100'],
             'deskripsi' => ['nullable', 'string'],
             'ikon' => ['nullable', 'string', 'max:64'],
+            'prioritas_bawaan' => ['nullable', Rule::enum(PrioritasLaporan::class)],
             'aktif' => ['sometimes', 'boolean'],
         ]);
 
         $data['slug'] = $this->generateUniqueSlug($data['nama']);
+        $data['prioritas_bawaan'] = $data['prioritas_bawaan'] ?? PrioritasLaporan::SEDANG->value;
         $data['aktif'] = $request->has('aktif') ? $request->boolean('aktif') : true;
 
         KategoriLaporan::create($data);
@@ -52,10 +56,12 @@ class KategoriLaporanController extends Controller
             'nama' => ['required', 'string', 'max:100'],
             'deskripsi' => ['nullable', 'string'],
             'ikon' => ['nullable', 'string', 'max:64'],
+            'prioritas_bawaan' => ['nullable', Rule::enum(PrioritasLaporan::class)],
             'aktif' => ['sometimes', 'boolean'],
         ]);
 
         $data['slug'] = $this->generateUniqueSlug($data['nama'], $kategoriLaporan->id);
+        $data['prioritas_bawaan'] = $data['prioritas_bawaan'] ?? $kategoriLaporan->prioritasBawaan()->value;
         $data['aktif'] = $request->boolean('aktif');
 
         $kategoriLaporan->update($data);

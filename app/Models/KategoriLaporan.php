@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PrioritasLaporan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -14,6 +15,7 @@ class KategoriLaporan extends Model
         'slug',
         'deskripsi',
         'ikon',
+        'prioritas_bawaan',
         'aktif',
     ];
 
@@ -21,6 +23,7 @@ class KategoriLaporan extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'prioritas_bawaan' => PrioritasLaporan::SEDANG->value,
         'aktif' => true,
     ];
 
@@ -30,8 +33,16 @@ class KategoriLaporan extends Model
     protected function casts(): array
     {
         return [
+            'prioritas_bawaan' => PrioritasLaporan::class,
             'aktif' => 'boolean',
         ];
+    }
+
+    public function prioritasBawaan(): PrioritasLaporan
+    {
+        return $this->prioritas_bawaan instanceof PrioritasLaporan
+            ? $this->prioritas_bawaan
+            : (PrioritasLaporan::tryFrom((string) $this->prioritas_bawaan) ?? PrioritasLaporan::SEDANG);
     }
 
     public function laporan(): HasMany

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\LaporanStatus;
+use App\Enums\PrioritasLaporan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +41,7 @@ class Laporan extends Model
         'alamat_lokasi',
         'foto',
         'prioritas',
+        'peringkat_prioritas',
         'poin_laporan',
         'ai_verified',
         'ai_urgensi',
@@ -82,6 +84,7 @@ class Laporan extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'poin_laporan' => 'integer',
+            'peringkat_prioritas' => 'integer',
             'ai_verified' => 'boolean',
             'ai_skor_urgensi' => 'integer',
             'ai_analyzed_at' => 'datetime',
@@ -124,6 +127,50 @@ class Laporan extends Model
             $sub->where('user_id', $userId)
                 ->orWhereHas('pendukung', static fn (Builder $p) => $p->where('user_id', $userId));
         });
+    }
+
+    public function scopeOrderByPrioritasDanPeringkat(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw("CASE prioritas WHEN 'tinggi' THEN 1 WHEN 'sedang' THEN 2 ELSE 3 END ASC")
+            ->orderByRaw('CASE WHEN peringkat_prioritas IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('peringkat_prioritas')
+            ->latest('id');
+    }
+
+    public function prioritasEnum(): PrioritasLaporan
+    {
+        return PrioritasLaporan::tryFrom((string) $this->prioritas) ?? PrioritasLaporan::SEDANG;
+    }
+
+    public function prioritasBadgeLabel(): string
+    {
+        $label = 'Prioritas '.$this->prioritasEnum()->label();
+
+        return $this->peringkat_prioritas
+            ? "Peringkat #{$this->peringkat_prioritas} · {$this->prioritasEnum()->label()}"
+            : $label;
+    }
+
+    public function isEditableByRtForPrioritas(): bool
+    {
+        return match ($this->status) {
+            LaporanStatus::BARU, LaporanStatus::DITINJAU_ULANG => true,
+            LaporanStatus::DIVERIFIKASI_RT, LaporanStatus::DALAM_PROSES => $this->jalur_penanganan !== 'kades',
+            default => false,
+        };
+    }
+
+    public function isEditableByKadesForPrioritas(): bool
+    {
+        return match ($this->status) {
+            LaporanStatus::DIAJUKAN_KE_KADES,
+            LaporanStatus::DIINSTRUKSIKAN,
+            LaporanStatus::SELESAI_RT => true,
+            LaporanStatus::DALAM_PROSES,
+            LaporanStatus::DITINJAU_ULANG => $this->jalur_penanganan === 'kades',
+            default => false,
+        };
     }
 
     public function isReportedBy(int $userId): bool

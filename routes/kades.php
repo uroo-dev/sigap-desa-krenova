@@ -3,9 +3,9 @@
 use App\Http\Controllers\Kades\DashboardKadesController;
 use App\Http\Controllers\Kades\InformasiKadesController;
 use App\Http\Controllers\Kades\LaporanKadesController;
-use App\Http\Controllers\Kades\PengumumanDesaController;
 use App\Http\Controllers\Kades\MasyarakatKadesController;
 use App\Http\Controllers\Kades\NotifikasiKadesController;
+use App\Http\Controllers\Kades\PengumumanDesaController;
 use App\Http\Controllers\Kades\PeninjauanController;
 use App\Http\Controllers\Kades\ProfilKadesController;
 use App\Http\Controllers\Kades\StatistikKadesController;
@@ -22,6 +22,7 @@ Route::prefix('kades')
 
         Route::get('/laporan', [LaporanKadesController::class, 'index'])->name('laporan.index')->middleware('perm:kades.laporan.view');
         Route::get('/laporan/{laporan}', [LaporanKadesController::class, 'show'])->name('laporan.show')->middleware('perm:kades.laporan.view');
+        Route::post('/laporan/{laporan}/prioritas', [LaporanKadesController::class, 'updatePrioritas'])->name('laporan.prioritas')->middleware('perm:kades.laporan.verify');
         Route::post('/laporan/{laporan}/approve', [LaporanKadesController::class, 'approve'])->name('laporan.approve')->middleware('perm:kades.laporan.verify');
         Route::post('/laporan/{laporan}/reject', [LaporanKadesController::class, 'reject'])->name('laporan.reject')->middleware('perm:kades.laporan.verify');
         Route::post('/laporan/{laporan}/instruksi', [LaporanKadesController::class, 'instruksi'])->name('laporan.instruksi')->middleware('perm:kades.laporan.verify');
@@ -46,12 +47,12 @@ Route::prefix('kades')
 
         Route::get('/informasi', [InformasiKadesController::class, 'index'])->name('informasi.index')->middleware('perm:kades.informasi.view');
 
-Route::get('/pengumuman', [PengumumanDesaController::class, 'index'])->name('pengumuman.index')->middleware('perm:kades.pengumuman.view');
-Route::get('/pengumuman/create', [PengumumanDesaController::class, 'create'])->name('pengumuman.create')->middleware('perm:kades.pengumuman.create');
-Route::post('/pengumuman', [PengumumanDesaController::class, 'store'])->name('pengumuman.store')->middleware('perm:kades.pengumuman.create');
-Route::get('/pengumuman/{pengumuman}/edit', [PengumumanDesaController::class, 'edit'])->name('pengumuman.edit')->middleware('perm:kades.pengumuman.edit');
-Route::put('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'update'])->name('pengumuman.update')->middleware('perm:kades.pengumuman.edit');
-Route::delete('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'destroy'])->name('pengumuman.destroy')->middleware('perm:kades.pengumuman.delete');
+        Route::get('/pengumuman', [PengumumanDesaController::class, 'index'])->name('pengumuman.index')->middleware('perm:kades.pengumuman.view');
+        Route::get('/pengumuman/create', [PengumumanDesaController::class, 'create'])->name('pengumuman.create')->middleware('perm:kades.pengumuman.create');
+        Route::post('/pengumuman', [PengumumanDesaController::class, 'store'])->name('pengumuman.store')->middleware('perm:kades.pengumuman.create');
+        Route::get('/pengumuman/{pengumuman}/edit', [PengumumanDesaController::class, 'edit'])->name('pengumuman.edit')->middleware('perm:kades.pengumuman.edit');
+        Route::put('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'update'])->name('pengumuman.update')->middleware('perm:kades.pengumuman.edit');
+        Route::delete('/pengumuman/{pengumuman}', [PengumumanDesaController::class, 'destroy'])->name('pengumuman.destroy')->middleware('perm:kades.pengumuman.delete');
 
         Route::get('/notifikasi', [NotifikasiKadesController::class, 'index'])->name('notifikasi.index')->middleware('perm:kades.notifikasi.view');
         Route::post('/notifikasi/read-all', [NotifikasiKadesController::class, 'markAllRead'])->name('notifikasi.read-all')->middleware('perm:kades.notifikasi.view');

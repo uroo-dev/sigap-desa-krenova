@@ -22,6 +22,7 @@ Route::prefix('rt')
         // Laporan RT
         Route::get('/laporan', [LaporanRtController::class, 'index'])->name('laporan.index')->middleware('perm:rt.laporan.view');
         Route::get('/laporan/{laporan}', [LaporanRtController::class, 'show'])->name('laporan.show')->middleware('perm:rt.laporan.view');
+        Route::post('/laporan/{laporan}/prioritas', [LaporanRtController::class, 'updatePrioritas'])->name('laporan.prioritas')->middleware('perm:rt.laporan.verify');
         Route::post('/laporan/{laporan}/verifikasi', [LaporanRtController::class, 'verifikasi'])->name('laporan.verifikasi')->middleware('perm:rt.laporan.verify');
         Route::post('/laporan/{laporan}/tolak', [LaporanRtController::class, 'tolak'])->name('laporan.tolak')->middleware('perm:rt.laporan.verify');
         Route::post('/laporan/{laporan}/progress', [LaporanRtController::class, 'updateProgress'])->name('laporan.progress')->middleware('perm:rt.laporan.verify');

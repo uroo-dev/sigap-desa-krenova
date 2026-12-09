@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\LaporanStatus;
+use App\Enums\PrioritasLaporan;
 use App\Enums\RoleName;
 use App\Models\KategoriLaporan;
 use App\Models\Laporan;
@@ -94,8 +95,10 @@ class LaporanAiTriageService
     public function createInitialSubmission(User $user, array $validated, array $fotoPaths): Laporan
     {
         $primaryFoto = $fotoPaths[0] ?? null;
+        $kategori = KategoriLaporan::find((int) $validated['kategori_id']);
+        $prioritasBawaan = ($kategori?->prioritasBawaan() ?? PrioritasLaporan::SEDANG)->value;
 
-        return DB::transaction(function () use ($user, $validated, $primaryFoto, $fotoPaths): Laporan {
+        return DB::transaction(function () use ($user, $validated, $primaryFoto, $fotoPaths, $prioritasBawaan): Laporan {
             $created = null;
             $lastNomor = '';
 
@@ -118,7 +121,7 @@ class LaporanAiTriageService
                         'alamat_lokasi' => $validated['alamat_lokasi'] ?? null,
                         'foto' => $primaryFoto,
                         'status' => LaporanStatus::BARU->value,
-                        'prioritas' => 'sedang',
+                        'prioritas' => $prioritasBawaan,
                         'poin_laporan' => 1,
                         'ai_verified' => null,
                         'ai_urgensi' => null,

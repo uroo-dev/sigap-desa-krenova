@@ -9,6 +9,7 @@ use App\Models\KategoriLaporan;
 use App\Models\Laporan;
 use App\Models\LaporanProgress;
 use App\Models\Notifikasi;
+use App\Services\LaporanPrioritasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,10 @@ use Spatie\Activitylog\Models\Activity;
 class LaporanRtController extends Controller
 {
     use InteractsWithRtScope;
+
+    public function __construct(
+        private readonly LaporanPrioritasService $prioritasService,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -62,7 +67,7 @@ class LaporanRtController extends Controller
             default => null,
         };
 
-        $laporan = $query->latest()->paginate(15)->withQueryString();
+        $laporan = $query->orderByPrioritasDanPeringkat()->paginate(15)->withQueryString();
 
         return view('rt.laporan.index', [
             'laporan' => $laporan,
@@ -132,13 +137,22 @@ class LaporanRtController extends Controller
 
         $catatanRt = trim((string) ($validated['catatan_rt'] ?? ''));
         $catatanUntukDb = $catatanRt !== '' ? $catatanRt : null;
+        $priorityInput = $this->prioritasService->validateInput($request, false);
 
-        $laporan->update([
+        $updatePayload = [
             'status' => LaporanStatus::DIVERIFIKASI_RT,
             'catatan_rt' => $catatanUntukDb,
             'jalur_penanganan' => $validated['jalur_penanganan'],
             'foto_verifikasi' => $storedPhotos,
-        ]);
+        ];
+        if ($priorityInput['has_prioritas']) {
+            $updatePayload['prioritas'] = $priorityInput['prioritas']->value;
+        }
+        if ($priorityInput['has_peringkat']) {
+            $updatePayload['peringkat_prioritas'] = $priorityInput['peringkat_prioritas'];
+        }
+
+        $laporan->update($updatePayload);
 
         activity('rt_laporan')
             ->performedOn($laporan)
@@ -336,6 +350,30 @@ class LaporanRtController extends Controller
         return redirect()
             ->route('rt.laporan.show', $laporan)
             ->with('success', "Laporan {$laporan->nomor_laporan} berhasil ditandai selesai.");
+    }
+
+    public function updatePrioritas(Request $request, Laporan $laporan): RedirectResponse
+    {
+        $this->ensureOwnedByCurrentRt($laporan->rt_id);
+        $this->authorize('verify', $laporan);
+
+        if (! $laporan->isEditableByRtForPrioritas()) {
+            return back()->with('error', 'Peringkat prioritas RT hanya dapat diatur selama laporan ditangani di tingkat RT.');
+        }
+
+        $parsed = $this->prioritasService->validateInput($request, true);
+        $this->prioritasService->updateByOfficer(
+            $laporan,
+            $parsed['prioritas'],
+            $parsed['peringkat_prioritas'],
+            Auth::user(),
+            'rt_laporan',
+            'Ketua RT'
+        );
+
+        return redirect()
+            ->route('rt.laporan.show', $laporan)
+            ->with('success', "Peringkat prioritas {$laporan->nomor_laporan} berhasil diperbarui.");
     }
 
     public function ajukanKeKades(Request $request, Laporan $laporan): RedirectResponse

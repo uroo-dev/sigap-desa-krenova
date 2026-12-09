@@ -45,8 +45,8 @@
                             <dt class="text-ink-soft">Kategori &amp; Prioritas</dt>
                             <dd class="flex items-center gap-2">
                                 <span class="font-semibold text-ink">{{ $laporan->kategori?->nama ?? '-' }}</span>
-                                <x-badge :tone="$laporan->prioritas === 'tinggi' ? 'danger' : ($laporan->prioritas === 'sedang' ? 'warning' : 'neutral')">
-                                    Prioritas {{ ucfirst($laporan->prioritas) }}
+                                <x-badge :tone="$laporan->prioritasEnum()->tone()">
+                                    {{ $laporan->prioritasBadgeLabel() }}
                                 </x-badge>
                             </dd>
                         </div>
@@ -250,6 +250,15 @@
                 <x-card title="Titik Lokasi GIS" subtitle="Koordinat laporan {{ $laporan->latitude }}, {{ $laporan->longitude }}">
                     <div id="kades-detail-map" class="isolate relative z-0 w-full h-56 rounded-2xl overflow-hidden ring-1 ring-primary/[0.1]"></div>
                 </x-card>
+
+                @if ($laporan->isEditableByKadesForPrioritas())
+                    <x-laporan-prioritas-form
+                        :laporan="$laporan"
+                        :action="route('kades.laporan.prioritas', $laporan)"
+                        title="Peringkat Prioritas Kepala Desa"
+                        subtitle="Tetapkan tingkat &amp; urutan peringkat prioritas untuk laporan yang diteruskan ke Kepala Desa"
+                    />
+                @endif
 
                 @if ($laporan->status === LaporanStatus::DIAJUKAN_KE_KADES)
                     <x-card title="Keputusan Kepala Desa" subtitle="Setujui laporan dengan instruksi penanganan atau tolak dengan alasan jelas">

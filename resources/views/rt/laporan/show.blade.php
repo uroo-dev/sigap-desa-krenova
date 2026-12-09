@@ -10,7 +10,8 @@
         || $laporan->status === LaporanStatus::DIINSTRUKSIKAN;
 
     $canForwardKades = $laporan->status === LaporanStatus::DIVERIFIKASI_RT && $laporan->jalur_penanganan === 'kades';
-    $hasAction = $laporan->status === LaporanStatus::BARU || $canProgressOrFinish || $canForwardKades;
+    $canRankRt = $laporan->isEditableByRtForPrioritas();
+    $hasAction = $laporan->status === LaporanStatus::BARU || $canProgressOrFinish || $canForwardKades || $canRankRt;
 
     $defaultVerifyTab = $errors->has('catatan_rt') && old('_action_mode') === 'tolak' ? 'tolak' : 'verifikasi';
     $defaultProgressTab = ($errors->has('foto_sebelum') || $errors->has('foto_sesudah') || $errors->has('konfirmasi')) ? 'selesai' : 'progres';
@@ -38,6 +39,9 @@
             </x-button>
 
             <div class="flex flex-wrap items-center gap-1.5">
+                <x-badge :tone="$laporan->prioritasEnum()->tone()">
+                    {{ $laporan->prioritasBadgeLabel() }}
+                </x-badge>
                 @if ($laporan->urgensi)
                     <x-badge :tone="$laporan->urgensi === 'tinggi' ? 'danger' : ($laporan->urgensi === 'sedang' ? 'warning' : 'neutral')">
                         Urgensi {{ ucfirst($laporan->urgensi) }}
@@ -254,7 +258,16 @@
                     </x-card>
                 </div>
 
-                <div x-show="isDesktop || mobileTab === 'aksi'">
+                <div x-show="isDesktop || mobileTab === 'aksi'" class="space-y-4">
+                    @if ($canRankRt)
+                        <x-laporan-prioritas-form
+                            :laporan="$laporan"
+                            :action="route('rt.laporan.prioritas', $laporan)"
+                            title="Peringkat Prioritas Ketua RT"
+                            subtitle="Prioritas awal berasal dari kategori laporan; atur tingkat atau peringkat urutan untuk penanganan RT"
+                        />
+                    @endif
+
                     @if ($laporan->status === LaporanStatus::BARU)
                         <x-card title="Tindakan Verifikasi RT">
                             <div

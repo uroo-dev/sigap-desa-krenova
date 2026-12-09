@@ -24,6 +24,7 @@
                     <thead>
                         <tr class="bg-primary-softer/70 border-b border-primary/[0.06] uppercase tracking-[0.08em] text-[10.5px] font-bold text-primary/60">
                             <th class="px-6 py-3.5">Kategori</th>
+                            <th class="px-6 py-3.5">Prioritas Bawaan</th>
                             <th class="px-6 py-3.5">Slug</th>
                             <th class="px-6 py-3.5">Status</th>
                             <th class="px-6 py-3.5 text-right">Aksi</th>
@@ -37,6 +38,11 @@
                                     @if ($item->deskripsi)
                                         <div class="text-xs text-ink-soft mt-0.5">{{ $item->deskripsi }}</div>
                                     @endif
+                                </td>
+                                <td class="px-6 py-4">
+                                    <x-badge :tone="$item->prioritasBawaan()->tone()">
+                                        Prioritas {{ $item->prioritasBawaan()->label() }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 font-mono text-xs text-ink-soft">{{ $item->slug }}</td>
                                 <td class="px-6 py-4">
@@ -66,6 +72,11 @@
                             </button>
                         </div>
                         <p class="text-xs text-ink-soft">{{ $item->deskripsi ?: $item->slug }}</p>
+                        <div>
+                            <x-badge :tone="$item->prioritasBawaan()->tone()">
+                                Prioritas {{ $item->prioritasBawaan()->label() }}
+                            </x-badge>
+                        </div>
                         <div class="flex items-center gap-2 pt-1">
                             <x-button type="button" wire:click="openEditModal({{ $item->id }})" variant="outline" size="sm" class="flex-1">Edit</x-button>
                             <x-button type="button" wire:click="confirmDelete({{ $item->id }})" variant="ghost" size="sm" class="text-danger">Hapus</x-button>
@@ -90,6 +101,16 @@
                     <input type="text" wire:model="ikon" placeholder="alert-triangle" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
                     @error('ikon') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                 </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-ink mb-1.5">Prioritas Bawaan Laporan <span class="text-danger">*</span></label>
+                <select wire:model="prioritas_bawaan" class="w-full h-10 px-4 rounded-full bg-white ring-1 ring-primary/[0.12] text-sm focus:outline-none focus:ring-2 focus:ring-primary/30">
+                    @foreach (\App\Enums\PrioritasLaporan::orderedCases() as $prio)
+                        <option value="{{ $prio->value }}">{{ $prio->rankOptionLabel() }}</option>
+                    @endforeach
+                </select>
+                @error('prioritas_bawaan') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
 
             <div>

@@ -124,7 +124,13 @@
                             >
                                 <option value="">Pilih kategori…</option>
                                 @foreach ($kategoriList as $kategori)
-                                    <option value="{{ $kategori->id }}" @selected((string) old('kategori_id') === (string) $kategori->id)>{{ $kategori->nama }}</option>
+                                    <option
+                                        value="{{ $kategori->id }}"
+                                        data-prioritas="{{ $kategori->prioritasBawaan()->label() }}"
+                                        @selected((string) old('kategori_id') === (string) $kategori->id)
+                                    >
+                                        {{ $kategori->nama }} (Prioritas {{ $kategori->prioritasBawaan()->label() }})
+                                    </option>
                                 @endforeach
                             </select>
                             <i data-lucide="chevron-down" class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"></i>
